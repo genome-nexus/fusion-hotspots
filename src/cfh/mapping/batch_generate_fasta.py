@@ -2,6 +2,10 @@
 
 Batch processes a gene-specific results.tsv file to export cropped FASTAs for
 all in-frame fusion variants.
+
+Example command:
+python -m cfh.mapping.batch_generate_fasta   --results_file runs/cohort-scan_msk_impact_50k_2026_20261029T155229Z/cohort_scan/gene_reports/braf/results.tsv   --target_gene BRAF   --out_dir runs/batch_fastas/
+
 """
 
 from __future__ import annotations
