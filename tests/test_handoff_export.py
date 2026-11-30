@@ -11,7 +11,15 @@ import pytest
 from click.testing import CliRunner
 
 from cfh.cli import main
-from cfh.domain_function.handoff import METRICS, RECORDS, SEQUENCE_RUN, _ranges, export_handoff
+from cfh.domain_function.handoff import (
+    METRICS,
+    PCAWG_EXCLUDED_NOTE,
+    RECORDS,
+    SEQUENCE_RUN,
+    _ranges,
+    export_handoff,
+    pcawg_run_files,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / SEQUENCE_RUN
@@ -26,7 +34,7 @@ def _manifest(path: Path) -> list[dict[str, str]]:
 
 
 def test_committed_handoff_round_trip(tmp_path: Path) -> None:
-    export_handoff(tmp_path, RUN, tmp_path / "absent")
+    export_handoff(tmp_path, RUN, None)
     for artifact in sorted(COMMITTED.iterdir()):
         assert (tmp_path / artifact.name).read_bytes() == artifact.read_bytes()
 
@@ -126,11 +134,19 @@ def test_optional_pcawg_inputs(tmp_path: Path) -> None:
     with gzip.open(dna / RECORDS, "wt") as stream:
         json.dump(payload, stream)
 
-    absent = tmp_path / "absent"
-    export_handoff(absent, RUN, dna)
+    # Only the records file is present: a missing input fails loudly, it is never
+    # read as "no DNA events".
+    with pytest.raises(FileNotFoundError, match=METRICS):
+        export_handoff(tmp_path / "partial", RUN, dna)
+    with pytest.raises(FileNotFoundError, match="PCAWG TCGA DNA inputs missing"):
+        export_handoff(tmp_path / "absent_dir", RUN, tmp_path / "no_such_run")
+    assert not (tmp_path / "partial").exists() and not (tmp_path / "absent_dir").exists()
+
+    excluded = tmp_path / "excluded"
+    export_handoff(excluded, RUN, None)
     for name in ("README.md", "REPORT.md"):
-        assert "PCAWG TCGA DNA inputs unavailable (not_assessed" in (absent / name).read_text()
-    assert all(row["source_run"] != "pcawg_tcga_sv" for row in _manifest(absent))
+        assert PCAWG_EXCLUDED_NOTE in (excluded / name).read_text()
+    assert all(row["source_run"] != "pcawg_tcga_sv" for row in _manifest(excluded))
 
     with gzip.open(RUN / METRICS, "rt") as stream:
         metric = next(
@@ -175,8 +191,7 @@ def test_cli_selectors_can_widen_default(tmp_path: Path) -> None:
         str(output),
         "--sequence-run",
         str(RUN),
-        "--pcawg-run",
-        str(tmp_path / "missing"),
+        "--exclude-pcawg",
     ]
     filters = [
         "--tier",
@@ -226,8 +241,7 @@ def test_tier_alone_replaces_default_selection(tmp_path: Path) -> None:
             str(tmp_path),
             "--sequence-run",
             str(RUN),
-            "--pcawg-run",
-            str(tmp_path / "absent"),
+            "--exclude-pcawg",
             "--tier",
             tier,
         ],
@@ -246,3 +260,26 @@ def test_inserted_ranges_reject_out_of_window_positions() -> None:
     for position in (0, 11):
         with pytest.raises(ValueError, match="outside the scorer window"):
             _ranges([position], 10, "test_record")
+
+
+def test_cli_fails_on_missing_pcawg_run(tmp_path: Path) -> None:
+    result = CliRunner().invoke(
+        main,
+        [
+            "handoff-export",
+            "--out",
+            str(tmp_path / "out"),
+            "--sequence-run",
+            str(RUN),
+            "--pcawg-run",
+            str(tmp_path / "missing"),
+        ],
+    )
+    assert result.exit_code == 1
+    assert "PCAWG TCGA DNA inputs missing" in result.output
+
+
+def test_committed_pcawg_run_is_the_single_source() -> None:
+    """The committed PCAWG run holds both files every consumer reads."""
+    records, metrics = pcawg_run_files(ROOT / "runs" / "pcawg_tcga_sv_screen_2026-11-13")
+    assert records.is_file() and metrics.is_file()

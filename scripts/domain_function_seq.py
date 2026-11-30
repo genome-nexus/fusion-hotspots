@@ -111,7 +111,7 @@ def main() -> int:
     metrics = assess_all(
         records, hmms, entries, structures, progress=log, structure_problems=afdb_problems
     )
-    counts = tier_counts(metrics, records)
+    counts = tier_counts(metrics, records, unbuilt=problems)
     short = shortlist(metrics)
 
     release = fetch_pfam_release()

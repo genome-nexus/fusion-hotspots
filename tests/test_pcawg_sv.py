@@ -451,7 +451,9 @@ def test_canonical_gene_and_strand_must_match_gencode(tmp_path, screen_driver, m
         row["five_gene_id"] = "ENSG_WRONG"
     if mode == "missing_mapping":
         models["A"] = None
-    source = SimpleNamespace(canonical=models.get, _canonical_cache_dir=directory)
+    source = SimpleNamespace(
+        canonical=models.get, _canonical_cache_dir=directory, current_symbol=lambda gene: gene
+    )
     problem = screen_driver.annotation_problem(row, source)
     assert (problem is None) == (mode == "matches")
 

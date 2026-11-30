@@ -45,6 +45,7 @@ where = ["src"]
 "cfh.benchmarks" = ["*.yaml"]
 "cfh.genes" = ["configs/*.yaml"]
 "cfh.studies" = ["configs/*.yaml"]
+"cfh.mapping" = ["data/*.tsv.gz"]
 
 [tool.pytest.ini_options]
 markers = [

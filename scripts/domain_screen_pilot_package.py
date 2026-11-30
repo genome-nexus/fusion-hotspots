@@ -24,6 +24,7 @@ NT = {
     "tandem_duplication_or_insertion",
     "gap_or_deletion",
     "out_of_frame",
+    "frame_convention_dependent",
     "premature_stop_at_junction",
     "splice_site_unresolved",
 }

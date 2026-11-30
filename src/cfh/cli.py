@@ -69,7 +69,13 @@ def main() -> None:
     type=click.Path(path_type=Path, file_okay=False),
     default=PCAWG_RUN,
     show_default=True,
-    help="Optional PCAWG sequence scorer run containing records and metrics.",
+    help="PCAWG sequence scorer run containing records and metrics (both required).",
+)
+@click.option(
+    "--exclude-pcawg",
+    is_flag=True,
+    default=False,
+    help="Leave the PCAWG DNA cases out on purpose (recorded as not_assessed).",
 )
 @click.option("--tier", "tiers", type=click.Choice(TIERS), multiple=True)
 @click.option("--cohort", "cohorts", multiple=True)
@@ -83,6 +89,7 @@ def handoff_export(
     out: Path,
     sequence_run: Path,
     pcawg_run: Path,
+    exclude_pcawg: bool,
     tiers: tuple[str, ...],
     cohorts: tuple[str, ...],
     min_read_support: int | None,
@@ -97,7 +104,7 @@ def handoff_export(
         count = export_handoff(
             out,
             sequence_run,
-            pcawg_run,
+            None if exclude_pcawg else pcawg_run,
             tiers=tiers,
             cohorts=cohorts,
             min_read_support=min_read_support,

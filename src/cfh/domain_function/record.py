@@ -37,7 +37,8 @@ from cfh.mapping.junction_domain_classifier import (
     TANDEM_DUPLICATION_OR_INSERTION,
     classify_family,
 )
-from cfh.mapping.junction_translation import predict_junction, translate
+from cfh.mapping.junction_event import JUNCTION_EVIDENCE_RNA
+from cfh.mapping.junction_translation import SPLICE_SNAP_MAX_NT, predict_junction, translate
 from cfh.mapping.transcript_models import TranscriptModelSource, source_annotated_transcripts
 
 TRANSLATED_CLASSES = (
@@ -47,6 +48,18 @@ TRANSLATED_CLASSES = (
     AMBIGUOUS_JUNCTION_REGISTER,
 )
 """Screen classes with an in-frame chimeric domain to score."""
+
+NOT_ASSESSED_SELENOPROTEIN = (
+    "not_assessed: selenoprotein parent (in-frame UGA selenocysteine recoding is not modelled)"
+)
+"""Rebuild problem for a row whose parent CDS has an in-frame UGA.
+
+Selenocysteine insertion needs the SECIS element in the mRNA's 3' UTR, which
+in a fusion comes from the 3' partner, so whether a 5' partner's UGA is still
+read as selenocysteine depends on the partner and is not modelled. These rows
+are an explicit, counted ``not_assessed`` reason, never a score."""
+
+NOT_ASSESSED_PREFIX = "not_assessed: "
 
 FLANK = 30
 """Residues of chimera/parent context kept on each side of the domain window."""
@@ -282,9 +295,20 @@ def build_core(
     if "*" in five_model.protein or "*" in three_model.protein:
         # Selenoproteins (UGA = selenocysteine) translate with an internal stop; the
         # translated fusion stops there, so no full chimeric domain can be scored.
-        return None, "parent CDS has an internal stop codon (selenocysteine UGA?)"
+        return None, NOT_ASSESSED_SELENOPROTEIN
     prediction = predict_junction(
-        five_gene, five_bp, five_model, three_gene, three_bp, three_model, row["genome_build"]
+        five_gene,
+        five_bp,
+        five_model,
+        three_gene,
+        three_bp,
+        three_model,
+        row["genome_build"],
+        rna_junction=row.get("junction_evidence") == JUNCTION_EVIDENCE_RNA,
+        # The screen records every snap it made; rebuild with the same tolerance.
+        splice_snap_nt=(
+            SPLICE_SNAP_MAX_NT if row.get("splice_site_snap") not in (None, "", "none") else 0
+        ),
     )
     family = row["pfam_family"]
     call = classify_family(prediction, five_model, three_model, family)

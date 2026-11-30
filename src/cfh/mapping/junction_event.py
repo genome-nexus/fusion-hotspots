@@ -10,12 +10,16 @@ from __future__ import annotations
 from typing import Any, Callable, Mapping
 
 from cfh.mapping.junction_domain_classifier import (
+    FRAME_CONVENTION_DEPENDENT,
     NO_TRANSCRIPT_MODEL,
+    OUT_OF_FRAME,
     ReconstitutionCall,
     classify_family,
 )
 from cfh.mapping.junction_translation import (
+    CONVENTION_BOTH_BASES_RETAINED,
     CONVENTION_THREE_PRIME_BASE_DROPPED,
+    FRAME_IN,
     MECHANISM_NONE,
     JunctionPrediction,
     TranscriptModel,
@@ -87,6 +91,21 @@ SEQUENCE_CONTEXT_COLUMNS = (
 """Screen-only columns for downstream artefact checks; not part of the
 ``reconstitution_*`` event columns, so cohort-scan outputs are unchanged."""
 
+JUNCTION_EVIDENCE_RNA = "rna_splice_junction"
+JUNCTION_EVIDENCE_DNA = "dna_breakpoint"
+
+COVERAGE_COLUMNS = (
+    "junction_evidence",
+    "alternative_convention_class",
+    "alternative_convention_class_reason",
+    "five_prime_splice_snap_nt",
+    "three_prime_splice_snap_nt",
+    "splice_site_snap",
+)
+"""Screen-only columns that say how a row was assessed: the evidence type, the
+class under the alternative coordinate convention, and any near-splice-site
+snap (``splice_site_snap`` is ``none`` when no break was moved)."""
+
 
 def junction_call_columns(
     call: Mapping[str, Any] | None, row: Mapping[str, Any] | None = None
@@ -143,6 +162,8 @@ def _flat_row(
     prediction: JunctionPrediction | None = None,
     alternative_frame: str | None = None,
     call: ReconstitutionCall | None = None,
+    alternative_call: ReconstitutionCall | None = None,
+    evidence: str = JUNCTION_EVIDENCE_DNA,
 ) -> dict[str, Any]:
     notes = list(prediction.notes) if prediction else []
     five_location = prediction.five_prime_location if prediction else None
@@ -183,7 +204,32 @@ def _flat_row(
         "five_prime_ensembl_transcript": five.transcript_id,
         "three_prime_ensembl_transcript": three.transcript_id,
         "junction_context_nt": _junction_context(prediction),
+        "junction_evidence": evidence,
+        "alternative_convention_class": alternative_call.classification
+        if alternative_call
+        else None,
+        "alternative_convention_class_reason": alternative_call.reason
+        if alternative_call
+        else None,
+        "five_prime_splice_snap_nt": prediction.five_prime_splice_snap_nt if prediction else None,
+        "three_prime_splice_snap_nt": prediction.three_prime_splice_snap_nt if prediction else None,
+        "splice_site_snap": _snap_text(prediction),
     }
+
+
+def _snap_text(prediction: JunctionPrediction | None) -> str | None:
+    """``none`` when no break was snapped, else which side moved and by how much."""
+    if prediction is None:
+        return None
+    moved = [
+        f"{label} {nt} nt"
+        for label, nt in (
+            ("5'", prediction.five_prime_splice_snap_nt),
+            ("3'", prediction.three_prime_splice_snap_nt),
+        )
+        if nt
+    ]
+    return "; ".join(moved) if moved else "none"
 
 
 def _junction_context(prediction: JunctionPrediction | None) -> str | None:
@@ -207,8 +253,21 @@ def assess_event(
     genome_build: str | None,
     source: TranscriptModelSource,
     family_filter: Callable[[set[str]], set[str]] | None = None,
+    rna_junction: bool = False,
+    splice_snap_nt: int = 0,
 ) -> list[dict[str, Any]]:
     """One flat row per selected Pfam family shared by the two transcripts.
+
+    Every product is predicted under both coordinate conventions. A family
+    that is ``out_of_frame`` under the default convention but in frame under
+    the alternative one is not called out of frame: it becomes
+    ``frame_convention_dependent``, with the alternative convention's class in
+    ``alternative_convention_class``. Every other class stays the default
+    convention's call, with the alternative's class reported beside it.
+
+    ``rna_junction`` and ``splice_snap_nt`` are passed to
+    :func:`~cfh.mapping.junction_translation.predict_junction` for both
+    conventions.
 
     Pfam families come from the transcripts actually used, so a family present
     only on another isoform is not shared here. With no shared family this
@@ -218,6 +277,7 @@ def assess_event(
     Network failures propagate, so a flaky lookup is retried rather than
     recorded as a biological result.
     """
+    evidence = JUNCTION_EVIDENCE_RNA if rna_junction else JUNCTION_EVIDENCE_DNA
     five = source.resolve(
         five_prime_gene, source_annotated_transcripts(annotation, five_prime_gene)
     )
@@ -234,7 +294,9 @@ def assess_event(
         )
         if five.transcript is None or three.transcript is None:
             reason = five.note or three.note or reason
-        return [_flat_row(None, NO_SHARED_FAMILY, reason, genome_build, five, three)]
+        return [
+            _flat_row(None, NO_SHARED_FAMILY, reason, genome_build, five, three, evidence=evidence)
+        ]
 
     five_model: TranscriptModel | None = None
     three_model: TranscriptModel | None = None
@@ -244,7 +306,9 @@ def assess_event(
         missing = five_prime_gene if five_prime_breakpoint is None else three_prime_gene
         reason = f"no breakpoint within the {missing} transcript's locus"
         return [
-            _flat_row(family, NO_TRANSCRIPT_MODEL, reason, genome_build, five, three)
+            _flat_row(
+                family, NO_TRANSCRIPT_MODEL, reason, genome_build, five, three, evidence=evidence
+            )
             for family in sorted(shared)
         ]
     five_model, five_problem = source.model(five)
@@ -252,7 +316,9 @@ def assess_event(
     problem = five_problem or three_problem
     if problem:
         return [
-            _flat_row(family, NO_TRANSCRIPT_MODEL, problem, genome_build, five, three)
+            _flat_row(
+                family, NO_TRANSCRIPT_MODEL, problem, genome_build, five, three, evidence=evidence
+            )
             for family in sorted(shared)
         ]
     prediction = predict_junction(
@@ -263,6 +329,9 @@ def assess_event(
         three_prime_breakpoint,
         three_model,
         genome_build,
+        coordinate_convention=CONVENTION_BOTH_BASES_RETAINED,
+        rna_junction=rna_junction,
+        splice_snap_nt=splice_snap_nt,
     )
     alternative = predict_junction(
         five_prime_gene,
@@ -273,22 +342,44 @@ def assess_event(
         three_model,
         genome_build,
         coordinate_convention=CONVENTION_THREE_PRIME_BASE_DROPPED,
+        rna_junction=rna_junction,
+        splice_snap_nt=splice_snap_nt,
     )
     alternative_frame = alternative.frame_status if alternative.has_product else None
     rows = []
     for family in sorted(shared):
         call = classify_family(prediction, five_model, three_model, family)
+        alternative_call = (
+            classify_family(alternative, five_model, three_model, family)
+            if alternative.has_product
+            else None
+        )
+        classification, reason = call.classification, call.reason
+        if (
+            classification == OUT_OF_FRAME
+            and alternative_call is not None
+            and alternative_frame == FRAME_IN
+        ):
+            classification = FRAME_CONVENTION_DEPENDENT
+            reason = (
+                f"out of frame under {CONVENTION_BOTH_BASES_RETAINED} but in frame under "
+                f"{CONVENTION_THREE_PRIME_BASE_DROPPED}, where the call is "
+                f"{alternative_call.classification} ({alternative_call.reason}); "
+                "frame not called"
+            )
         rows.append(
             _flat_row(
                 family,
-                call.classification,
-                call.reason,
+                classification,
+                reason,
                 genome_build,
                 five,
                 three,
                 prediction,
                 alternative_frame,
                 call,
+                alternative_call,
+                evidence,
             )
         )
     return rows

@@ -14,6 +14,12 @@ and a client serving another build is rejected.
 Each partner uses the transcript the source call annotated when one exists,
 and is reported with which transcript was used and whether it is the
 canonical one.
+
+A symbol Genome Nexus does not know is looked up again under its current HGNC
+symbol when it is a retired one (:mod:`cfh.mapping.gene_aliases`); the row
+records the symbol used. A retired symbol whose current symbol does not resolve
+either raises :class:`~cfh.mapping.gene_aliases.GeneAliasUnresolved` rather than
+being recorded as a gene without a transcript.
 """
 
 from __future__ import annotations
@@ -27,6 +33,7 @@ from pathlib import Path
 import requests
 
 from cfh.cohort.auto_config import DEFAULT_BATCH_SIZE, batch_fetch_canonical_transcripts
+from cfh.mapping.gene_aliases import GeneAliasUnresolved, current_symbol
 from cfh.mapping.genome_nexus_source import (
     DEFAULT_ISOFORM_OVERRIDE_SOURCE,
     TRANSIENT_REQUEST_ERRORS,
@@ -260,6 +267,7 @@ class TranscriptModelSource:
             cache_dir=self.cache_dir / "ensembl_cds" / build if self.cache_dir else None,
         )
         self._canonical: dict[str, CanonicalTranscript | None] = {}
+        self._aliases: dict[str, str] = {}
         self._isoforms: dict[str, list[dict]] = {}
         self._models: dict[str, tuple[TranscriptModel | None, str | None]] = {}
 
@@ -291,7 +299,7 @@ class TranscriptModelSource:
                 continue
             marker = self._not_found_marker(gene)
             if marker is not None and marker.exists():
-                self._canonical[gene] = None
+                self.canonical(gene)  # not found as given: try its current symbol
                 continue
             pending.append(gene)
         if not pending:
@@ -306,6 +314,31 @@ class TranscriptModelSource:
         )
         for gene, transcript in result.by_gene_symbol.items():
             self._canonical[gene] = transcript
+        # Resolve retired symbols now, so an alias that does not resolve fails
+        # before the screen starts rather than part-way through it.
+        for gene in pending:
+            if gene not in self._canonical and current_symbol(gene) is not None:
+                self.canonical(gene)
+
+    def current_symbol(self, gene: str) -> str:
+        """The symbol ``gene``'s transcript was found under (``gene`` unless aliased)."""
+        return self._aliases.get(gene, gene)
+
+    def _alias_canonical(self, gene: str) -> CanonicalTranscript | None:
+        """The canonical transcript under ``gene``'s current HGNC symbol, if retired."""
+        current = current_symbol(gene)
+        if current is None:
+            self._canonical[gene] = None
+            return None
+        transcript = self.canonical(current)
+        if transcript is None:
+            raise GeneAliasUnresolved(
+                f"{gene} is a retired HGNC symbol for {current}, and Genome Nexus "
+                f"({self.client.base_url}, {self.genome_build}) resolves neither"
+            )
+        self._aliases[gene] = current
+        self._canonical[gene] = transcript
+        return transcript
 
     def canonical(self, gene: str) -> CanonicalTranscript | None:
         if gene in self._canonical:
@@ -322,16 +355,14 @@ class TranscriptModelSource:
                 pass
         marker = self._not_found_marker(gene)
         if marker is not None and marker.exists():
-            self._canonical[gene] = None
-            return None
+            return self._alias_canonical(gene)
         try:
             payload = self.client.fetch_canonical_transcript(gene)
         except GenomeNexusGeneNotFound:
-            self._canonical[gene] = None
             if marker is not None:
                 marker.parent.mkdir(parents=True, exist_ok=True)
                 marker.write_text("404\n")
-            return None
+            return self._alias_canonical(gene)
         if cache_file is not None:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
             cache_file.write_text(json.dumps(payload))
@@ -375,9 +406,15 @@ class TranscriptModelSource:
         """Use the first annotated transcript that exists, else the canonical."""
         canonical = self.canonical(gene)
         canonical_id = canonical.transcript_id if canonical else None
+        symbol = self.current_symbol(gene)
+        alias_note = (
+            f"{gene} is a retired HGNC symbol; transcript found under {symbol}"
+            if symbol != gene
+            else None
+        )
         annotated = annotated or []
         if annotated:
-            matched = self._match_annotated(gene, annotated, canonical_id)
+            matched = self._match_annotated(symbol, annotated, canonical_id)
             if matched is not None:
                 transcript, note = matched
                 return ResolvedTranscript(
@@ -387,7 +424,7 @@ class TranscriptModelSource:
                     canonical_id,
                     transcript.transcript_id != canonical_id if canonical_id else None,
                     tuple(annotated),
-                    note,
+                    "; ".join(n for n in (alias_note, note) if n) or None,
                 )
         if canonical is None:
             return ResolvedTranscript(
@@ -399,6 +436,11 @@ class TranscriptModelSource:
                 tuple(annotated),
                 f"Genome Nexus has no transcript for {gene}",
             )
+        unmatched_note = (
+            f"annotated transcript(s) {', '.join(annotated)} not found for {gene}; canonical used"
+            if annotated
+            else None
+        )
         return ResolvedTranscript(
             gene,
             canonical,
@@ -406,12 +448,7 @@ class TranscriptModelSource:
             canonical_id,
             False,
             tuple(annotated),
-            (
-                f"annotated transcript(s) {', '.join(annotated)} not found for {gene}; "
-                "canonical used"
-                if annotated
-                else None
-            ),
+            "; ".join(n for n in (alias_note, unmatched_note) if n) or None,
         )
 
     def _match_annotated(

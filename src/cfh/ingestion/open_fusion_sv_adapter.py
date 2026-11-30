@@ -16,6 +16,9 @@ filtering, deduplicating or guessing:
   label in these tables, so ``Breakpoint_Type`` stays empty.
 * Rows with a missing gene, or the same gene on both sides, are kept; the
   screen itself decides they are not screenable.
+* ``Junction_Evidence`` is ``rna_splice_junction``: every open table is an RNA
+  fusion caller's spliced junction, which the screen labels and snaps as such
+  (see :mod:`cfh.cohort.domain_screen`).
 
 The ``Open_*`` columns carry the table's own fields through the screen.
 """
@@ -28,6 +31,7 @@ from pathlib import Path
 import pandas as pd
 
 from cfh.ingestion.open_fusion_tables import SCHEMA
+from cfh.mapping.junction_event import JUNCTION_EVIDENCE_RNA
 
 OPEN_PASSTHROUGH_COLUMNS = (
     "Open_source_table",
@@ -95,6 +99,7 @@ def _sv_row(row: dict[str, str], number: int) -> dict[str, object]:
         "Tumor_Split_Read_Count": _count(row["junction_reads"]),
         "Tumor_Paired_End_Read_Count": _count(row["spanning_reads"]),
         "Breakpoint_Type": None,
+        "Junction_Evidence": JUNCTION_EVIDENCE_RNA,
         "Source_row_number": number,
         "Open_source_table": row["source_table"],
         "Open_tissue_class": _blank(row["tissue_class"]),

@@ -4,6 +4,28 @@
 ``key_domain`` restricts that to each gene's key domain family, the family the
 per-gene pipeline checks. The two modes differ only in which families are
 examined. Output is one row per event and family, plus a summary.
+
+Breakpoint assignment
+    Each partner's breakpoint is the one site position inside its transcript's
+    locus (:func:`cfh.real_benchmark._target_breakpoint`). In a gene cluster
+    (protocadherins, UGT1A) both positions fall inside a partner's locus, so
+    position alone cannot assign them. When the row names the partner at exactly
+    one site and the other partner at the other site, that named site's
+    position is used, provided it lies inside the named gene's own transcript
+    locus and the other site's position lies inside the other partner's locus
+    (``*_breakpoint_assignment`` = ``named_site``). A row that does not name its
+    partners that way keeps the ambiguous-breakpoint reason and is counted under
+    ``ambiguous_unnamed`` in ``breakpoint_assignment_counts``; a row whose names
+    contradict the positions (cBioPortal can pair a label with the other
+    partner's coordinate) is counted under ``ambiguous_inconsistent_names``.
+
+Near-splice-site snap
+    RNA splice junctions (rows with ``Junction_Evidence`` =
+    ``rna_splice_junction``) and DNA breakpoints labelled ``IMPRECISE`` are
+    screened with ``splice_snap_nt`` = :data:`SPLICE_SNAP_MAX_NT`: an intronic
+    break 1-3 nt from the splice site it relies on is moved onto it and the move
+    is recorded in ``splice_site_snap``. Precise DNA breakpoints are never
+    snapped.
 """
 
 from __future__ import annotations
@@ -23,7 +45,9 @@ from cfh.genes.registry import load_gene_config
 from cfh.mapping.domain_reconstitution import pfam_hit_for_interval
 from cfh.mapping.genome_nexus_source import CanonicalTranscript
 from cfh.mapping.junction_event import (
+    COVERAGE_COLUMNS,
     JUNCTION_CALL_COLUMNS,
+    JUNCTION_EVIDENCE_RNA,
     MODE_ANY_DOMAIN,
     MODE_KEY_DOMAIN,
     NO_SHARED_FAMILY,
@@ -32,6 +56,7 @@ from cfh.mapping.junction_event import (
     assess_event,
     read_support_columns,
 )
+from cfh.mapping.junction_translation import SPLICE_SNAP_MAX_NT
 from cfh.mapping.transcript_models import TranscriptModelSource, source_annotated_transcripts
 from cfh.model.fusion_event import FusionEvent
 from cfh.normalization.event_normalizer import normalize
@@ -51,7 +76,16 @@ SCREEN_COLUMNS = (
     *READ_SUPPORT_COLUMNS,
     "source_annotation",
     *SEQUENCE_CONTEXT_COLUMNS,
+    "five_prime_breakpoint_assignment",
+    "three_prime_breakpoint_assignment",
+    *COVERAGE_COLUMNS,
 )
+
+ASSIGNED_POSITIONAL = "positional"
+ASSIGNED_NAMED_SITE = "named_site"
+AMBIGUOUS_UNNAMED = "ambiguous_unnamed"
+AMBIGUOUS_INCONSISTENT_NAMES = "ambiguous_inconsistent_names"
+UNASSIGNED = "unassigned"
 
 
 def is_screenable_fusion(event: FusionEvent) -> bool:
@@ -90,15 +124,74 @@ def key_domain_family(
     return auto.accession if auto is not None else None
 
 
-def _partner_breakpoint(
-    row: dict[str, Any], gene: str, span: tuple[int, int] | None
-) -> tuple[int | None, str | None]:
-    if span is None:
-        return None, f"{gene} transcript has no exon coordinates"
+def _site_position(row: dict[str, Any], site: str) -> int | None:
+    value = row.get(f"{site}_Position")
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return None
     try:
-        return _target_breakpoint(row, gene, span), None
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _named_site_breakpoint(
+    row: dict[str, Any],
+    gene: str,
+    other_gene: str,
+    span: tuple[int, int],
+    other_span: tuple[int, int] | None,
+) -> tuple[int | None, str]:
+    """``(position, assignment)`` from the site naming ``gene``.
+
+    Used only when both site positions lie in ``gene``'s locus. The row must
+    name ``gene`` at exactly one site and ``other_gene`` at the other; the
+    named position must lie inside ``span`` (``gene``'s own transcript locus)
+    and the other site's inside ``other_span``, so a label paired with the
+    other partner's coordinate is never trusted.
+    """
+    named = [site for site in ("Site1", "Site2") if row.get(f"{site}_Hugo_Symbol") == gene]
+    if len(named) != 1:
+        return None, AMBIGUOUS_UNNAMED
+    other = "Site2" if named[0] == "Site1" else "Site1"
+    if row.get(f"{other}_Hugo_Symbol") != other_gene:
+        return None, AMBIGUOUS_UNNAMED
+    position, other_position = _site_position(row, named[0]), _site_position(row, other)
+    if (
+        position is None
+        or other_position is None
+        or other_span is None
+        or not span[0] <= position <= span[1]
+        or not other_span[0] <= other_position <= other_span[1]
+    ):
+        return None, AMBIGUOUS_INCONSISTENT_NAMES
+    return position, ASSIGNED_NAMED_SITE
+
+
+def _partner_breakpoint(
+    row: dict[str, Any],
+    gene: str,
+    other_gene: str,
+    span: tuple[int, int] | None,
+    other_span: tuple[int, int] | None,
+) -> tuple[int | None, str | None, str]:
+    """``(position, error, assignment)`` for ``gene``'s breakpoint."""
+    if span is None:
+        return None, f"{gene} transcript has no exon coordinates", UNASSIGNED
+    try:
+        return _target_breakpoint(row, gene, span), None, ASSIGNED_POSITIONAL
     except ValueError as exc:
-        return None, str(exc)
+        positions = [_site_position(row, site) for site in ("Site1", "Site2")]
+        both_inside = all(p is not None and span[0] <= p <= span[1] for p in positions)
+        if not both_inside:
+            return None, str(exc), UNASSIGNED
+        named, assignment = _named_site_breakpoint(row, gene, other_gene, span, other_span)
+        return named, None if named is not None else str(exc), assignment
+
+
+def _splice_snap_nt(row: dict[str, Any], rna_junction: bool) -> int:
+    precision = str(row.get("Breakpoint_Type") or "").strip().upper()
+    imprecise = precision.replace("IMPPRECISE", "IMPRECISE") == "IMPRECISE"
+    return SPLICE_SNAP_MAX_NT if rna_junction or imprecise else 0
 
 
 def _site_chromosome(row: dict[str, Any], gene: str, position: int | None) -> str | None:
@@ -161,6 +254,8 @@ def screen_cohort(
 
     rows: list[dict[str, Any]] = []
     class_counts: Counter[str] = Counter()
+    assignment_counts: Counter[str] = Counter()
+    snap_counts: Counter[str] = Counter()
     # assess_event is a pure function of these inputs; recurrent junctions (the
     # same readthrough or paralogue join in many samples) are assessed once.
     assessed: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
@@ -170,8 +265,14 @@ def screen_cohort(
         annotation = row.get("Annotation")
         five = source.resolve(five_gene, source_annotated_transcripts(annotation, five_gene))
         three = source.resolve(three_gene, source_annotated_transcripts(annotation, three_gene))
-        five_breakpoint, five_error = _partner_breakpoint(row, five_gene, five.span)
-        three_breakpoint, three_error = _partner_breakpoint(row, three_gene, three.span)
+        five_breakpoint, five_error, five_assignment = _partner_breakpoint(
+            row, five_gene, three_gene, five.span, three.span
+        )
+        three_breakpoint, three_error, three_assignment = _partner_breakpoint(
+            row, three_gene, five_gene, three.span, five.span
+        )
+        rna_junction = row.get("Junction_Evidence") == JUNCTION_EVIDENCE_RNA
+        snap_nt = _splice_snap_nt(row, rna_junction)
 
         family_filter = None
         if mode == MODE_KEY_DOMAIN:
@@ -184,7 +285,16 @@ def screen_cohort(
             family_filter = allowed.intersection
 
         build = _clean(row.get("NCBI_Build"))
-        memo_key = (five_gene, five_breakpoint, three_gene, three_breakpoint, annotation, build)
+        memo_key = (
+            five_gene,
+            five_breakpoint,
+            three_gene,
+            three_breakpoint,
+            annotation,
+            build,
+            rna_junction,
+            snap_nt,
+        )
         if memo_key not in assessed:
             assessed[memo_key] = assess_event(
                 five_prime_gene=five_gene,
@@ -195,11 +305,18 @@ def screen_cohort(
                 genome_build=build,
                 source=source,
                 family_filter=family_filter,
+                rna_junction=rna_junction,
+                splice_snap_nt=snap_nt,
             )
         calls = copy.deepcopy(assessed[memo_key])
         locus_note = "; ".join(error for error in (five_error, three_error) if error)
         for call in calls:
             class_counts[call["reconstitution_class"]] += 1
+            if call["reconstitution_class"] != NO_SHARED_FAMILY:
+                for assignment in (five_assignment, three_assignment):
+                    assignment_counts[assignment] += 1
+                if call.get("splice_site_snap") not in (None, "none"):
+                    snap_counts["snapped_rows"] += 1
             if not keep_unshared_rows and call["reconstitution_class"] == NO_SHARED_FAMILY:
                 continue
             if locus_note:
@@ -220,6 +337,8 @@ def screen_cohort(
                     **call,
                     **read_support_columns(row),
                     "source_annotation": annotation,
+                    "five_prime_breakpoint_assignment": five_assignment,
+                    "three_prime_breakpoint_assignment": three_assignment,
                     **{column: _clean(row.get(column)) for column in passthrough_columns},
                 }
             )
@@ -229,6 +348,10 @@ def screen_cohort(
     summary = summarize_screen(
         rows, screened_events=len(pairs), mode=mode, class_counts=class_counts
     )
+    # Per partner breakpoint of every shared-family row.
+    summary["breakpoint_assignment_counts"] = dict(sorted(assignment_counts.items()))
+    summary["splice_site_snapped_rows"] = snap_counts["snapped_rows"]
+    summary["splice_snap_max_nt"] = SPLICE_SNAP_MAX_NT
     return rows, summary
 
 

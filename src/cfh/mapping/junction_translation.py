@@ -39,7 +39,20 @@ How a breakpoint becomes a product
 
     Intronic breakpoints are never silently moved to an exon edge. The exon
     used and the intronic distance are in the breakpoint's
-    :class:`BreakpointLocation` and in ``notes``.
+    :class:`BreakpointLocation` and in ``notes``. The one exception is an
+    explicit, opt-in snap: with ``splice_snap_nt`` set (at most
+    :data:`SPLICE_SNAP_MAX_NT`), an intronic break that keeps only 1 to
+    ``splice_snap_nt`` bases past the 5' donor exon, or before the 3' acceptor
+    exon, is moved onto that exon's edge. The distance moved is recorded on the
+    prediction (``five_prime_splice_snap_nt``/``three_prime_splice_snap_nt``)
+    and in ``notes``; a break further away is never moved.
+
+RNA splice junctions
+    An RNA caller reports a spliced junction, not a DNA break. With
+    ``rna_junction`` true, a join of the 5' exon's last base to the 3' exon's
+    first base is the annotated splice of those exons, so its mechanism is
+    ``splice_mediated``. The product is the same as for the DNA join of the
+    same two bases; only the label differs.
 
 A break outside the coding region gives no chimeric reading frame, and is
 reported as having no credible product with the reason.
@@ -69,6 +82,11 @@ break must keep for the donor to be assumed intact."""
 ACCEPTOR_SITE_NT = 20
 """Intronic bases before an acceptor exon that a 3' break must keep: the AG
 (-1, -2), -3, and the polypyrimidine tract and branch-point side."""
+
+SPLICE_SNAP_MAX_NT = 3
+"""Documented tolerance: an intronic break at most this many bases from the
+splice site it relies on may be snapped onto that site (see
+:func:`predict_junction`). Nothing is ever snapped further."""
 
 REGION_CODING_EXON = "coding_exon"
 REGION_FIVE_PRIME_UTR = "five_prime_utr"
@@ -334,6 +352,10 @@ class JunctionPrediction:
     premature_stop_at_junction: bool = False
     domain_spans: tuple[DomainSpan, ...] = ()
     notes: tuple[str, ...] = field(default=())
+    five_prime_splice_snap_nt: int = 0
+    """Bases the 5' break was moved onto its donor exon's last base (0: not moved)."""
+    three_prime_splice_snap_nt: int = 0
+    """Bases the 3' break was moved onto its acceptor exon's first base (0: not moved)."""
 
     @property
     def has_product(self) -> bool:
@@ -518,6 +540,32 @@ def _splice_site_problems(
     return problems
 
 
+def _snap_to_splice_site(
+    model: TranscriptModel, location: BreakpointLocation, partner: str, tolerance: int
+) -> tuple[BreakpointLocation, int]:
+    """Move an intronic break onto the splice site it relies on, within ``tolerance`` nt.
+
+    The 5' partner relies on the donor of the exon before the break, the 3'
+    partner on the acceptor of the exon after it. Returns the (possibly new)
+    location and the number of bases moved (0 when nothing moved).
+    """
+    if tolerance <= 0 or location.region != REGION_INTRON:
+        return location, 0
+    by_rank = {exon.rank: exon for exon in model.exons}
+    if partner == "five_prime":
+        distance = location.distance_from_upstream_exon_nt
+        exon = by_rank[location.upstream_exon_rank]  # type: ignore[index]
+        edge = exon.end if model.strand == 1 else exon.start
+    else:
+        distance = location.distance_to_downstream_exon_nt
+        exon = by_rank[location.downstream_exon_rank]  # type: ignore[index]
+        edge = exon.start if model.strand == 1 else exon.end
+    assert distance is not None  # set for every intronic location
+    if not 1 <= distance <= tolerance:
+        return location, 0
+    return locate_breakpoint(model, edge), distance
+
+
 def _no_product(
     base: JunctionPrediction, reason: str, notes: list[str] | tuple[str, ...] = ()
 ) -> JunctionPrediction:
@@ -534,6 +582,8 @@ def predict_junction(
     genome_build: str | None,
     *,
     coordinate_convention: str = CONVENTION_BOTH_BASES_RETAINED,
+    rna_junction: bool = False,
+    splice_snap_nt: int = 0,
 ) -> JunctionPrediction:
     """Predict the chimeric product of one fusion.
 
@@ -541,12 +591,21 @@ def predict_junction(
     A missing or mismatched build, or an unusable transcript model, gives a
     prediction with ``no_product_reason`` set rather than an exception, so a
     cohort screen can report each event's reason.
+
+    ``rna_junction`` marks the breakpoints as an RNA splice junction (see the
+    module notes); ``splice_snap_nt`` (0 to :data:`SPLICE_SNAP_MAX_NT`) enables
+    the near-splice-site snap.
     """
     if coordinate_convention not in (
         CONVENTION_BOTH_BASES_RETAINED,
         CONVENTION_THREE_PRIME_BASE_DROPPED,
     ):
         raise ValueError(f"unknown coordinate convention {coordinate_convention!r}")
+    if not 0 <= splice_snap_nt <= SPLICE_SNAP_MAX_NT:
+        raise ValueError(
+            f"splice_snap_nt {splice_snap_nt} is outside the documented tolerance "
+            f"0..{SPLICE_SNAP_MAX_NT}"
+        )
     build = normalize_genome_build(genome_build)
     base = JunctionPrediction(
         five_prime_gene=five_prime_gene,
@@ -581,7 +640,31 @@ def predict_junction(
         )
     five_location = locate_breakpoint(five_prime_transcript, five_prime_breakpoint)
     three_location = locate_breakpoint(three_prime_transcript, three_position)
-    base = replace(base, five_prime_location=five_location, three_prime_location=three_location)
+    five_location, five_snap = _snap_to_splice_site(
+        five_prime_transcript, five_location, "five_prime", splice_snap_nt
+    )
+    three_location, three_snap = _snap_to_splice_site(
+        three_prime_transcript, three_location, "three_prime", splice_snap_nt
+    )
+    if five_snap:
+        convention_notes.append(
+            f"{five_prime_gene} 5' break {five_prime_breakpoint} was {five_snap} nt past the "
+            f"exon {five_location.exon_rank} donor; snapped to the exon's last base "
+            f"({five_location.genomic_position})"
+        )
+    if three_snap:
+        convention_notes.append(
+            f"{three_prime_gene} 3' break {three_position} was {three_snap} nt before the "
+            f"exon {three_location.exon_rank} acceptor; snapped to the exon's first base "
+            f"({three_location.genomic_position})"
+        )
+    base = replace(
+        base,
+        five_prime_location=five_location,
+        three_prime_location=three_location,
+        five_prime_splice_snap_nt=five_snap,
+        three_prime_splice_snap_nt=three_snap,
+    )
 
     five_kept, five_direct, five_note, five_problem = _five_prime_candidates(
         five_prime_transcript, five_location
@@ -605,7 +688,17 @@ def predict_junction(
 
     five_exonic = five_location.region == REGION_CODING_EXON
     three_exonic = three_location.region == REGION_CODING_EXON
-    if five_exonic and three_exonic:
+    if (
+        rna_junction
+        and five_exonic
+        and three_exonic
+        and five_location.at_exon_edge == "last_base"
+        and three_location.at_exon_edge == "first_base"
+    ):
+        # An RNA junction on both annotated splice sites is the splice of these
+        # two exons; the product is the same as the DNA join of the two bases.
+        mechanism = MECHANISM_SPLICE
+    elif five_exonic and three_exonic:
         # Both breaks are in coding exons: the DNA joins directly, exon edges
         # included, so the coordinate convention moves the 3' start here too.
         mechanism = MECHANISM_MID_EXON

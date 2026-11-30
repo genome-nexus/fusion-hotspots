@@ -1,0 +1,559 @@
+"""Regression tests for the screen coverage fixes.
+
+Each test pins one defect: rows the domain screen could not assess (gene-cluster
+breakpoints, frame from a single coordinate convention, near-splice-site breaks,
+retired gene symbols, the PCAWG repeat check) or labelled wrongly (RNA
+splice-site joins as DNA joins).
+"""
+
+from __future__ import annotations
+
+import gzip
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from cfh.cohort.domain_screen import (
+    AMBIGUOUS_INCONSISTENT_NAMES,
+    AMBIGUOUS_UNNAMED,
+    ASSIGNED_NAMED_SITE,
+    ASSIGNED_POSITIONAL,
+    SCREEN_COLUMNS,
+    screen_cohort,
+)
+from cfh.ingestion.open_fusion_sv_adapter import open_table_sv_rows
+from cfh.ingestion.open_fusion_tables import SCHEMA
+from cfh.mapping.gene_aliases import GeneAliasUnresolved, current_symbol, previous_symbol_map
+from cfh.mapping.genome_nexus_source import GenomeNexusGeneNotFound
+from cfh.mapping.junction_domain_classifier import (
+    CLEAN_RECONSTITUTION,
+    FRAME_CONVENTION_DEPENDENT,
+    NO_TRANSCRIPT_MODEL,
+    OUT_OF_FRAME,
+    RECONSTITUTION_CLASSES,
+    SPLICE_SITE_UNRESOLVED,
+    classify_family,
+)
+from cfh.mapping.junction_event import (
+    COVERAGE_COLUMNS,
+    JUNCTION_EVIDENCE_DNA,
+    JUNCTION_EVIDENCE_RNA,
+)
+from cfh.mapping.junction_translation import (
+    FRAME_IN,
+    FRAME_OUT,
+    MECHANISM_MID_EXON,
+    MECHANISM_SPLICE,
+    MECHANISM_SPLICE_SITE_UNRESOLVED,
+    SPLICE_SNAP_MAX_NT,
+    TranscriptDomain,
+    TranscriptExon,
+    TranscriptModel,
+    predict_junction,
+)
+from cfh.mapping.transcript_models import TranscriptModelSource
+
+BUILD = "GRCh37"
+FAMILY = "PF00018"
+DOMAIN = "ACDEFGHIKLMNPQRSTVWYACDEFGHIKL"  # 30 residues, at 11-40
+PROTEIN = "M" + "S" * 9 + DOMAIN + "T" * 20
+_CODON = {
+    "A": "GCC",
+    "C": "TGC",
+    "D": "GAC",
+    "E": "GAG",
+    "F": "TTC",
+    "G": "GGC",
+    "H": "CAC",
+    "I": "ATC",
+    "K": "AAG",
+    "L": "CTG",
+    "M": "ATG",
+    "N": "AAC",
+    "P": "CCC",
+    "Q": "CAG",
+    "R": "CGC",
+    "S": "AGC",
+    "T": "ACC",
+    "V": "GTC",
+    "W": "TGG",
+    "Y": "TAC",
+}
+CDS = "".join(_CODON[residue] for residue in PROTEIN) + "TAA"  # 183 nt
+
+
+# --- synthetic transcripts -------------------------------------------------------------
+
+
+def _exons(first_start: int, second_start: int) -> list[tuple[int, int, int]]:
+    """Two + strand coding exons: c.1-75 (residues 1-25) and c.76-183."""
+    return [(1, first_start, first_start + 74), (2, second_start, second_start + 107)]
+
+
+GENES = {
+    # AAA spans 1,000-300,107 and so contains BBB's first exon: a gene cluster.
+    "AAA": _exons(1_000, 300_000),
+    "BBB": _exons(100_000, 200_000),
+    # One-exon genes far apart, for frame tests.
+    "CCC": [(1, 10_000_000, 10_000_000 + len(CDS) - 1)],
+    "DDD": [(1, 20_000_000, 20_000_000 + len(CDS) - 1)],
+}
+
+
+def _payload(gene: str) -> dict:
+    return {
+        "transcriptId": f"ENST_{gene}",
+        "refseqMrnaId": f"NM_{gene}",
+        "proteinLength": len(PROTEIN),
+        "proteinId": f"ENSP_{gene}",
+        "pfamDomains": [{"pfamDomainId": FAMILY, "pfamDomainStart": 11, "pfamDomainEnd": 40}],
+        "exons": [
+            {"exonId": f"E{rank}", "exonStart": start, "exonEnd": end, "rank": rank, "strand": 1}
+            for rank, start, end in GENES[gene]
+        ],
+        "utrs": [],
+    }
+
+
+class FakeGenomeNexus:
+    base_url = "https://example.invalid"
+    session = None
+
+    def __init__(self, known: dict[str, str] | None = None):
+        # symbol -> gene layout it serves; None means not found.
+        self.known = known if known is not None else {gene: gene for gene in GENES}
+        self.calls: list[str] = []
+
+    def fetch_canonical_transcript(self, gene: str) -> dict:
+        self.calls.append(gene)
+        if gene not in self.known:
+            raise GenomeNexusGeneNotFound(gene)
+        return {**_payload(self.known[gene]), "hugoSymbol": gene}
+
+    def fetch_transcripts_for_gene(self, gene: str) -> list[dict]:
+        return [self.fetch_canonical_transcript(gene)]
+
+
+class FakeCds:
+    def fetch_cds(self, transcript_id: str) -> str:
+        return CDS
+
+
+def _source(known: dict[str, str] | None = None, cache_dir: Path | None = None):
+    source = TranscriptModelSource(
+        BUILD,
+        genome_nexus_client=FakeGenomeNexus(known),  # type: ignore[arg-type]
+        cds_client=FakeCds(),  # type: ignore[arg-type]
+        cache_dir=cache_dir,
+    )
+    source.prefetch_canonical = lambda genes: None  # type: ignore[method-assign]
+    return source
+
+
+def _row(five: str, five_pos: int, three: str, three_pos: int, **extra) -> dict:
+    return {
+        "Sample_Id": "S1",
+        "Site1_Hugo_Symbol": five,
+        "Site1_Chromosome": "1",
+        "Site1_Position": five_pos,
+        "Site2_Hugo_Symbol": three,
+        "Site2_Chromosome": "1",
+        "Site2_Position": three_pos,
+        "Tumor_Split_Read_Count": 5,
+        "Tumor_Paired_End_Read_Count": 2,
+        "SV_Status": "SOMATIC",
+        "NCBI_Build": BUILD,
+        "Breakpoint_Type": "PRECISE",
+        "Annotation": None,
+        "Event_Info": f"Protein Fusion: {{{five}:{three}}}",
+        **extra,
+    }
+
+
+def _screen(*rows: dict, source=None):
+    return screen_cohort(pd.DataFrame(list(rows)), source or _source(), cohort="demo")
+
+
+def _model(gene: str) -> TranscriptModel:
+    return TranscriptModel(
+        gene=gene,
+        transcript_id=f"ENST_{gene}",
+        genome_build=BUILD,
+        strand=1,
+        exons=tuple(TranscriptExon(rank, start, end) for rank, start, end in GENES[gene]),
+        cds_start=min(start for _, start, _ in GENES[gene]),
+        cds_end=max(end for _, _, end in GENES[gene]),
+        cds_sequence=CDS,
+        domains=(TranscriptDomain(FAMILY, 11, 40),),
+    )
+
+
+AAA_EXON1_LAST = 1_074
+BBB_EXON2_FIRST = 200_000
+
+
+# --- 1. gene-cluster breakpoints -------------------------------------------------------
+
+
+def test_cluster_breakpoint_is_resolved_from_the_named_partner():
+    """Both positions lie in AAA's locus; the row names AAA at Site1, so Site1 is AAA's."""
+    rows, summary = _screen(_row("AAA", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST))
+    (row,) = rows
+    assert row["five_prime_breakpoint"] == AAA_EXON1_LAST
+    assert row["five_prime_breakpoint_assignment"] == ASSIGNED_NAMED_SITE
+    assert row["three_prime_breakpoint_assignment"] == ASSIGNED_POSITIONAL
+    assert row["reconstitution_class"] == CLEAN_RECONSTITUTION
+    assert "ambiguous genomic breakpoints" not in (row["class_reason"] or "")
+    assert summary["breakpoint_assignment_counts"] == {
+        ASSIGNED_NAMED_SITE: 1,
+        ASSIGNED_POSITIONAL: 1,
+    }
+
+
+def test_cluster_breakpoint_without_gene_names_stays_ambiguous_and_is_counted():
+    row = _row("AAA", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST)
+    # Neither site names AAA, so position is the only evidence and it is ambiguous.
+    row["Site1_Hugo_Symbol"] = None
+    row["Site2_Hugo_Symbol"] = None
+    rows, summary = _screen(row)
+    (out,) = rows
+    assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+    assert "ambiguous genomic breakpoints" in out["class_reason"]
+    assert out["five_prime_breakpoint_assignment"] == AMBIGUOUS_UNNAMED
+    assert summary["breakpoint_assignment_counts"][AMBIGUOUS_UNNAMED] == 1
+
+
+def test_named_site_must_lie_inside_the_named_gene_locus():
+    """A name never overrides position: the named site must be inside the gene."""
+    row = _row("AAA", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST)
+    row["Site1_Hugo_Symbol"], row["Site2_Hugo_Symbol"] = "BBB", "AAA"  # names swapped
+    rows, summary = _screen(row)
+    (out,) = rows
+    assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+    assert out["five_prime_breakpoint_assignment"] == AMBIGUOUS_INCONSISTENT_NAMES
+    assert summary["breakpoint_assignment_counts"][AMBIGUOUS_INCONSISTENT_NAMES] == 1
+
+
+# --- 2. frame under both conventions ----------------------------------------------------
+
+
+def _frame_row():
+    # 5' keeps c.1-75; 3' reported at c.75, so the default convention starts the 3'
+    # side at c.75 (out of frame) and the alternative at c.76 (in frame, clean).
+    return _row("CCC", 10_000_000 + 74, "DDD", 20_000_000 + 74)
+
+
+def test_out_of_frame_only_under_one_convention_is_not_called_out_of_frame():
+    rows, summary = _screen(_frame_row())
+    (row,) = rows
+    assert row["translated_frame_status"] == FRAME_OUT
+    assert row["alternative_convention_frame_status"] == FRAME_IN
+    assert row["reconstitution_class"] == FRAME_CONVENTION_DEPENDENT
+    assert row["alternative_convention_class"] == CLEAN_RECONSTITUTION
+    assert "frame not called" in row["class_reason"]
+    assert OUT_OF_FRAME not in summary["class_counts"]
+    assert FRAME_CONVENTION_DEPENDENT in RECONSTITUTION_CLASSES
+
+
+def test_out_of_frame_under_both_conventions_stays_out_of_frame():
+    # 3' at c.77 (default) or c.78 (alternative): out of frame either way.
+    rows, _ = _screen(_row("CCC", 10_000_000 + 74, "DDD", 20_000_000 + 76))
+    (row,) = rows
+    assert row["translated_frame_status"] == FRAME_OUT
+    assert row["alternative_convention_frame_status"] == FRAME_OUT
+    assert row["reconstitution_class"] == OUT_OF_FRAME
+    assert row["alternative_convention_class"] == OUT_OF_FRAME
+
+
+def test_in_frame_calls_are_unchanged_and_report_the_alternative_class():
+    rows, _ = _screen(_row("CCC", 10_000_000 + 74, "DDD", 20_000_000 + 75))
+    (row,) = rows
+    assert row["reconstitution_class"] == CLEAN_RECONSTITUTION
+    assert row["alternative_convention_class"] == OUT_OF_FRAME
+
+
+# --- 3. near-splice-site snap -----------------------------------------------------------
+
+
+def _intronic_five(nt: int) -> int:
+    return AAA_EXON1_LAST + nt
+
+
+def test_snap_moves_a_break_within_tolerance_onto_the_splice_site():
+    five, three = _model("BBB"), _model("AAA")
+    # BBB 5' break nt past its exon 1 donor; AAA 3' break deep in its intron 1.
+    for nt in range(1, SPLICE_SNAP_MAX_NT + 1):
+        position = 100_074 + nt
+        unsnapped = predict_junction("BBB", position, five, "AAA", 299_000, three, BUILD)
+        assert unsnapped.mechanism == MECHANISM_SPLICE_SITE_UNRESOLVED
+        snapped = predict_junction(
+            "BBB", position, five, "AAA", 299_000, three, BUILD, splice_snap_nt=SPLICE_SNAP_MAX_NT
+        )
+        assert snapped.five_prime_splice_snap_nt == nt
+        assert snapped.mechanism == MECHANISM_SPLICE
+        assert snapped.frame_status == FRAME_IN
+        assert any(f"was {nt} nt past the exon 1 donor" in note for note in snapped.notes)
+
+
+def test_snap_never_moves_a_break_beyond_the_documented_tolerance():
+    five, three = _model("BBB"), _model("AAA")
+    beyond = predict_junction(
+        "BBB",
+        100_074 + SPLICE_SNAP_MAX_NT + 1,
+        five,
+        "AAA",
+        299_000,
+        three,
+        BUILD,
+        splice_snap_nt=SPLICE_SNAP_MAX_NT,
+    )
+    assert beyond.five_prime_splice_snap_nt == 0
+    assert beyond.mechanism == MECHANISM_SPLICE_SITE_UNRESOLVED
+    with pytest.raises(ValueError, match="documented tolerance"):
+        predict_junction(
+            "BBB",
+            100_075,
+            five,
+            "AAA",
+            299_000,
+            three,
+            BUILD,
+            splice_snap_nt=SPLICE_SNAP_MAX_NT + 1,
+        )
+
+
+def test_snap_on_the_three_prime_acceptor():
+    five, three = _model("BBB"), _model("AAA")
+    snapped = predict_junction(
+        "BBB", 150_000, five, "AAA", 300_000 - 2, three, BUILD, splice_snap_nt=SPLICE_SNAP_MAX_NT
+    )
+    assert snapped.three_prime_splice_snap_nt == 2
+    assert snapped.mechanism == MECHANISM_SPLICE
+
+
+def test_screen_snaps_rna_and_imprecise_rows_and_records_it_but_not_precise_dna():
+    rna = _row("BBB", 100_076, "AAA", 299_000, Junction_Evidence=JUNCTION_EVIDENCE_RNA)
+    imprecise = _row("BBB", 100_076, "AAA", 299_000, Breakpoint_Type="IMPRECISE", Sample_Id="S2")
+    precise = _row("BBB", 100_076, "AAA", 299_000, Sample_Id="S3")
+    rows, summary = _screen(rna, imprecise, precise)
+    by_sample = {row["sample_id"]: row for row in rows}
+    for sample in ("S1", "S2"):
+        assert by_sample[sample]["splice_site_snap"] == "5' 2 nt"
+        assert by_sample[sample]["five_prime_splice_snap_nt"] == 2
+        assert by_sample[sample]["reconstitution_class"] == CLEAN_RECONSTITUTION
+    assert by_sample["S3"]["splice_site_snap"] == "none"
+    assert by_sample["S3"]["reconstitution_class"] == SPLICE_SITE_UNRESOLVED
+    assert summary["splice_site_snapped_rows"] == 2
+
+
+# --- 4. RNA splice-site joins are labelled as splices -------------------------------------
+
+
+def test_rna_junction_on_annotated_splice_sites_is_splice_mediated_with_the_same_call():
+    five, three = _model("BBB"), _model("AAA")
+    args = ("BBB", 100_074, five, "AAA", 300_000, three, BUILD)
+    dna = predict_junction(*args)
+    rna = predict_junction(*args, rna_junction=True)
+    assert dna.mechanism == MECHANISM_MID_EXON
+    assert rna.mechanism == MECHANISM_SPLICE
+    # Only the label changes: same product, frame and class.
+    assert rna.chimeric_cds == dna.chimeric_cds and rna.frame_status == dna.frame_status
+    assert (
+        classify_family(rna, five, three, FAMILY).classification
+        == classify_family(dna, five, three, FAMILY).classification
+        == CLEAN_RECONSTITUTION
+    )
+
+
+def test_rna_junction_inside_an_exon_keeps_the_dna_join_label():
+    five, three = _model("BBB"), _model("AAA")
+    rna = predict_junction("BBB", 100_050, five, "AAA", 300_010, three, BUILD, rna_junction=True)
+    assert rna.mechanism == MECHANISM_MID_EXON
+
+
+def test_open_table_rows_are_screened_as_rna_junctions(tmp_path):
+    values = {column: "" for column in SCHEMA}
+    values.update(
+        cohort="demo",
+        source_table="t",
+        sample_id="S1",
+        gene_5p="BBB",
+        gene_3p="AAA",
+        chrom_5p="1",
+        pos_5p="100074",
+        chrom_3p="1",
+        pos_3p="300000",
+        genome_build=BUILD,
+        junction_reads="3",
+        spanning_reads="1",
+    )
+    path = tmp_path / "table.tsv"
+    path.write_text("\t".join(SCHEMA) + "\n" + "\t".join(values[c] for c in SCHEMA) + "\n")
+    frame = open_table_sv_rows(path)
+    assert frame.loc[0, "Junction_Evidence"] == JUNCTION_EVIDENCE_RNA
+    rna_rows, _ = _screen(frame.iloc[0].to_dict())
+    dna_rows, _ = _screen(_row("BBB", 100_074, "AAA", 300_000))
+    (rna,), (dna,) = rna_rows, dna_rows
+    assert rna["junction_evidence"] == JUNCTION_EVIDENCE_RNA
+    assert dna["junction_evidence"] == JUNCTION_EVIDENCE_DNA
+    assert rna["junction_mechanism"] == MECHANISM_SPLICE
+    assert dna["junction_mechanism"] == MECHANISM_MID_EXON
+    for column in ("reconstitution_class", "junction_peptide", "translated_frame_status"):
+        assert rna[column] == dna[column]
+
+
+def test_screen_columns_carry_the_coverage_columns():
+    assert set(COVERAGE_COLUMNS) <= set(SCREEN_COLUMNS)
+    assert {"five_prime_breakpoint_assignment", "three_prime_breakpoint_assignment"} <= set(
+        SCREEN_COLUMNS
+    )
+
+
+# --- 5. retired gene symbols ------------------------------------------------------------
+
+
+def test_alias_map_is_explicit_and_never_redirects_an_approved_symbol():
+    mapping = previous_symbol_map()
+    assert current_symbol("MARCH6") == "MARCHF6"
+    assert current_symbol("SEPT6") == "SEPTIN6"
+    assert current_symbol("BRAF") is None
+    assert not set(mapping) & set(mapping.values())
+
+
+def test_retired_symbol_resolves_under_its_current_symbol(tmp_path):
+    source = _source({"MARCHF6": "AAA"}, cache_dir=tmp_path)
+    resolved = source.resolve("MARCH6")
+    assert resolved.transcript is not None
+    assert resolved.transcript_id == "ENST_AAA"
+    assert source.current_symbol("MARCH6") == "MARCHF6"
+    assert "retired HGNC symbol; transcript found under MARCHF6" in resolved.note
+    # The 404 for the old symbol is cached; a fresh source still resolves via the alias.
+    fresh = _source({"MARCHF6": "AAA"}, cache_dir=tmp_path)
+    assert fresh.resolve("MARCH6").transcript_id == "ENST_AAA"
+
+
+def test_retired_symbol_whose_current_symbol_does_not_resolve_fails_loudly():
+    with pytest.raises(GeneAliasUnresolved, match="MARCH6 is a retired HGNC symbol for MARCHF6"):
+        _source({}).resolve("MARCH6")
+
+
+def test_symbol_that_resolves_as_given_is_never_redirected():
+    client_source = _source({"SEPT6": "BBB", "SEPTIN6": "AAA"})
+    assert client_source.resolve("SEPT6").transcript_id == "ENST_BBB"
+    assert client_source.current_symbol("SEPT6") == "SEPT6"
+
+
+def test_unknown_non_retired_symbol_is_still_reported_without_a_transcript():
+    resolved = _source({}).resolve("RP11-000A0.1")
+    assert resolved.transcript is None
+    assert "Genome Nexus has no transcript" in resolved.note
+
+
+def test_screen_uses_the_current_symbol_for_a_retired_partner():
+    source = _source({"MARCHF6": "BBB", "AAA": "AAA"})
+    rows, _ = _screen(_row("MARCH6", 100_074, "AAA", 300_000), source=source)
+    (row,) = rows
+    assert row["reconstitution_class"] == CLEAN_RECONSTITUTION
+    assert "transcript found under MARCHF6" in row["transcript_notes"]
+
+
+# --- 7. PCAWG repeat/segdup check -------------------------------------------------------
+
+
+@pytest.fixture
+def pcawg_driver():
+    spec = importlib.util.spec_from_file_location(
+        "pcawg_driver_coverage", Path(__file__).parents[1] / "scripts" / "pcawg_tcga_sv_screen.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _tracks(tmp_path: Path) -> tuple[Path, Path]:
+    superdups, rmsk = tmp_path / "genomicSuperDups.txt.gz", tmp_path / "rmsk.txt.gz"
+    segdup_fields = ["0", "chr1", "990", "1010", "dup1", "0", "+", "chr2", "5", "25"]
+    segdup_fields += ["0"] * 16 + ["0.98"]
+    with gzip.open(superdups, "wt") as handle:
+        handle.write("\t".join(segdup_fields) + "\n")
+    with gzip.open(rmsk, "wt") as handle:
+        handle.write("\t".join(["0"] * 5 + ["chr2", "1990", "2010"] + ["0", "+"] + ["AluY"]))
+        handle.write("\tSINE\tAlu\n")
+    return superdups, rmsk
+
+
+def test_pcawg_repeat_tracks_are_verified_and_missing_ones_fail(tmp_path, pcawg_driver):
+    superdups, rmsk = _tracks(tmp_path)
+    with pytest.raises(FileNotFoundError):
+        pcawg_driver.verified_repeat_tracks(tmp_path / "missing.txt.gz", rmsk)
+    with pytest.raises(ValueError, match="SHA-256"):
+        pcawg_driver.verified_repeat_tracks(superdups, rmsk)
+    digest = {path: hashlib.sha256(path.read_bytes()).hexdigest() for path in (superdups, rmsk)}
+    pcawg_driver.REPEAT_TRACKS = {
+        "segdup": (superdups, digest[superdups]),
+        "rmsk": (rmsk, digest[rmsk]),
+    }
+    tracks = pcawg_driver.verified_repeat_tracks(superdups, rmsk)
+    hits = tracks.overlaps([("1", 1000), ("2", 2000), ("3", 5)])
+    assert {key for key, found in hits.items() if found} == {("1", 1000), ("2", 2000)}
+
+
+def test_pcawg_flags_stage_assesses_the_repeat_check(tmp_path, monkeypatch, pcawg_driver):
+    out = tmp_path / "out"
+    out.mkdir()
+    monkeypatch.setattr(pcawg_driver, "OUT", out)
+    monkeypatch.setattr(pcawg_driver, "WORK", tmp_path / "work")
+    base = {
+        "aliquot_id": "AL1",
+        "sv_id": "SV1",
+        "donor_unique_id": "D1",
+        "pfam_family": FAMILY,
+        "five_prime_gene": "AAA",
+        "three_prime_gene": "BBB",
+        "five_prime_chromosome": "1",
+        "three_prime_chromosome": "2",
+        "five_prime_breakpoint": "1000",
+        "three_prime_breakpoint": "2000",
+        "reconstitution_class": OUT_OF_FRAME,
+        "tumor_split_reads": "",
+        "breakpoint_precision": "",
+    }
+    clean = {**base, "sv_id": "SV2", "five_prime_breakpoint": "50000"}
+    pcawg_driver.write_rows(out / "domain_screen.tsv.gz", [base, clean])
+    pcawg_driver.write_rows(out / "sample_inventory.tsv", [{"donor_unique_id": "D1"}])
+
+    class NoSequences:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def region(self, *args):
+            return None
+
+    monkeypatch.setattr(pcawg_driver, "SafeSequences", NoSequences)
+    monkeypatch.setattr(pcawg_driver, "prefetch_sequences", lambda *a, **k: None)
+    monkeypatch.setattr(
+        pcawg_driver, "paralog_flag", lambda row, seq: {"paralog_sequence_flag": "not_assessed"}
+    )
+    superdups, rmsk = _tracks(tmp_path)
+    tracks = pcawg_driver.RepeatTracks("GRCh37", superdups, rmsk)
+    pcawg_driver.flags(tracks)
+    flagged = {
+        row["sv_id"]: row for row in pcawg_driver.read_rows(out / "shared_family_flags.tsv.gz")
+    }
+    assert flagged["SV1"]["breakpoint_repeat_flag"] == "flagged"
+    assert "segdup dup1" in flagged["SV1"]["breakpoint_repeat_reason"]
+    assert flagged["SV2"]["breakpoint_repeat_flag"] == "flagged"  # 3' still in AluY
+    summary = json.loads((out / "summary.json").read_text())
+    assert "not_assessed" not in summary["flag_counts"]["breakpoint_repeat_flag"]
+
+
+def test_pcawg_flags_stage_requires_its_inputs(tmp_path, monkeypatch, pcawg_driver):
+    monkeypatch.setattr(pcawg_driver, "OUT", tmp_path)
+    superdups, rmsk = _tracks(tmp_path)
+    with pytest.raises(FileNotFoundError, match="required PCAWG input is missing"):
+        pcawg_driver.flags(pcawg_driver.RepeatTracks("GRCh37", superdups, rmsk))
