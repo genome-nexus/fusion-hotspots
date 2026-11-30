@@ -1,7 +1,9 @@
 [
   {
     "name": "chim_067cdf857f223640",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -15,7 +17,9 @@
   },
   {
     "name": "chim_0758a38195131856",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -29,7 +33,9 @@
   },
   {
     "name": "chim_0fef803e1900b402",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -43,7 +49,9 @@
   },
   {
     "name": "chim_22262eeb4ab503b2",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -57,7 +65,9 @@
   },
   {
     "name": "chim_36fcb16b2b0b1744",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -71,7 +81,9 @@
   },
   {
     "name": "chim_3d52eff09a912a64",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -85,7 +97,9 @@
   },
   {
     "name": "chim_3df47c1f84878b99",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -99,7 +113,9 @@
   },
   {
     "name": "chim_426f4dd887cffb77",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -113,7 +129,9 @@
   },
   {
     "name": "chim_4274ed455d6f850a",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -127,7 +145,9 @@
   },
   {
     "name": "chim_4277e22644ac73b3",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -141,7 +161,9 @@
   },
   {
     "name": "chim_4ef2912a09cba631",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -155,7 +177,9 @@
   },
   {
     "name": "chim_5180472f9d47f325",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -169,7 +193,9 @@
   },
   {
     "name": "chim_58334ed2d4265de0",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -183,7 +209,9 @@
   },
   {
     "name": "chim_59261f2e47768136",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -197,7 +225,9 @@
   },
   {
     "name": "chim_5c3fe5470b9b11b8",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -211,7 +241,9 @@
   },
   {
     "name": "chim_5cb7d12fa77dce03",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -225,7 +257,9 @@
   },
   {
     "name": "chim_5d0e757b69d5e4e6",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -239,7 +273,9 @@
   },
   {
     "name": "chim_5f4505d1df941eab",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -253,7 +289,9 @@
   },
   {
     "name": "chim_6014defa0203ac26",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -267,7 +305,9 @@
   },
   {
     "name": "chim_61a10aeacd92137c",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -281,7 +321,9 @@
   },
   {
     "name": "chim_6245e4ed9b4c2d30",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -295,7 +337,9 @@
   },
   {
     "name": "chim_82b34c53d50b639a",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -309,7 +353,9 @@
   },
   {
     "name": "chim_86ffa56074877bbd",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -323,7 +369,9 @@
   },
   {
     "name": "chim_90d33f75da61185e",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -337,7 +385,9 @@
   },
   {
     "name": "chim_97417cac3653327e",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -351,7 +401,9 @@
   },
   {
     "name": "chim_9b892fbccdccd76d",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -365,7 +417,9 @@
   },
   {
     "name": "chim_a44830a515dbd281",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -379,7 +433,9 @@
   },
   {
     "name": "chim_a4b6797312417e70",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -393,7 +449,9 @@
   },
   {
     "name": "chim_a716e4a7bb142e21",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -407,7 +465,9 @@
   },
   {
     "name": "chim_b67813d14d373fb5",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {

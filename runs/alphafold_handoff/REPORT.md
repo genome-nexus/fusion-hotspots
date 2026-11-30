@@ -37,3 +37,5 @@ PCAWG TCGA DNA inputs available. Screen: 16 event-family rows / 15 events; 11 ro
 - PLIN5::PLIN4 (OV-US::9fb1ba57-2007-4477-b000-2d36f163efd2, SVMERGE308, PF03036): the junction shifts the reading frame
 
 Named pilot cases without a committed scored sequence (not_assessed): GABPA::ERG, HCK::LYN.
+
+No default PCAWG scored records were excluded by selection.

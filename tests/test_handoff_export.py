@@ -267,6 +267,32 @@ def test_server_batches_cover_manifest_in_priority_order() -> None:
     assert all(types[job["name"]] != "chimera" for job in jobs[42:])
     for job in jobs:
         assert job["dialect"] == "alphafoldserver" and job["version"] == 1
+        assert job["modelSeeds"] == ["1"]
         sequence = job["sequences"][0]["proteinChain"]["sequence"]
         assert 1 <= len(sequence) <= 5000
         assert set(sequence) <= set("ACDEFGHIKLMNPQRSTVWY")
+
+
+def test_filtered_pcawg_and_custom_batch_settings(tmp_path: Path) -> None:
+    output = tmp_path / "out"
+    export_handoff(
+        output,
+        RUN,
+        ROOT / "runs/pcawg_tcga_sv_screen_2026-11-13",
+        min_read_support=1,
+        jobs_per_day=20,
+        seed=42,
+    )
+    readme = (output / "README.md").read_text()
+    assert "MAP3K3::STRADA, pcawg_tcga_sv" in readme
+    assert "20 jobs per day and fixed seed 42" in readme
+    jobs = [
+        job
+        for path in sorted(output.glob("alphafold_server_day_*.json"))
+        for job in json.loads(path.read_text())
+    ]
+    assert jobs and all(job["modelSeeds"] == ["42"] for job in jobs)
+    assert all(
+        len(json.loads(path.read_text())) <= 20
+        for path in output.glob("alphafold_server_day_*.json")
+    )

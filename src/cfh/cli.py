@@ -71,6 +71,7 @@ def main() -> None:
     show_default=True,
     help="Optional PCAWG sequence scorer run containing records and metrics.",
 )
+@click.option("--seed", type=click.IntRange(0, 4294967295), default=1, show_default=True)
 @click.option("--jobs-per-day", type=click.IntRange(1, 100), default=30, show_default=True)
 @click.option("--tier", "tiers", type=click.Choice(TIERS), multiple=True)
 @click.option("--cohort", "cohorts", multiple=True)
@@ -89,6 +90,7 @@ def handoff_export(
     min_read_support: int | None,
     ids: tuple[str, ...],
     jobs_per_day: int,
+    seed: int,
 ) -> None:
     """Export scorer windows for independent AlphaFold monomer predictions.
 
@@ -105,6 +107,7 @@ def handoff_export(
             min_read_support=min_read_support,
             ids=ids,
             jobs_per_day=jobs_per_day,
+            seed=seed,
         )
     except (OSError, ValueError) as exc:
         raise click.ClickException(str(exc)) from None

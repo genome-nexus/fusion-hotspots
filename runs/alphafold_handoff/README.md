@@ -29,10 +29,13 @@ Each file contains at most the configured jobs per day (default 30; maximum 100)
 each job still consumes quota. Chimeras come first, followed by parent controls.
 The [About page](https://alphafoldserver.com/about) and [EMBL-EBI training](https://www.ebi.ac.uk/training/online/courses/alphafold/alphafold-3-and-alphafold-server/alphafold-server-your-gateway-to-alphafold-3/)
 say 30 jobs per day, while the [Guides page](https://alphafoldserver.com/faq) still
-says 20. Use the in-product job counter as authoritative; quota resets at midnight UK time.
+says 20. Use the in-product job counter as authoritative. The FAQ at the time of export
+reports a midnight UK time reset; check the in-product counter.
+Chimera and parent jobs may run on different days; a server model update between
+submissions could compromise the matched-model comparison. Record model versions.
 
-These batches contain monomers only. For ETS protein-DNA jobs, **DNA PLACEHOLDER:
-supply a validated ETS binding site and its reverse complement** as described above;
+These batches contain monomers only. For ETS protein-DNA jobs
+(chim_e37f8e6307348429, FLI1::ERG, PF00178), **DNA PLACEHOLDER: supply a validated ETS binding site and its reverse complement**;
 no DNA sequence is provided here. These additional jobs also consume quota.
 The [Output Terms](https://alphafoldserver.com/output-terms) restrict outputs to
 non-commercial use and prohibit their use to train structure-prediction models or
@@ -71,8 +74,8 @@ appears in another triplet.
   use `explicit_id` or `filter` according to how they were selected. Parent controls
   inherit the reason from their chimera.
 - `cohorts` — Semicolon-delimited cohorts supporting the source chimera.
-- `n_samples` — Distinct supporting biological samples, deduplicated across matching TARGET call
-  sets.
+- `n_samples` — Distinct supporting samples (deduplicated across matching TARGET call sets)
+  for pilot rows; PCAWG rows count donors.
 - `max_split_reads_one_sample`, `total_split_reads_over_samples` — Maximum split reads in one
   sample and sum of per-sample maxima.
 - `five_prime_gene`, `three_prime_gene` — Ordered genes of the source chimera, including on
@@ -96,8 +99,8 @@ appears in another triplet.
   from each parent in the scorer alignment.
 - `aligned_deleted_columns` — Number of missing columns at the junction in the scorer's parent
   alignment.
-- `pilot_indel_residues` — Signed indel estimate from the screen (positive for insertion or
-  duplication, negative for deletion). This estimate can differ from the scorer alignment.
+- `pilot_indel_residues` — Signed indel estimate from the relevant pilot or PCAWG DNA screen
+  (positive for insertion or duplication, negative for deletion). This estimate can differ from the scorer alignment.
 - `parent_5p_id`, `parent_3p_id` — FASTA record IDs for the two matched parent controls.
 - `tier` — Committed heuristic sequence tier for the chimera.
 - `key_annotation_status_5p`, `key_annotation_status_3p`, `key_features_assessed` — Per-parent
@@ -106,18 +109,21 @@ appears in another triplet.
   Counts of UniProt features in each scorer outcome.
 - `schema_E_5p`, `schema_E_3p` — SCHEMA-style broken-contact counts relative to the individual
   parents.
-- `paralog_sequence_flag_counts` — Pilot paralog-sequence explainability flag.
-- `genomic_similarity_flag_counts` — Pilot genomic similarity near the breakpoint flag.
-- `breakpoint_repeat_flag_counts` — Pilot breakpoint repeat flag.
-- `sample_burden_flag_counts` — Pilot donor or sample burden of paralog calls flag.
-- `read_evidence_flag_counts` — Pilot read evidence flag.
-- `normal_recurrence_flag_counts` — Pilot normal-sample recurrence flag.
+- `paralog_sequence_flag_counts` — paralog-sequence explainability flag.
+- `genomic_similarity_flag_counts` — genomic similarity near the breakpoint flag.
+- `breakpoint_repeat_flag_counts` — breakpoint repeat flag.
+- `sample_burden_flag_counts` — donor or sample burden of paralog calls flag.
+- `read_evidence_flag_counts` — read evidence flag.
+- `normal_recurrence_flag_counts` — normal-sample recurrence flag.
 
+Flag and indel fields derive from the relevant pilot or PCAWG DNA screen.
 Flag columns carry the scorer's comma-delimited status counts across observations,
 including any `not_assessed` counts. A `not_applicable` status is untested.
 `not_assessed` denotes missing data or failed lookups. `n/a` marks fields that do
 not apply to parent controls. Cohort, support and gene fields on parent rows describe the source
 fusion's evidence.
+
+This export uses 30 jobs per day and fixed seed 1 for every job. It contains 5 batch files with job counts: 30 / 30 / 30 / 30 / 6.
 
 ## Input coverage
 
@@ -136,3 +142,5 @@ PCAWG TCGA DNA inputs available. Screen: 16 event-family rows / 15 events; 11 ro
 - PLIN5::PLIN4 (OV-US::9fb1ba57-2007-4477-b000-2d36f163efd2, SVMERGE308, PF03036): the junction shifts the reading frame
 
 Named pilot cases without a committed scored sequence (not_assessed): GABPA::ERG, HCK::LYN.
+
+No default PCAWG scored records were excluded by selection.

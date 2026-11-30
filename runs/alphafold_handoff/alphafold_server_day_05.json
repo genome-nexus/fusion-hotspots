@@ -1,7 +1,9 @@
 [
   {
     "name": "chim_e37f8e6307348429_parent_3p",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -15,7 +17,9 @@
   },
   {
     "name": "chim_e37f8e6307348429_parent_5p",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -29,7 +33,9 @@
   },
   {
     "name": "chim_f1b9207cfcabc3b5_parent_3p",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -43,7 +49,9 @@
   },
   {
     "name": "chim_f1b9207cfcabc3b5_parent_5p",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -57,7 +65,9 @@
   },
   {
     "name": "chim_fe68a259365f1a1f_parent_3p",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
@@ -71,7 +81,9 @@
   },
   {
     "name": "chim_fe68a259365f1a1f_parent_5p",
-    "modelSeeds": [],
+    "modelSeeds": [
+      "1"
+    ],
     "sequences": [
       {
         "proteinChain": {
