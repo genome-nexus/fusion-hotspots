@@ -23,6 +23,7 @@ from cfh.mapping.junction_translation import (
     MECHANISM_NONE,
     JunctionPrediction,
     TranscriptModel,
+    _coding_segments,
     predict_junction,
 )
 from cfh.mapping.transcript_models import (
@@ -217,6 +218,32 @@ def _flat_row(
     }
 
 
+def shared_three_prime_exon(
+    prediction: JunctionPrediction, five: TranscriptModel, three: TranscriptModel
+) -> str | None:
+    """Why the 3' side is not another gene's sequence, or ``None``.
+
+    In a gene cluster (UGT1A, protocadherins) or a read-through gene, partners
+    share exons at identical coordinates. When the first 3' coding exon the
+    product uses is also an exon of the 5' transcript, the "fusion" is the 5'
+    gene's own isoform, not a two-gene junction.
+    """
+    start = prediction.three_prime_cds_start
+    if start is None:
+        return None
+    segment = next((s for s in _coding_segments(three) if s.cds_first <= start <= s.cds_last), None)
+    if segment is None:
+        return None
+    exon = next(e for e in three.exons if e.rank == segment.rank)
+    if any((e.start, e.end) == (exon.start, exon.end) for e in five.exons):
+        return (
+            f"the 3' side starts in {three.gene} exon {exon.rank} ({exon.start}-{exon.end}), "
+            f"which is also an exon of {five.gene} {five.transcript_id}: the product is a "
+            f"{five.gene} isoform, not a two-gene junction (shared cluster exon; not assessed)"
+        )
+    return None
+
+
 def _snap_text(prediction: JunctionPrediction | None) -> str | None:
     """``none`` when no break was snapped, else which side moved and by how much."""
     if prediction is None:
@@ -255,6 +282,7 @@ def assess_event(
     family_filter: Callable[[set[str]], set[str]] | None = None,
     rna_junction: bool = False,
     splice_snap_nt: int = 0,
+    shared_exon_guard: bool = False,
 ) -> list[dict[str, Any]]:
     """One flat row per selected Pfam family shared by the two transcripts.
 
@@ -268,6 +296,11 @@ def assess_event(
     ``rna_junction`` and ``splice_snap_nt`` are passed to
     :func:`~cfh.mapping.junction_translation.predict_junction` for both
     conventions.
+
+    With ``shared_exon_guard`` (set by the screen for breakpoints assigned by
+    gene name in a cluster), a product whose 3' side starts in an exon shared
+    with the 5' transcript is ``no_transcript_model`` with the reason from
+    :func:`shared_three_prime_exon`, never a domain call.
 
     Pfam families come from the transcripts actually used, so a family present
     only on another isoform is not shared here. With no shared family this
@@ -346,6 +379,29 @@ def assess_event(
         splice_snap_nt=splice_snap_nt,
     )
     alternative_frame = alternative.frame_status if alternative.has_product else None
+    shared_exon = (
+        shared_three_prime_exon(prediction, five_model, three_model)
+        if shared_exon_guard
+        and prediction.has_product
+        and five_model is not None
+        and three_model is not None
+        else None
+    )
+    if shared_exon:
+        return [
+            _flat_row(
+                family,
+                NO_TRANSCRIPT_MODEL,
+                shared_exon,
+                genome_build,
+                five,
+                three,
+                prediction,
+                alternative_frame,
+                evidence=evidence,
+            )
+            for family in sorted(shared)
+        ]
     rows = []
     for family in sorted(shared):
         call = classify_family(prediction, five_model, three_model, family)

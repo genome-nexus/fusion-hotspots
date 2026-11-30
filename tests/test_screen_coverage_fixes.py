@@ -98,6 +98,8 @@ GENES = {
     # AAA spans 1,000-300,107 and so contains BBB's first exon: a gene cluster.
     "AAA": _exons(1_000, 300_000),
     "BBB": _exons(100_000, 200_000),
+    # EEE's own first exon, then AAA's exon 2 at identical coordinates (UGT1A-like).
+    "EEE": [(1, 50_000, 50_074), (2, 300_000, 300_107)],
     # One-exon genes far apart, for frame tests.
     "CCC": [(1, 10_000_000, 10_000_000 + len(CDS) - 1)],
     "DDD": [(1, 20_000_000, 20_000_000 + len(CDS) - 1)],
@@ -236,6 +238,16 @@ def test_named_site_must_lie_inside_the_named_gene_locus():
     assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
     assert out["five_prime_breakpoint_assignment"] == AMBIGUOUS_INCONSISTENT_NAMES
     assert summary["breakpoint_assignment_counts"][AMBIGUOUS_INCONSISTENT_NAMES] == 1
+
+
+def test_cluster_product_built_from_a_shared_exon_is_not_assessed():
+    """EEE exon 1 + the exon EEE shares with AAA is just EEE's own isoform."""
+    rows, summary = _screen(_row("EEE", 60_000, "AAA", 250_000))
+    (row,) = rows
+    assert row["five_prime_breakpoint_assignment"] == ASSIGNED_NAMED_SITE
+    assert row["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+    assert "shared cluster exon" in row["class_reason"]
+    assert summary["class_counts"] == {NO_TRANSCRIPT_MODEL: 1}
 
 
 # --- 2. frame under both conventions ----------------------------------------------------

@@ -256,6 +256,8 @@ def model_outcome_category(row: dict[str, Any]) -> str:
         return "missing_canonical_mapping"
     if problem:
         return "annotation_identity_or_strand_mismatch"
+    if "shared cluster exon" in reason:
+        return "base_screen_shared_cluster_exon"
     if "ambiguous genomic breakpoints" in reason:
         return "base_screen_ambiguous_breakpoints"
     if "no site breakpoint within target locus" in reason or "no breakpoint within" in reason:

@@ -271,6 +271,7 @@ def screen_cohort(
         three_breakpoint, three_error, three_assignment = _partner_breakpoint(
             row, three_gene, five_gene, three.span, five.span
         )
+        named_site = ASSIGNED_NAMED_SITE in (five_assignment, three_assignment)
         rna_junction = row.get("Junction_Evidence") == JUNCTION_EVIDENCE_RNA
         snap_nt = _splice_snap_nt(row, rna_junction)
 
@@ -294,6 +295,7 @@ def screen_cohort(
             build,
             rna_junction,
             snap_nt,
+            named_site,
         )
         if memo_key not in assessed:
             assessed[memo_key] = assess_event(
@@ -307,6 +309,7 @@ def screen_cohort(
                 family_filter=family_filter,
                 rna_junction=rna_junction,
                 splice_snap_nt=snap_nt,
+                shared_exon_guard=named_site,
             )
         calls = copy.deepcopy(assessed[memo_key])
         locus_note = "; ".join(error for error in (five_error, three_error) if error)
