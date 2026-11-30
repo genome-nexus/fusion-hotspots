@@ -250,6 +250,18 @@ def test_cluster_product_built_from_a_shared_exon_is_not_assessed():
     assert summary["class_counts"] == {NO_TRANSCRIPT_MODEL: 1}
 
 
+def test_shared_exon_guard_compares_coding_overlap_not_exon_ends():
+    """Copies of a shared exon need not have identical ends (STON1-GTF2A1L vs GTF2A1L)."""
+    GENES["FFF"] = [(1, 50_000, 50_074), (2, 299_990, 300_097)]  # same length, shifted
+    try:
+        rows, _ = _screen(_row("FFF", 60_000, "AAA", 250_000))
+    finally:
+        del GENES["FFF"]
+    (row,) = rows
+    assert row["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+    assert "shared cluster exon" in row["class_reason"]
+
+
 # --- 2. frame under both conventions ----------------------------------------------------
 
 

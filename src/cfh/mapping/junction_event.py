@@ -223,24 +223,27 @@ def shared_three_prime_exon(
 ) -> str | None:
     """Why the 3' side is not another gene's sequence, or ``None``.
 
-    In a gene cluster (UGT1A, protocadherins) or a read-through gene, partners
-    share exons at identical coordinates. When the first 3' coding exon the
-    product uses is also an exon of the 5' transcript, the "fusion" is the 5'
-    gene's own isoform, not a two-gene junction.
+    In a gene cluster (UGT1A, protocadherins) or with a read-through gene,
+    partners share exons. When the coding part of the first 3' exon the product
+    uses overlaps a coding exon of the 5' transcript on the genome, the 3' side
+    is the 5' gene's own sequence and the "fusion" is a 5' gene isoform, not a
+    two-gene junction. (Exon ends can differ in their UTR, so coding overlap is
+    compared, not exon coordinates.)
     """
     start = prediction.three_prime_cds_start
     if start is None:
         return None
-    segment = next((s for s in _coding_segments(three) if s.cds_first <= start <= s.cds_last), None)
-    if segment is None:
+    first = next((s for s in _coding_segments(three) if s.cds_first <= start <= s.cds_last), None)
+    if first is None:
         return None
-    exon = next(e for e in three.exons if e.rank == segment.rank)
-    if any((e.start, e.end) == (exon.start, exon.end) for e in five.exons):
-        return (
-            f"the 3' side starts in {three.gene} exon {exon.rank} ({exon.start}-{exon.end}), "
-            f"which is also an exon of {five.gene} {five.transcript_id}: the product is a "
-            f"{five.gene} isoform, not a two-gene junction (shared cluster exon; not assessed)"
-        )
+    for segment in _coding_segments(five):
+        if segment.start <= first.end and first.start <= segment.end:
+            return (
+                f"the 3' side starts in {three.gene} exon {first.rank} (coding "
+                f"{first.start}-{first.end}), which overlaps {five.gene} {five.transcript_id} "
+                f"exon {segment.rank}: the product is a {five.gene} isoform, not a two-gene "
+                "junction (shared cluster exon; not assessed)"
+            )
     return None
 
 
