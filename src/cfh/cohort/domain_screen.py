@@ -352,6 +352,12 @@ def screen_cohort(
     summary["breakpoint_assignment_counts"] = dict(sorted(assignment_counts.items()))
     summary["splice_site_snapped_rows"] = snap_counts["snapped_rows"]
     summary["splice_snap_max_nt"] = SPLICE_SNAP_MAX_NT
+    # Retired symbols neither of whose names resolves: listed, never silent.
+    summary["unresolved_retired_symbols"] = dict(sorted(source.unresolved_aliases.items()))
+    summary["events_with_unresolved_retired_symbol"] = sum(
+        bool({event.Five_prime_gene, event.Three_prime_gene} & source.unresolved_aliases.keys())
+        for _, event in pairs
+    )
     return rows, summary
 
 

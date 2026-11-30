@@ -18,8 +18,9 @@ canonical one.
 A symbol Genome Nexus does not know is looked up again under its current HGNC
 symbol when it is a retired one (:mod:`cfh.mapping.gene_aliases`); the row
 records the symbol used. A retired symbol whose current symbol does not resolve
-either raises :class:`~cfh.mapping.gene_aliases.GeneAliasUnresolved` rather than
-being recorded as a gene without a transcript.
+either is never recorded as a plain gene without a transcript: it is kept in
+:attr:`TranscriptModelSource.unresolved_aliases`, its note says so, and the
+screen counts and lists it (see :mod:`cfh.cohort.domain_screen`).
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ from pathlib import Path
 import requests
 
 from cfh.cohort.auto_config import DEFAULT_BATCH_SIZE, batch_fetch_canonical_transcripts
-from cfh.mapping.gene_aliases import GeneAliasUnresolved, current_symbol
+from cfh.mapping.gene_aliases import current_symbol
 from cfh.mapping.genome_nexus_source import (
     DEFAULT_ISOFORM_OVERRIDE_SOURCE,
     TRANSIENT_REQUEST_ERRORS,
@@ -268,6 +269,8 @@ class TranscriptModelSource:
         )
         self._canonical: dict[str, CanonicalTranscript | None] = {}
         self._aliases: dict[str, str] = {}
+        self.unresolved_aliases: dict[str, str] = {}
+        """Retired symbol -> current symbol, for retired symbols neither of which resolves."""
         self._isoforms: dict[str, list[dict]] = {}
         self._models: dict[str, tuple[TranscriptModel | None, str | None]] = {}
 
@@ -314,8 +317,7 @@ class TranscriptModelSource:
         )
         for gene, transcript in result.by_gene_symbol.items():
             self._canonical[gene] = transcript
-        # Resolve retired symbols now, so an alias that does not resolve fails
-        # before the screen starts rather than part-way through it.
+        # Resolve retired symbols now, alongside the batch.
         for gene in pending:
             if gene not in self._canonical and current_symbol(gene) is not None:
                 self.canonical(gene)
@@ -332,10 +334,9 @@ class TranscriptModelSource:
             return None
         transcript = self.canonical(current)
         if transcript is None:
-            raise GeneAliasUnresolved(
-                f"{gene} is a retired HGNC symbol for {current}, and Genome Nexus "
-                f"({self.client.base_url}, {self.genome_build}) resolves neither"
-            )
+            self.unresolved_aliases[gene] = current
+            self._canonical[gene] = None
+            return None
         self._aliases[gene] = current
         self._canonical[gene] = transcript
         return transcript
@@ -427,6 +428,7 @@ class TranscriptModelSource:
                     "; ".join(n for n in (alias_note, note) if n) or None,
                 )
         if canonical is None:
+            unresolved = self.unresolved_aliases.get(gene)
             return ResolvedTranscript(
                 gene,
                 None,
@@ -434,7 +436,12 @@ class TranscriptModelSource:
                 None,
                 None,
                 tuple(annotated),
-                f"Genome Nexus has no transcript for {gene}",
+                (
+                    f"{gene} is a retired HGNC symbol for {unresolved}; Genome Nexus "
+                    f"({self.genome_build}) has no transcript under either symbol (not_assessed)"
+                    if unresolved
+                    else f"Genome Nexus has no transcript for {gene}"
+                ),
             )
         unmatched_note = (
             f"annotated transcript(s) {', '.join(annotated)} not found for {gene}; canonical used"

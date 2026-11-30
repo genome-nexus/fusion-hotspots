@@ -27,7 +27,7 @@ from cfh.cohort.domain_screen import (
 )
 from cfh.ingestion.open_fusion_sv_adapter import open_table_sv_rows
 from cfh.ingestion.open_fusion_tables import SCHEMA
-from cfh.mapping.gene_aliases import GeneAliasUnresolved, current_symbol, previous_symbol_map
+from cfh.mapping.gene_aliases import current_symbol, previous_symbol_map
 from cfh.mapping.genome_nexus_source import GenomeNexusGeneNotFound
 from cfh.mapping.junction_domain_classifier import (
     CLEAN_RECONSTITUTION,
@@ -436,9 +436,16 @@ def test_retired_symbol_resolves_under_its_current_symbol(tmp_path):
     assert fresh.resolve("MARCH6").transcript_id == "ENST_AAA"
 
 
-def test_retired_symbol_whose_current_symbol_does_not_resolve_fails_loudly():
-    with pytest.raises(GeneAliasUnresolved, match="MARCH6 is a retired HGNC symbol for MARCHF6"):
-        _source({}).resolve("MARCH6")
+def test_retired_symbol_resolving_under_neither_name_is_explicit_and_counted():
+    source = _source({"AAA": "AAA"})
+    resolved = source.resolve("MARCH6")
+    assert resolved.transcript is None
+    assert source.unresolved_aliases == {"MARCH6": "MARCHF6"}
+    assert "retired HGNC symbol for MARCHF6" in resolved.note
+    assert "not_assessed" in resolved.note
+    _, summary = _screen(_row("MARCH6", 100_074, "AAA", 300_000), source=source)
+    assert summary["unresolved_retired_symbols"] == {"MARCH6": "MARCHF6"}
+    assert summary["events_with_unresolved_retired_symbol"] == 1
 
 
 def test_symbol_that_resolves_as_given_is_never_redirected():

@@ -444,6 +444,14 @@ def domain_screen(
         paths = write_screen_outputs(rows, summary, output_dir, extra_columns=passthrough)
     except Exception as exc:
         raise click.ClickException(f"Domain screen failed: {type(exc).__name__}: {exc}") from None
+    unresolved = summary.get("unresolved_retired_symbols") or {}
+    if unresolved:
+        click.echo(
+            f"WARNING: {len(unresolved)} retired HGNC symbols resolve under neither name "
+            f"({summary.get('events_with_unresolved_retired_symbol')} events not assessed): "
+            + ", ".join(f"{old}->{new}" for old, new in unresolved.items()),
+            err=True,
+        )
     click.echo(json.dumps(summary, indent=2, sort_keys=True))
     for kind, path in paths.items():
         click.echo(f"{kind}: {path}")

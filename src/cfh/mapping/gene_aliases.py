@@ -22,10 +22,6 @@ from functools import lru_cache
 from importlib import resources
 
 
-class GeneAliasUnresolved(LookupError):
-    """A retired symbol's current symbol does not resolve either."""
-
-
 @lru_cache(maxsize=1)
 def previous_symbol_map() -> dict[str, str]:
     """``{previous_symbol: current_symbol}`` from the committed HGNC table."""
