@@ -469,7 +469,8 @@ Chimera and parent jobs may run on different days; a server model update between
 submissions could compromise the matched-model comparison. Record model versions.
 
 These batches contain monomers only. For ETS protein-DNA jobs
-(chim_e37f8e6307348429, FLI1::ERG, PF00178), **DNA PLACEHOLDER: supply a validated ETS binding site and its reverse complement**;
+(chim_e37f8e6307348429, FLI1::ERG, PF00178), **DNA PLACEHOLDER: supply a validated
+ETS binding site and its reverse complement**;
 no DNA sequence is provided here. These additional jobs also consume quota.
 The [Output Terms](https://alphafoldserver.com/output-terms) restrict outputs to
 non-commercial use and prohibit their use to train structure-prediction models or
@@ -534,7 +535,8 @@ appears in another triplet.
 - `aligned_deleted_columns` — Number of missing columns at the junction in the scorer's parent
   alignment.
 - `pilot_indel_residues` — Signed indel estimate from the relevant pilot or PCAWG DNA screen
-  (positive for insertion or duplication, negative for deletion). This estimate can differ from the scorer alignment.
+  (positive for insertion or duplication, negative for deletion). This estimate can differ
+  from the scorer alignment.
 - `parent_5p_id`, `parent_3p_id` — FASTA record IDs for the two matched parent controls.
 - `tier` — Committed heuristic sequence tier for the chimera.
 - `key_annotation_status_5p`, `key_annotation_status_3p`, `key_features_assessed` — Per-parent
