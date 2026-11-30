@@ -7,10 +7,11 @@ import gzip
 import json
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from cfh.cli import main
-from cfh.domain_function.handoff import METRICS, RECORDS, SEQUENCE_RUN, export_handoff
+from cfh.domain_function.handoff import METRICS, RECORDS, SEQUENCE_RUN, _ranges, export_handoff
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / SEQUENCE_RUN
@@ -47,8 +48,25 @@ def test_committed_handoff_round_trip(tmp_path: Path) -> None:
         metrics = {row["record_id"]: row for row in csv.DictReader(stream, delimiter="\t")}
     with (RUN / "shortlist_for_structure.tsv").open() as stream:
         shortlist = {row["record_id"] for row in csv.DictReader(stream, delimiter="\t")}
+    assert len(chimera_rows) == 37
     assert len(shortlist) == 27
-    assert shortlist <= {row["record_id"] for row in chimera_rows}
+    assert shortlist == {
+        row["record_id"] for row in chimera_rows if row["selection_reason"] == "shortlist"
+    }
+    assert {
+        row["record_id"][:13] for row in chimera_rows if row["selection_reason"] == "named_case"
+    } == {
+        "chim_36fcb16b",
+        "chim_426f4dd8",
+        "chim_4274ed45",
+        "chim_4ef2912a",
+        "chim_5d0e757b",
+        "chim_6014defa",
+        "chim_d562ab78",
+        "chim_ddc27a18",
+        "chim_de2f675a",
+        "chim_f1b9207c",
+    }
 
     for row in chimera_rows:
         record_id = row["record_id"]
@@ -57,9 +75,20 @@ def test_committed_handoff_round_trip(tmp_path: Path) -> None:
         assert fasta[record_id] == source["chimeric_domain_flanked"]
         assert fasta[record_id] == metric["chimeric_domain_flanked"]
         assert int(row["junction_index"]) == source["junction_index"] - source["window"][0] + 1
-        assert row["aligned_deleted_columns"] == metric["aligned_deleted_columns"]
+        assert int(row["window_start"]) == source["window"][0]
+        for column in (
+            "aligned_inserted_residues",
+            "aligned_deleted_columns",
+            "aligned_deleted_5p",
+            "aligned_deleted_3p",
+        ):
+            assert row[column] == metric[column]
+        for side, label in (("five", "5p"), ("three", "3p")):
+            assert row[f"{side}_prime_transcript"] == source[side]["transcript"]
+            assert row[f"uniprot_{label}"] == (metric[f"uniprot_{label}"] or "not_assessed")
         ranges = row["inserted_ranges"]
         spans = [] if ranges == "none" else [span.split("-") for span in ranges.split(";")]
+        assert all(1 <= int(a) <= int(b) <= len(fasta[record_id]) for a, b in spans)
         assert (
             "".join(fasta[record_id][int(a) - 1 : int(b)] for a, b in spans)
             == (metric["aligned_inserted_sequence"])
@@ -70,7 +99,11 @@ def test_committed_handoff_round_trip(tmp_path: Path) -> None:
             start = max(0, parent["domain_start"] - 1 - source["flank"])
             end = parent["domain_end"] + source["flank"]
             assert fasta[parent_id] == parent["protein"][start:end]
-            assert manifest[parent_id]["source_record_id"] == record_id
+            parent_row = manifest[parent_id]
+            assert parent_row["source_record_id"] == record_id
+            assert parent_row["selection_reason"] == row["selection_reason"]
+            assert int(parent_row["window_start"]) == start + 1
+            assert parent_row["tier"] == parent_row["junction_index"] == "n/a"
 
 
 def test_optional_pcawg_inputs(tmp_path: Path) -> None:
@@ -121,6 +154,7 @@ def test_optional_pcawg_inputs(tmp_path: Path) -> None:
     dna_rows = [row for row in _manifest(present) if row["source_run"] == "pcawg_tcga_sv"]
     assert len(dna_rows) == 3
     row = next(row for row in dna_rows if row["record_type"] == "chimera")
+    assert all(entry["selection_reason"] == "named_case" for entry in dna_rows)
     assert row["max_split_reads_one_sample"] == "not_assessed"
     assert row["total_split_reads_over_samples"] == "not_assessed"
     assert row["genomic_similarity_flag_counts"] == "flagged:1,not_assessed:1"
@@ -167,7 +201,48 @@ def test_cli_selectors_can_widen_default(tmp_path: Path) -> None:
 
     result = runner.invoke(main, common + filters + ["--id", metric["record_id"]])
     assert result.exit_code == 0, result.output
-    assert {row["source_record_id"] for row in _manifest(output)} == {metric["record_id"]}
+    explicit = _manifest(output)
+    assert {row["source_record_id"] for row in explicit} == {metric["record_id"]}
+    assert {row["selection_reason"] for row in explicit} == {"explicit_id"}
     result = runner.invoke(main, common + ["--id", "unknown"])
     assert result.exit_code == 1
     assert "Unknown scorer record IDs" in result.output
+
+
+def test_tier_alone_replaces_default_selection(tmp_path: Path) -> None:
+    tier = "not_assessed"
+    with gzip.open(RUN / METRICS, "rt") as stream:
+        expected = {
+            row["record_id"]
+            for row in csv.DictReader(stream, delimiter="\t")
+            if row["tier"] == tier
+        }
+    default = {row["record_id"] for row in _manifest(COMMITTED) if row["record_type"] == "chimera"}
+    result = CliRunner().invoke(
+        main,
+        [
+            "handoff-export",
+            "--out",
+            str(tmp_path),
+            "--sequence-run",
+            str(RUN),
+            "--pcawg-run",
+            str(tmp_path / "absent"),
+            "--tier",
+            tier,
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    selected = {
+        row["record_id"]: row for row in _manifest(tmp_path) if row["record_type"] == "chimera"
+    }
+    assert selected.keys() == expected
+    assert selected.keys() - default
+    assert default - selected.keys()
+    assert {selected[key]["selection_reason"] for key in selected.keys() - default} == {"filter"}
+
+
+def test_inserted_ranges_reject_out_of_window_positions() -> None:
+    for position in (0, 11):
+        with pytest.raises(ValueError, match="outside the scorer window"):
+            _ranges([position], 10, "test_record")
