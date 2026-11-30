@@ -18,6 +18,7 @@ from cfh.cohort.scan import (
     DEFAULT_N_PERMUTATIONS_SMALL,
     run_cohort_scan,
 )
+from cfh.domain_function.handoff import PCAWG_RUN, SEQUENCE_RUN, TIERS, export_handoff
 from cfh.gene_comparison import compare_gene_runs, write_comparison_tsv
 from cfh.genes.registry import available_genes, load_gene_config
 from cfh.real_benchmark import RealBenchmarkError, run_analysis, run_real_benchmark, write_outputs
@@ -52,6 +53,59 @@ def _build_html_viewer_safely(run_directory: Path | None) -> Path | None:
 @click.group()
 def main() -> None:
     """Cancer Fusion Hotspots command-line tools."""
+
+
+@main.command("handoff-export")
+@click.option("--out", required=True, type=click.Path(path_type=Path, file_okay=False))
+@click.option(
+    "--sequence-run",
+    type=click.Path(path_type=Path, file_okay=False, exists=True),
+    default=SEQUENCE_RUN,
+    show_default=True,
+    help="Sequence scorer run containing records, metrics, and the structure shortlist.",
+)
+@click.option(
+    "--pcawg-run",
+    type=click.Path(path_type=Path, file_okay=False),
+    default=PCAWG_RUN,
+    show_default=True,
+    help="Optional PCAWG sequence scorer run containing records and metrics.",
+)
+@click.option("--tier", "tiers", type=click.Choice(TIERS), multiple=True)
+@click.option("--cohort", "cohorts", multiple=True)
+@click.option(
+    "--min-read-support",
+    type=click.IntRange(min=0),
+    help="Require this many split reads in one sample. Missing read counts are excluded.",
+)
+@click.option("--id", "ids", multiple=True, help="Explicit scorer record ID. Repeat for a list.")
+def handoff_export(
+    out: Path,
+    sequence_run: Path,
+    pcawg_run: Path,
+    tiers: tuple[str, ...],
+    cohorts: tuple[str, ...],
+    min_read_support: int | None,
+    ids: tuple[str, ...],
+) -> None:
+    """Export scorer windows for independent AlphaFold monomer predictions.
+
+    By default, export the shortlist and named cases. Selectors search all
+    available records, intersecting different filters.
+    """
+    try:
+        count = export_handoff(
+            out,
+            sequence_run,
+            pcawg_run,
+            tiers=tiers,
+            cohorts=cohorts,
+            min_read_support=min_read_support,
+            ids=ids,
+        )
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from None
+    click.echo(f"Exported {count} chimeras and {2 * count} parent controls to {out}")
 
 
 @main.command("list-genes")
