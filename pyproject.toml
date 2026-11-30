@@ -15,11 +15,11 @@ dependencies = [
     "numpy>=2.2.6",
     "scipy>=1.15.3",
     "requests>=2.34.2",
-    "pydantic>=2.14.1",
-    "click>=8.5.0",
-    "pyyaml>=6.0.3",
+    "pydantic>=2.14.4",
+    "click>=8.5.1",
+    "pyyaml>=6.0.4",
     "reportlab>=5.1.0",
-    "svglib>=2.3.2",
+    "svglib>=2.5.0",
     "pyhmmer>=0.12.3",
     "gemmi>=0.7.5",
     "biopython>=1.88",
@@ -29,11 +29,11 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "mypy>=2.4.0",
+    "mypy>=2.4.1",
     "pre-commit>=4.6.2",
     "pytest>=9.2.0",
-    "ruff>=0.17.3",
-    "pypdf>=6.21.2",
+    "ruff>=0.17.6",
+    "pypdf>=7.2.0",
 ]
 
 [project.scripts]

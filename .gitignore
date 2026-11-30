@@ -25,3 +25,7 @@ runs/.domain_structure_work/
 
 # domain-stability-plm score cache, failures and logs (not committed)
 runs/.domain_stability_plm_work/
+
+# Untrusted PCAWG downloads and local analysis caches
+data/raw/pcawg_sv/
+runs/.pcawg_tcga_sv_work/
