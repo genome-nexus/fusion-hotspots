@@ -1,6 +1,6 @@
 {
-  "ambiguous_breakpoint_shared_rows": 859,
-  "ambiguous_breakpoint_svs": 74,
+  "ambiguous_breakpoint_shared_rows": 63,
+  "ambiguous_breakpoint_svs": 16,
   "before_after": {
     "baseline_commit": "539b78874390defcd80683ad2d1045d66ae43036",
     "counts": {
@@ -21,7 +21,7 @@
         "before": 1
       },
       "Missing canonical mappings": {
-        "after": 6833,
+        "after": 6802,
         "before": 8792
       },
       "Non-trivial family rows": {
@@ -29,7 +29,7 @@
         "before": 13
       },
       "Rows reaching artefact assessment": {
-        "after": 161,
+        "after": 164,
         "before": 149
       },
       "Sequence records": {
@@ -37,7 +37,7 @@
         "before": 4
       },
       "no_transcript_model class rows (all reasons)": {
-        "after": 8312,
+        "after": 8277,
         "before": 9907
       }
     },
@@ -63,9 +63,9 @@
     "not_assessed": 16
   },
   "canonical_batch_errors": {},
-  "canonical_fallback_not_found": 2779,
-  "canonical_fallback_requested": 3659,
-  "canonical_fallback_resolved": 880,
+  "canonical_fallback_not_found": 0,
+  "canonical_fallback_requested": 0,
+  "canonical_fallback_resolved": 0,
   "canonical_lookup_errors": {},
   "donor_status_counts": {
     "Graylist": 26,
@@ -75,30 +75,31 @@
   "eligible_sample_sheet_donors": 828,
   "flag_counts": {
     "breakpoint_repeat_flag": {
-      "not_assessed": 161
+      "flagged": 109,
+      "pass": 55
     },
     "genomic_similarity_flag": {
-      "flagged": 85,
-      "not_assessed": 76
+      "flagged": 131,
+      "not_assessed": 33
     },
     "normal_recurrence_flag": {
-      "not_applicable": 161
+      "not_applicable": 164
     },
     "paralog_sequence_flag": {
       "flagged": 12,
       "not_assessed": 4,
-      "pass": 145
+      "pass": 148
     },
     "read_evidence_flag": {
-      "not_assessed": 161
+      "not_assessed": 164
     },
     "sample_burden_flag": {
       "flagged": 77,
-      "not_assessed": 79,
+      "not_assessed": 82,
       "pass": 5
     }
   },
-  "flag_rows": 161,
+  "flag_rows": 164,
   "gene_pairing_counts": {
     "ambiguous": 8209,
     "intergenic": 76908,
@@ -940,36 +941,51 @@
     "tar_member_bytes": 3053586
   },
   "model_outcome_counts": {
-    "annotation_identity_or_strand_mismatch": 482,
-    "base_screen_ambiguous_breakpoints": 807,
-    "base_screen_no_coding_product": 84,
+    "annotation_identity_or_strand_mismatch": 481,
+    "base_screen_ambiguous_breakpoints": 47,
+    "base_screen_no_coding_product": 95,
     "base_screen_outside_canonical_locus": 101,
-    "missing_canonical_mapping": 6833,
-    "missing_or_invalid_transcript_model": 5
+    "base_screen_shared_cluster_exon": 716,
+    "missing_canonical_mapping": 6802,
+    "missing_or_invalid_transcript_model": 35
   },
   "screen": {
+    "breakpoint_assignment_counts": {
+      "ambiguous_inconsistent_names": 63,
+      "named_site": 1582,
+      "positional": 624,
+      "unassigned": 225
+    },
     "class_counts": {
       "ambiguous_junction_register": 0,
       "clean_reconstitution": 0,
+      "frame_convention_dependent": 0,
       "gap_or_deletion": 4,
-      "no_shared_family": 12531,
-      "no_transcript_model": 8312,
-      "not_split_on_both": 145,
+      "no_shared_family": 12563,
+      "no_transcript_model": 8277,
+      "not_split_on_both": 148,
       "out_of_frame": 7,
       "premature_stop_at_junction": 0,
       "splice_site_unresolved": 4,
       "tandem_duplication_or_insertion": 1
     },
     "events_with_a_shared_family": 694,
+    "events_with_unresolved_retired_symbol": 2,
     "family_rows": 1247,
     "mechanism_counts": {
       "mid_exon_dna": 2,
-      "no_credible_product": 1076,
-      "splice_mediated": 165,
+      "no_credible_product": 321,
+      "splice_mediated": 920,
       "splice_site_unresolved": 4
     },
     "mode": "any_domain",
-    "screened_fusion_events": 20462
+    "screened_fusion_events": 20462,
+    "splice_site_snapped_rows": 0,
+    "splice_snap_max_nt": 3,
+    "unresolved_retired_symbols": {
+      "RPSAP58": "RPSA2",
+      "SMEK2": "PPP4R3B"
+    }
   },
   "sense_gene_pairs": 20462,
   "sequence_problems": {},
@@ -1007,7 +1023,9 @@
       "pcawg_tcga_sv|tandem_duplication_or_insertion": {
         "uncertain": 1
       }
-    }
+    },
+    "unbuilt_rows_not_assessed": {},
+    "unbuilt_rows_not_assessed_total": 0
   },
   "structure_problems": {},
   "sv_type_counts": {

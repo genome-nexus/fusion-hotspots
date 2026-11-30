@@ -90,19 +90,20 @@ base screen result when the identity/strand check overrides it.
 There are **21,004 outcome rows**, with
 **1,247 annotated shared-family rows** from
 **694 gene-pair events**;
-**161 rows** reach artefact assessment.
+**164 rows** reach artefact assessment.
 
 The inherited `no_transcript_model` class includes both missing data and base-screen
 product/locus verdicts. It must not be read as a count of missing models alone:
 
 | Outcome | Count |
 |---|---:|
-| annotation_identity_or_strand_mismatch | 482 |
-| base_screen_ambiguous_breakpoints | 807 |
-| base_screen_no_coding_product | 84 |
+| annotation_identity_or_strand_mismatch | 481 |
+| base_screen_ambiguous_breakpoints | 47 |
+| base_screen_no_coding_product | 95 |
 | base_screen_outside_canonical_locus | 101 |
-| missing_canonical_mapping | 6,833 |
-| missing_or_invalid_transcript_model | 5 |
+| base_screen_shared_cluster_exon | 716 |
+| missing_canonical_mapping | 6,802 |
+| missing_or_invalid_transcript_model | 35 |
 
 
 `missing_canonical_mapping` is a definitive single-gene lookup absence;
@@ -115,10 +116,10 @@ and ambiguous-breakpoint decisions also remain separate from missing models.
 
 | Measure | Before 539b788 | Corrected |
 |---|---:|---:|
-| no_transcript_model class rows (all reasons) | 9,907 | 8,312 |
-| Missing canonical mappings | 8,792 | 6,833 |
+| no_transcript_model class rows (all reasons) | 9,907 | 8,277 |
+| Missing canonical mappings | 8,792 | 6,802 |
 | Annotated shared-family rows | 1,073 | 1,247 |
-| Rows reaching artefact assessment | 149 | 161 |
+| Rows reaching artefact assessment | 149 | 164 |
 | Non-trivial family rows | 13 | 16 |
 | Sequence records | 4 | 5 |
 | Clean reconstitutions | 0 | 0 |
@@ -142,10 +143,11 @@ unassessed placeholder, so family-row counts need not change one-for-one.
 |---|---:|
 | ambiguous_junction_register | 0 |
 | clean_reconstitution | 0 |
+| frame_convention_dependent | 0 |
 | gap_or_deletion | 4 |
-| no_shared_family | 12,531 |
-| no_transcript_model | 8,312 |
-| not_split_on_both | 145 |
+| no_shared_family | 12,563 |
+| no_transcript_model | 8,277 |
+| not_split_on_both | 148 |
 | out_of_frame | 7 |
 | premature_stop_at_junction | 0 |
 | splice_site_unresolved | 4 |
@@ -167,8 +169,8 @@ cancer project, coordinates, caller support and all assessed flags.
 Final candidate tiers (DNA-applicable evidence plus sequence):
 
 Normal RNA recurrence is **not applicable** to this DNA screen and is excluded
-from the final DNA gate. The remaining absent **split-read support** and
-**repeat/segmental-duplication tracks** keep the final DNA tiers `not_assessed`.
+from the final DNA gate. The absent **split-read support** keeps the final DNA
+tiers `not_assessed`.
 Positive artefact flags and ambiguous gene assignments can add further limitations.
 
 | Outcome | Count |
@@ -199,8 +201,9 @@ Sequence-only tiers on candidate rows (unscorable rows = not assessed):
 The #154 paralog/single-transcript explanation and genomic-window checks run on
 all translated/shared-family classes, including `not_split_on_both`, for context.
 Reference similarities at ±150 and ±500 bp retain identity and aligned length.
-No segdup/RepeatMasker tracks were supplied: repeat/duplication flags are
-`not_assessed`, never a pass. Missing read support also remains `not_assessed`.
+Repeat/duplication flags use the UCSC hg19 `genomicSuperDups` and `rmsk` tables
+the domain-screen pilot downloaded (SHA-256 checked; a missing table stops the
+flags stage). Missing read support remains `not_assessed`, never a pass.
 Consequently an unflagged reference-window comparison cannot by itself pass
 the combined genomic/evidence flag. Normal RNA recurrence is reported separately
 as `not_applicable`; it does not participate in the DNA final tier.
@@ -218,20 +221,21 @@ positive high-burden flags can still be raised from observed calls.
 
 | Outcome | Count |
 |---|---:|
-| not_assessed | 161 |
+| flagged | 109 |
+| pass | 55 |
 
 ### genomic_similarity_flag
 
 | Outcome | Count |
 |---|---:|
-| flagged | 85 |
-| not_assessed | 76 |
+| flagged | 131 |
+| not_assessed | 33 |
 
 ### normal_recurrence_flag
 
 | Outcome | Count |
 |---|---:|
-| not_applicable | 161 |
+| not_applicable | 164 |
 
 ### paralog_sequence_flag
 
@@ -239,20 +243,20 @@ positive high-burden flags can still be raised from observed calls.
 |---|---:|
 | flagged | 12 |
 | not_assessed | 4 |
-| pass | 145 |
+| pass | 148 |
 
 ### read_evidence_flag
 
 | Outcome | Count |
 |---|---:|
-| not_assessed | 161 |
+| not_assessed | 164 |
 
 ### sample_burden_flag
 
 | Outcome | Count |
 |---|---:|
 | flagged | 77 |
-| not_assessed | 79 |
+| not_assessed | 82 |
 | pass | 5 |
 
 
@@ -263,16 +267,16 @@ absence of a positive paralog flag, then caller support; no candidate is promote
 validation data. Full rows are in `strongest_candidates.tsv` and every non-trivial
 row, including failed/uncertain frames, is in `nontrivial_candidates.tsv`.
 
-- **MAP3K3::STRADA / PF00069**, DO5626 (BRCA-US, 4/4 callers): tandem_duplication_or_insertion; sequence-only tier uncertain; paralog check pass, gene pairing ambiguous; overall **not_assessed** (DNA read/repeat validation incomplete).
-- **GNA14::GNAQ / PF00503**, DO2341 (BRCA-US, 4/4 callers): gap_or_deletion; sequence-only tier likely_broken; paralog check pass, gene pairing unique; overall **not_assessed** (DNA read/repeat validation incomplete).
-- **KIAA1919::SLC16A10 / PF07690**, DO2783 (BRCA-US, 4/4 callers): gap_or_deletion; sequence-only tier likely_broken; paralog check pass, gene pairing unique; overall **not_assessed** (DNA read/repeat validation incomplete).
-- **ABCA6::ABCA10 / PF12698**, DO52171 (LIHC-US, 3/4 callers): gap_or_deletion; sequence-only tier likely_broken; paralog check pass, gene pairing unique; overall **not_assessed** (DNA read/repeat validation incomplete).
-- **AKR1C2::AKR1C3 / PF00248**, DO20928 (KIRP-US, 3/4 callers): gap_or_deletion; sequence-only tier likely_broken; paralog check pass, gene pairing unique; overall **not_assessed** (DNA read/repeat validation incomplete).
-- **GPC6::GPC5 / PF01153**, DO41157 (UCEC-US, 4/4 callers): out_of_frame; sequence-only tier not_assessed; paralog check pass, gene pairing unique; overall **not_assessed** (DNA read/repeat validation incomplete).
-- **NFASC::NTRK1 / PF13895**, DO12484 (GBM-US, 4/4 callers): splice_site_unresolved; sequence-only tier not_assessed; paralog check not_assessed, gene pairing unique; overall **not_assessed** (DNA read/repeat validation incomplete).
-- **SERPINB11::SERPINB12 / PF00079**, DO11854 (GBM-US, 4/4 callers): out_of_frame; sequence-only tier not_assessed; paralog check pass, gene pairing unique; overall **not_assessed** (DNA read/repeat validation incomplete).
-- **ZNF69::ZNF844 / PF01352**, DO220140 (SARC-US, 4/4 callers): splice_site_unresolved; sequence-only tier not_assessed; paralog check not_assessed, gene pairing unique; overall **not_assessed** (DNA read/repeat validation incomplete).
-- **LMNB2::KRT85 / PF00038**, DO219964 (SARC-US, 3/4 callers): out_of_frame; sequence-only tier not_assessed; paralog check pass, gene pairing unique; overall **not_assessed** (DNA read/repeat validation incomplete).
+- **MAP3K3::STRADA / PF00069**, DO5626 (BRCA-US, 4/4 callers): tandem_duplication_or_insertion; sequence-only tier uncertain; paralog check pass, gene pairing ambiguous; repeat check pass; overall **not_assessed** (DNA split-read validation incomplete).
+- **GNA14::GNAQ / PF00503**, DO2341 (BRCA-US, 4/4 callers): gap_or_deletion; sequence-only tier likely_broken; paralog check pass, gene pairing unique; repeat check pass; overall **not_assessed** (DNA split-read validation incomplete).
+- **KIAA1919::SLC16A10 / PF07690**, DO2783 (BRCA-US, 4/4 callers): gap_or_deletion; sequence-only tier likely_broken; paralog check pass, gene pairing unique; repeat check flagged; overall **not_assessed** (DNA split-read validation incomplete).
+- **ABCA6::ABCA10 / PF12698**, DO52171 (LIHC-US, 3/4 callers): gap_or_deletion; sequence-only tier likely_broken; paralog check pass, gene pairing unique; repeat check flagged; overall **not_assessed** (DNA split-read validation incomplete).
+- **AKR1C2::AKR1C3 / PF00248**, DO20928 (KIRP-US, 3/4 callers): gap_or_deletion; sequence-only tier likely_broken; paralog check pass, gene pairing unique; repeat check flagged; overall **not_assessed** (DNA split-read validation incomplete).
+- **GPC6::GPC5 / PF01153**, DO41157 (UCEC-US, 4/4 callers): out_of_frame; sequence-only tier not_assessed; paralog check pass, gene pairing unique; repeat check flagged; overall **not_assessed** (DNA split-read validation incomplete).
+- **NFASC::NTRK1 / PF13895**, DO12484 (GBM-US, 4/4 callers): splice_site_unresolved; sequence-only tier not_assessed; paralog check not_assessed, gene pairing unique; repeat check pass; overall **not_assessed** (DNA split-read validation incomplete).
+- **SERPINB11::SERPINB12 / PF00079**, DO11854 (GBM-US, 4/4 callers): out_of_frame; sequence-only tier not_assessed; paralog check pass, gene pairing unique; repeat check flagged; overall **not_assessed** (DNA split-read validation incomplete).
+- **ZNF69::ZNF844 / PF01352**, DO220140 (SARC-US, 4/4 callers): splice_site_unresolved; sequence-only tier not_assessed; paralog check not_assessed, gene pairing unique; repeat check flagged; overall **not_assessed** (DNA split-read validation incomplete).
+- **LMNB2::KRT85 / PF00038**, DO219964 (SARC-US, 3/4 callers): out_of_frame; sequence-only tier not_assessed; paralog check pass, gene pairing unique; repeat check flagged; overall **not_assessed** (DNA split-read validation incomplete).
 
 ## Explicit ETS-family examination
 
@@ -322,16 +326,18 @@ isoforms and available Pfam annotations limit sensitivity; genuine missing mappi
 missing/invalid models, identity mismatches and alternate transcripts are separate
 limitations (see the reason-count table above). The prior run lost **722 shared-family
 rows across 52 SVs**, mostly PCDHA/UGT1A, to **ambiguous genomic breakpoints** in
-the base screen. The corrected run has **859 such rows
-across 74 SVs**. These are sensitivity losses from
-overlapping target loci, not missing transcript lookups; base-branch breakpoint
-selection logic is unchanged here. Of those corrected rows,
-807 retain ambiguity as their
-primary reason; 52
+the base screen. The corrected run has **63 such rows
+across 16 SVs**. Breakpoints in overlapping cluster
+loci are now assigned from the partner named at each breakend; a product built from
+an exon the partners share is the 5' gene's own isoform and is counted as
+`base_screen_shared_cluster_exon` (see `runs/screen_coverage_fixes_2026-11-30`).
+Of the remaining ambiguous rows,
+47 retain ambiguity as their
+primary reason; 16
 additional rows also fail the annotation identity/strand check (the original
 ambiguity is retained in `pre_annotation_reason`). No
 RNA confirmation, inserted-junction sequence, split reads, controlled VCF
-confidence intervals, repeat/segdup track assessment or matched normal RNA
+confidence intervals or matched normal RNA
 validation is available here. Sequence-only plausibility does not imply an
 expressed, stable or functional fusion protein, nor establish oncogenicity.
 
