@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import csv
 import gzip
+import hashlib
 import json
+import os
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -254,6 +256,55 @@ def _entries(candidate: Candidate, selection_reason: str) -> list[tuple[dict[str
 def _breakdown(title: str, counts: Iterable[str]) -> str:
     rows = [f"| {name} | {count} |" for name, count in sorted(Counter(counts).items())]
     return "\n".join([f"| {title} | Chimeras |", "| --- | ---: |", *rows])
+
+
+def _content_digest(path: Path) -> str:
+    """SHA-256 of a file's content, decompressed for ``.gz`` (a re-gzipped copy matches)."""
+    data = path.read_bytes()
+    if path.suffix == ".gz":
+        data = gzip.decompress(data)
+    return hashlib.sha256(data).hexdigest()
+
+
+def _holds_pcawg_records(path: Path) -> bool:
+    """True when a records JSON or metrics TSV contains a PCAWG DNA record."""
+    text = gzip.decompress(path.read_bytes()) if path.suffix == ".gz" else path.read_bytes()
+    if ".json" in path.name:
+        records = json.loads(text).get("records", [])
+        return any("pcawg_tcga_sv" in (record.get("cohorts") or []) for record in records)
+    rows = csv.DictReader(text.decode().splitlines(), delimiter="\t")
+    return any("pcawg_tcga_sv" in (row.get("cohorts") or "") for row in rows)
+
+
+def pcawg_scorer_copies(root: Path = Path(".")) -> list[Path]:
+    """Committed files outside PCAWG_RUN that duplicate its scorer inputs.
+
+    Identity is by content, not by a "pcawg" substring: any records/metrics file
+    whose (decompressed) content equals the PCAWG records or metrics or that
+    holds a ``pcawg_tcga_sv`` record (a copy that has since drifted), and any
+    other file byte-identical to one of them. Hidden work directories are
+    ignored.
+    """
+    source = root / PCAWG_RUN
+    canonical_files = [source / name for name in (RECORDS, METRICS)]
+    canonical = {_content_digest(path) for path in canonical_files}
+    sizes = {path.stat().st_size for path in canonical_files}
+    paths = []
+    for directory, subdirectories, files in os.walk(root / "runs"):
+        subdirectories[:] = sorted(d for d in subdirectories if not d.startswith("."))
+        paths += [Path(directory) / name for name in files if not name.startswith(".")]
+    found = []
+    for path in sorted(paths):
+        relative = path.relative_to(root)
+        if path.parent.resolve() == source.resolve():
+            continue
+        scorer_file = "chimera_records" in path.name or "domain_function_metrics" in path.name
+        if scorer_file:
+            if _content_digest(path) in canonical or _holds_pcawg_records(path):
+                found.append(relative)
+        elif path.stat().st_size in sizes and _content_digest(path) in canonical:
+            found.append(relative)
+    return found
 
 
 def export_handoff(

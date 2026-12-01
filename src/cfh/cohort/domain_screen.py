@@ -44,6 +44,7 @@ from cfh.cohort.auto_config import PfamDescriptionSource, select_key_domain
 from cfh.genes.registry import load_gene_config
 from cfh.mapping.domain_reconstitution import pfam_hit_for_interval
 from cfh.mapping.genome_nexus_source import CanonicalTranscript
+from cfh.mapping.junction_domain_classifier import NO_TRANSCRIPT_MODEL
 from cfh.mapping.junction_event import (
     COVERAGE_COLUMNS,
     JUNCTION_CALL_COLUMNS,
@@ -188,6 +189,34 @@ def _partner_breakpoint(
         return named, None if named is not None else str(exc), assignment
 
 
+def _alias_strand_problem(
+    row: dict[str, Any], source: TranscriptModelSource, sides: tuple[tuple[str, Any, str], ...]
+) -> str | None:
+    """Why an alias-resolved partner's transcript is not the row's gene, or ``None``.
+
+    Only partners found under a retired symbol's current HGNC symbol are checked
+    (their gene identity is already checked against HGNC's Ensembl gene ID in
+    :class:`~cfh.mapping.transcript_models.TranscriptModelSource`). When the row
+    reports the partner's transcribed strand (open tables), it must match the
+    transcript's strand.
+    """
+    for gene, resolved, strand_column in sides:
+        if source.current_symbol(gene) == gene or resolved.transcript is None:
+            continue
+        reported = str(row.get(strand_column) or "").strip()
+        if reported not in ("+", "-"):
+            continue
+        strands = {exon.strand for exon in resolved.transcript.exons}
+        expected = 1 if reported == "+" else -1
+        if strands != {expected}:
+            return (
+                f"{gene} resolved under its current symbol {source.current_symbol(gene)}, but "
+                f"the row reports strand {reported} and the transcript's exons are on "
+                f"{sorted(strands)} (alias identity not verified; not assessed)"
+            )
+    return None
+
+
 def _splice_snap_nt(row: dict[str, Any], rna_junction: bool) -> int:
     precision = str(row.get("Breakpoint_Type") or "").strip().upper()
     imprecise = precision.replace("IMPPRECISE", "IMPRECISE") == "IMPRECISE"
@@ -286,6 +315,8 @@ def screen_cohort(
             family_filter = allowed.intersection
 
         build = _clean(row.get("NCBI_Build"))
+        five_chromosome = _site_chromosome(row, five_gene, five_breakpoint)
+        three_chromosome = _site_chromosome(row, three_gene, three_breakpoint)
         memo_key = (
             five_gene,
             five_breakpoint,
@@ -296,6 +327,8 @@ def screen_cohort(
             rna_junction,
             snap_nt,
             named_site,
+            five_chromosome,
+            three_chromosome,
         )
         if memo_key not in assessed:
             assessed[memo_key] = assess_event(
@@ -310,16 +343,33 @@ def screen_cohort(
                 rna_junction=rna_junction,
                 splice_snap_nt=snap_nt,
                 shared_exon_guard=named_site,
+                five_prime_chromosome=five_chromosome,
+                three_prime_chromosome=three_chromosome,
             )
         calls = copy.deepcopy(assessed[memo_key])
         locus_note = "; ".join(error for error in (five_error, three_error) if error)
+        alias_problem = _alias_strand_problem(
+            row,
+            source,
+            ((five_gene, five, "Open_strand_5p"), (three_gene, three, "Open_strand_3p")),
+        )
         for call in calls:
+            if alias_problem:
+                call["reconstitution_class"] = NO_TRANSCRIPT_MODEL
+                call["class_reason"] = call["no_product_reason"] = alias_problem
+                snap_counts["alias_strand_mismatch_rows"] += 1
             class_counts[call["reconstitution_class"]] += 1
             if call["reconstitution_class"] != NO_SHARED_FAMILY:
                 for assignment in (five_assignment, three_assignment):
                     assignment_counts[assignment] += 1
                 if call.get("splice_site_snap") not in (None, "none"):
                     snap_counts["snapped_rows"] += 1
+                if call.get("five_prime_splice_snap_nt") or call.get("three_prime_splice_snap_nt"):
+                    snap_counts["snapped_rows_default"] += 1
+                if call.get("alternative_convention_five_prime_splice_snap_nt") or call.get(
+                    "alternative_convention_three_prime_splice_snap_nt"
+                ):
+                    snap_counts["snapped_rows_alternative"] += 1
             if not keep_unshared_rows and call["reconstitution_class"] == NO_SHARED_FAMILY:
                 continue
             if locus_note:
@@ -335,8 +385,8 @@ def screen_cohort(
                     "three_prime_gene": three_gene,
                     "five_prime_breakpoint": five_breakpoint,
                     "three_prime_breakpoint": three_breakpoint,
-                    "five_prime_chromosome": _site_chromosome(row, five_gene, five_breakpoint),
-                    "three_prime_chromosome": _site_chromosome(row, three_gene, three_breakpoint),
+                    "five_prime_chromosome": five_chromosome,
+                    "three_prime_chromosome": three_chromosome,
                     **call,
                     **read_support_columns(row),
                     "source_annotation": annotation,
@@ -353,7 +403,11 @@ def screen_cohort(
     )
     # Per partner breakpoint of every shared-family row.
     summary["breakpoint_assignment_counts"] = dict(sorted(assignment_counts.items()))
+    # Shared-family rows with a snap under either convention, and under each.
     summary["splice_site_snapped_rows"] = snap_counts["snapped_rows"]
+    summary["splice_site_snapped_rows_default"] = snap_counts["snapped_rows_default"]
+    summary["splice_site_snapped_rows_alternative"] = snap_counts["snapped_rows_alternative"]
+    summary["alias_strand_mismatch_rows"] = snap_counts["alias_strand_mismatch_rows"]
     summary["splice_snap_max_nt"] = SPLICE_SNAP_MAX_NT
     # Retired symbols neither of whose names resolves: listed, never silent.
     summary["unresolved_retired_symbols"] = dict(sorted(source.unresolved_aliases.items()))

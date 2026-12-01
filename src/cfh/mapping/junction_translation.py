@@ -45,7 +45,11 @@ How a breakpoint becomes a product
     ``splice_snap_nt`` bases past the 5' donor exon, or before the 3' acceptor
     exon, is moved onto that exon's edge. The distance moved is recorded on the
     prediction (``five_prime_splice_snap_nt``/``three_prime_splice_snap_nt``)
-    and in ``notes``; a break further away is never moved.
+    and in ``notes``; a break further away is never moved. The 3' distance is
+    measured from the convention-adjusted coordinate
+    (``three_prime_convention_position``), so under the dropped-base convention a
+    reported coordinate 4 nt before an acceptor is 3 nt from it and is snapped;
+    callers report each convention's snap separately.
 
 RNA splice junctions
     An RNA caller reports a spliced junction, not a DNA break. With
@@ -355,6 +359,9 @@ class JunctionPrediction:
     five_prime_splice_snap_nt: int = 0
     """Bases the 5' break was moved onto its donor exon's last base (0: not moved)."""
     three_prime_splice_snap_nt: int = 0
+    three_prime_convention_position: int | None = None
+    """The 3' coordinate after the coordinate convention, before any snap: the
+    reported base, or the next base along the 3' transcript when it is dropped."""
     """Bases the 3' break was moved onto its acceptor exon's first base (0: not moved)."""
 
     @property
@@ -664,6 +671,7 @@ def predict_junction(
         three_prime_location=three_location,
         five_prime_splice_snap_nt=five_snap,
         three_prime_splice_snap_nt=three_snap,
+        three_prime_convention_position=three_position,
     )
 
     five_kept, five_direct, five_note, five_problem = _five_prime_candidates(

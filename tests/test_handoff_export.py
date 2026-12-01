@@ -19,6 +19,7 @@ from cfh.domain_function.handoff import (
     _ranges,
     export_handoff,
     pcawg_run_files,
+    pcawg_scorer_copies,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -290,17 +291,37 @@ def test_no_second_committed_copy_of_the_pcawg_scorer_inputs() -> None:
 
     A consumer that needs the PCAWG DNA records reads them through
     ``pcawg_run_files``; a copy committed elsewhere (as the PLM scoring step's
-    ``inputs/`` directory once did) silently drifts when the run is redone.
+    ``inputs/`` directory does in open PR #160) silently drifts when the run is
+    redone.
     """
+    assert pcawg_scorer_copies(ROOT) == []
+
+
+def test_pcawg_copy_tripwire_matches_by_content_not_filename(tmp_path: Path) -> None:
     from cfh.domain_function.handoff import PCAWG_RUN
 
-    source = (ROOT / PCAWG_RUN).resolve()
-    copies = [
-        path.relative_to(ROOT)
-        for pattern in ("*chimera_records*.json*", "*domain_function_metrics*.tsv*")
-        for path in (ROOT / "runs").rglob(pattern)
-        if "pcawg" in str(path.relative_to(ROOT)).lower()
-        and path.resolve().parent != source
-        and not any(part.startswith(".") for part in path.relative_to(ROOT).parts)
+    source = tmp_path / PCAWG_RUN
+    source.mkdir(parents=True)
+    for name in (RECORDS, METRICS):
+        (source / name).write_bytes((ROOT / PCAWG_RUN / name).read_bytes())
+    assert pcawg_scorer_copies(tmp_path) == []
+    # An identical copy under the canonical basename, with no "pcawg" in its path.
+    plm = tmp_path / "runs" / "domain_stability_plm_2026-11-13" / "inputs"
+    plm.mkdir(parents=True)
+    (plm / RECORDS).write_bytes((source / RECORDS).read_bytes())
+    assert pcawg_scorer_copies(tmp_path) == [plm.relative_to(tmp_path) / RECORDS]
+    # A drifted copy (different bytes) is still caught by its PCAWG records.
+    with gzip.open(source / RECORDS, "rt") as handle:
+        payload = json.load(handle)
+    payload["records"] = payload["records"][:1]
+    (plm / RECORDS).unlink()
+    with gzip.open(plm / "records.json.gz", "wt") as handle:
+        json.dump(payload, handle)
+    (plm / "records.json.gz").rename(plm / "chimera_records_v2.json.gz")
+    assert pcawg_scorer_copies(tmp_path) == [
+        plm.relative_to(tmp_path) / "chimera_records_v2.json.gz"
     ]
-    assert copies == [], f"duplicate PCAWG scorer inputs outside {PCAWG_RUN}: {copies}"
+    # The pilot's own records (no PCAWG cohort) are not a copy.
+    (plm / "chimera_records_v2.json.gz").unlink()
+    (plm / RECORDS).write_bytes((RUN / RECORDS).read_bytes())
+    assert pcawg_scorer_copies(tmp_path) == []

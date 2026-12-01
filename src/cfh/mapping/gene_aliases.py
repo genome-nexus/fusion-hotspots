@@ -12,7 +12,9 @@ header records the URL, date and SHA-256). It holds only protein-coding genes,
 only previous symbols that name exactly one current gene, and never a symbol
 that is itself currently approved. It is consulted only after Genome Nexus has
 answered "not found" for the symbol as given, so a symbol that already resolves
-is never redirected.
+is never redirected. Each entry also records HGNC's Ensembl gene ID for the
+current symbol, so a transcript found under the current symbol can be checked
+to belong to that gene (:func:`current_gene_id`).
 """
 
 from __future__ import annotations
@@ -21,27 +23,41 @@ import gzip
 from functools import lru_cache
 from importlib import resources
 
+HEADER = ["previous_symbol", "current_symbol", "hgnc_id", "ensembl_gene_id"]
+
 
 @lru_cache(maxsize=1)
-def previous_symbol_map() -> dict[str, str]:
-    """``{previous_symbol: current_symbol}`` from the committed HGNC table."""
+def _table() -> dict[str, tuple[str, str | None]]:
+    """``{previous_symbol: (current_symbol, ensembl_gene_id or None)}``."""
     data = resources.files("cfh.mapping").joinpath("data/hgnc_previous_symbols.tsv.gz")
     text = gzip.decompress(data.read_bytes()).decode("utf-8")
     lines = [line for line in text.splitlines() if line and not line.startswith("#")]
-    if not lines or lines[0].split("\t") != ["previous_symbol", "current_symbol", "hgnc_id"]:
+    if not lines or lines[0].split("\t") != HEADER:
         raise ValueError("hgnc_previous_symbols.tsv.gz has an unexpected header")
-    mapping: dict[str, str] = {}
+    table: dict[str, tuple[str, str | None]] = {}
     for number, line in enumerate(lines[1:], start=2):
         fields = line.split("\t")
-        if len(fields) != 3 or not all(fields):
+        if len(fields) != len(HEADER) or not all(fields):
             raise ValueError(f"hgnc_previous_symbols.tsv.gz line {number} is malformed")
-        previous, current, _ = fields
-        if previous in mapping:
+        previous, current, _, gene_id = fields
+        if previous in table:
             raise ValueError(f"hgnc_previous_symbols.tsv.gz repeats {previous}")
-        mapping[previous] = current
-    return mapping
+        table[previous] = (current, None if gene_id == "-" else gene_id)
+    return table
+
+
+def previous_symbol_map() -> dict[str, str]:
+    """``{previous_symbol: current_symbol}`` from the committed HGNC table."""
+    return {previous: current for previous, (current, _) in _table().items()}
 
 
 def current_symbol(symbol: str) -> str | None:
     """The current HGNC symbol for a retired ``symbol``, or ``None``."""
-    return previous_symbol_map().get(symbol)
+    entry = _table().get(symbol)
+    return entry[0] if entry else None
+
+
+def current_gene_id(symbol: str) -> str | None:
+    """HGNC's Ensembl gene ID for a retired ``symbol``'s current gene, or ``None``."""
+    entry = _table().get(symbol)
+    return entry[1] if entry else None

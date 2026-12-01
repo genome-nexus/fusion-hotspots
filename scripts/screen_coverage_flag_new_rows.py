@@ -44,6 +44,23 @@ from cfh.domain_function.record import TRANSLATED_CLASSES
 
 csv.field_size_limit(sys.maxsize)
 BUILD = "GRCh38"
+ALTERNATIVE_FIELDS = {
+    "reconstitution_class": "alternative_convention_class",
+    "five_prime_domain_span": "alternative_convention_five_prime_domain_span",
+    "three_prime_domain_span": "alternative_convention_three_prime_domain_span",
+    "alignment_identity": "alternative_convention_alignment_identity",
+    "junction_context_nt": "alternative_convention_junction_context_nt",
+}
+"""Row fields a judged-on-alternative row takes from the alternative convention."""
+
+
+def judged_on_alternative(row: dict[str, Any]) -> dict[str, Any]:
+    """``row`` with every judged field taken from the alternative convention."""
+    out = dict(row)
+    for field, source in ALTERNATIVE_FIELDS.items():
+        out[f"screen_{field}"] = row.get(field)
+        out[field] = row.get(source)
+    return out
 
 
 def read_tsv(path: Path) -> list[dict[str, str]]:
@@ -104,6 +121,9 @@ def main() -> None:
         samples = {sample for (c, (sample, *_)) in reasons if c == cohort}
         for row in read_tsv(Path(screen)):
             if row["sample_id"] in samples and row["reconstitution_class"] != "no_shared_family":
+                why = reasons.get((cohort, key(row)))
+                if why == "translated_under_alternative_convention":
+                    row = judged_on_alternative(row)
                 selected.append({**row, "cohort": cohort})
         print(f"{cohort}: {len(samples)} samples, {len(selected)} rows so far", flush=True)
 
@@ -126,9 +146,7 @@ def main() -> None:
         assessed.append(
             {
                 "assessment_reason": why,
-                "judged_class": row.get("alternative_convention_class")
-                if why == "translated_under_alternative_convention"
-                else row["reconstitution_class"],
+                "judged_class": row["reconstitution_class"],
                 "readthrough": audit["readthrough"],
                 "minor_side": audit["minor_side"],
                 "flags_pass": audit["flags_pass"],

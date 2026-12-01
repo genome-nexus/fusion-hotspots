@@ -121,20 +121,27 @@ def _payload(gene: str) -> dict:
     }
 
 
+HGNC_GENE_IDS = {"MARCHF6": "ENSG00000145495", "SEPTIN6": "ENSG00000125354"}
+"""HGNC's Ensembl gene IDs for current symbols the tests resolve through an alias."""
+
+
 class FakeGenomeNexus:
     base_url = "https://example.invalid"
     session = None
 
-    def __init__(self, known: dict[str, str] | None = None):
-        # symbol -> gene layout it serves; None means not found.
+    def __init__(self, known: dict[str, str] | None = None, gene_ids: dict[str, str] | None = None):
+        # symbol -> gene layout it serves; a symbol not listed is not found.
         self.known = known if known is not None else {gene: gene for gene in GENES}
+        # symbol -> the geneId its payload reports (default: the real one, else per layout).
+        self.gene_ids = {**HGNC_GENE_IDS, **(gene_ids or {})}
         self.calls: list[str] = []
 
     def fetch_canonical_transcript(self, gene: str) -> dict:
         self.calls.append(gene)
         if gene not in self.known:
             raise GenomeNexusGeneNotFound(gene)
-        return {**_payload(self.known[gene]), "hugoSymbol": gene}
+        gene_id = self.gene_ids.get(gene, f"ENSG_{self.known[gene]}")
+        return {**_payload(self.known[gene]), "hugoSymbol": gene, "geneId": gene_id}
 
     def fetch_transcripts_for_gene(self, gene: str) -> list[dict]:
         return [self.fetch_canonical_transcript(gene)]
@@ -145,10 +152,14 @@ class FakeCds:
         return CDS
 
 
-def _source(known: dict[str, str] | None = None, cache_dir: Path | None = None):
+def _source(
+    known: dict[str, str] | None = None,
+    cache_dir: Path | None = None,
+    gene_ids: dict[str, str] | None = None,
+):
     source = TranscriptModelSource(
         BUILD,
-        genome_nexus_client=FakeGenomeNexus(known),  # type: ignore[arg-type]
+        genome_nexus_client=FakeGenomeNexus(known, gene_ids),  # type: ignore[arg-type]
         cds_client=FakeCds(),  # type: ignore[arg-type]
         cache_dir=cache_dir,
     )
@@ -366,7 +377,7 @@ def test_screen_snaps_rna_and_imprecise_rows_and_records_it_but_not_precise_dna(
     rows, summary = _screen(rna, imprecise, precise)
     by_sample = {row["sample_id"]: row for row in rows}
     for sample in ("S1", "S2"):
-        assert by_sample[sample]["splice_site_snap"] == "5' 2 nt"
+        assert by_sample[sample]["splice_site_snap"] == "default: 5' 2 nt; alternative: 5' 2 nt"
         assert by_sample[sample]["five_prime_splice_snap_nt"] == 2
         assert by_sample[sample]["reconstitution_class"] == CLEAN_RECONSTITUTION
     assert by_sample["S3"]["splice_site_snap"] == "none"
@@ -621,3 +632,202 @@ def test_uniprot_looks_up_a_retired_symbol_under_its_current_symbol(tmp_path):
     assert json.loads((tmp_path / "SEPT11.json").read_text())["lookup_symbol"] == "SEPTIN11"
     queries.clear()
     assert client.entry("BRAF") is None and queries == []
+
+
+# --- review round 1 (Codex) -----------------------------------------------------------
+
+
+@pytest.fixture
+def extra_genes():
+    """Register synthetic gene layouts for one test."""
+    added: list[str] = []
+
+    def add(name: str, exons: list[tuple[int, int, int]]) -> None:
+        GENES[name] = exons
+        added.append(name)
+
+    yield add
+    for name in added:
+        del GENES[name]
+
+
+def test_f1a_overlap_on_another_chromosome_is_not_a_shared_exon():
+    """AAA (chr1) and EEE (chr2) both have a coding exon at 300000-300107."""
+    row = _row("AAA", AAA_EXON1_LAST, "EEE", 300_000)
+    row["Site2_Chromosome"] = "2"
+    rows, _ = _screen(row)
+    (out,) = rows
+    assert out["five_prime_breakpoint_assignment"] == ASSIGNED_NAMED_SITE
+    assert "shared cluster exon" not in (out["class_reason"] or "")
+    assert out["reconstitution_class"] == CLEAN_RECONSTITUTION
+
+
+def test_f1a_overlap_on_the_opposite_strand_is_not_a_shared_exon():
+    from cfh.mapping.junction_event import shared_three_prime_exon
+
+    five, three = _model("AAA"), _model("EEE")
+    prediction = predict_junction("AAA", AAA_EXON1_LAST, five, "EEE", 250_000, three, BUILD)
+    assert shared_three_prime_exon(prediction, five, three, "1", "1")
+    from dataclasses import replace
+
+    flipped = replace(three, strand=-1)
+    assert shared_three_prime_exon(prediction, five, flipped, "1", "1") is None
+
+
+def test_f1_unknown_chromosome_with_an_overlap_is_not_assessed_never_clean():
+    from cfh.mapping.junction_event import shared_three_prime_exon
+
+    five, three = _model("EEE"), _model("AAA")
+    prediction = predict_junction("EEE", 60_000, five, "AAA", 250_000, three, BUILD)
+    reason = shared_three_prime_exon(prediction, five, three, None, "1")
+    assert reason and "chromosome is unknown" in reason and "not assessed" in reason
+
+
+def test_f1_only_the_kept_3prime_sequence_counts_and_a_divergent_path_is_kept(extra_genes):
+    """The kept 3' coding run must lie entirely in 5' coding exons to be an isoform."""
+    from cfh.mapping.junction_event import shared_three_prime_exon
+
+    # HHH exon 1 (its own), exon 2 = AAA exon 2 coordinates: product from HHH exon 1 diverges.
+    extra_genes("HHH", [(1, 150_000, 150_074), (2, 300_000, 300_107)])
+    five, three = _model("AAA"), _model("HHH")
+    diverging = predict_junction("AAA", AAA_EXON1_LAST, five, "HHH", 150_000, three, BUILD)
+    assert shared_three_prime_exon(diverging, five, three, "1", "1") is None
+    # Starting in the shared exon: every kept piece is AAA's -> an AAA isoform.
+    shared = predict_junction("AAA", AAA_EXON1_LAST, five, "HHH", 250_000, three, BUILD)
+    assert shared_three_prime_exon(shared, five, three, "1", "1")
+
+
+def test_f1b_guard_runs_under_the_alternative_convention_too(extra_genes):
+    extra_genes("GGG", _exons(1_000, 200_000))
+    extra_genes("JJJ", _exons(199_924, 200_000))
+    row = _row("GGG", AAA_EXON1_LAST, "JJJ", 199_998, Junction_Evidence=JUNCTION_EVIDENCE_RNA)
+    rows, _ = _screen(row)
+    (out,) = rows
+    assert out["five_prime_breakpoint_assignment"] == ASSIGNED_NAMED_SITE
+    # Default: the 3' side starts on JJJ exon 1's last base, so the path diverges.
+    assert "shared cluster exon" not in (out["class_reason"] or "")
+    # Alternative: it starts in the shared exon 2, i.e. GGG's own product.
+    assert out["alternative_convention_class"] == NO_TRANSCRIPT_MODEL
+    assert "shared cluster exon" in out["alternative_convention_class_reason"]
+    assert out["reconstitution_class"] != FRAME_CONVENTION_DEPENDENT
+    assert CLEAN_RECONSTITUTION not in (
+        out["reconstitution_class"],
+        out["alternative_convention_class"],
+    )
+
+
+@pytest.mark.parametrize(
+    "extra", [{"Junction_Evidence": JUNCTION_EVIDENCE_RNA}, {"Breakpoint_Type": "IMPRECISE"}]
+)
+def test_f2_a_snap_under_the_alternative_convention_is_recorded_and_counted(extra):
+    """3' reported 4 nt before the acceptor: only the alternative convention snaps (3 nt)."""
+    rows, summary = _screen(_row("AAA", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST - 4, **extra))
+    (out,) = rows
+    assert out["three_prime_splice_snap_nt"] == 0
+    assert out["alternative_convention_three_prime_position"] == BBB_EXON2_FIRST - 3
+    assert out["alternative_convention_three_prime_splice_snap_nt"] == 3
+    assert out["splice_site_snap"] == "alternative: 3' 3 nt"
+    assert out["alternative_convention_class"] == CLEAN_RECONSTITUTION
+    assert summary["splice_site_snapped_rows"] == 1
+    assert summary["splice_site_snapped_rows_default"] == 0
+    assert summary["splice_site_snapped_rows_alternative"] == 1
+
+
+def test_f3_alias_payload_for_another_gene_is_rejected():
+    """MARCH6 404s; MARCHF6 returns AAA's transcript (AAA's gene ID): never accepted."""
+    source = _source({"MARCHF6": "AAA", "BBB": "BBB"}, gene_ids={"MARCHF6": "ENSG_AAA"})
+    rows, summary = _screen(_row("MARCH6", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST), source=source)
+    assert all(row["reconstitution_class"] != CLEAN_RECONSTITUTION for row in rows)
+    assert source.unresolved_aliases == {"MARCH6": "MARCHF6"}
+    assert "not HGNC's ENSG00000145495" in source.alias_problems["MARCH6"]
+    assert summary["unresolved_retired_symbols"] == {"MARCH6": "MARCHF6"}
+    resolved = source.resolve("MARCH6")
+    assert resolved.transcript is None and "not_assessed" in resolved.note
+
+
+def test_f3_alias_payload_without_a_gene_id_is_rejected():
+    source = _source({"MARCHF6": "AAA"}, gene_ids={"MARCHF6": ""})
+    assert source.resolve("MARCH6").transcript is None
+    assert "an unreported gene" in source.alias_problems["MARCH6"]
+
+
+def test_f3_alias_strand_must_match_the_row_strand():
+    source = _source({"MARCHF6": "AAA", "BBB": "BBB"})
+    good = _row("MARCH6", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST, Open_strand_5p="+")
+    bad = _row("MARCH6", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST, Open_strand_5p="-", Sample_Id="S2")
+    rows, summary = _screen(good, bad, source=source)
+    by_sample = {row["sample_id"]: row for row in rows}
+    assert by_sample["S1"]["reconstitution_class"] == CLEAN_RECONSTITUTION
+    assert by_sample["S2"]["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+    assert "alias identity not verified" in by_sample["S2"]["class_reason"]
+    assert summary["alias_strand_mismatch_rows"] == 1
+
+
+def _script(name: str, monkeypatch):
+    scripts = Path(__file__).parents[1] / "scripts"
+    monkeypatch.syspath_prepend(str(scripts))
+    spec = importlib.util.spec_from_file_location(name, scripts / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_f4_alternative_rows_are_audited_on_the_alternative_spans(monkeypatch):
+    flags = _script("screen_coverage_flag_new_rows", monkeypatch)
+    audit = _script("domain_screen_pilot_clean_audit", monkeypatch)
+    row = {
+        "five_prime_gene": "AAA",
+        "three_prime_gene": "BBB",
+        "five_prime_chromosome": "1",
+        "three_prime_chromosome": "2",
+        "five_prime_breakpoint": "100",
+        "three_prime_breakpoint": "200",
+        "reconstitution_class": "frame_convention_dependent",
+        "alternative_convention_class": CLEAN_RECONSTITUTION,
+        "five_prime_domain_span": "1-100 kept 1-50",
+        "three_prime_domain_span": "1-100 kept 91-100",
+        "alternative_convention_five_prime_domain_span": "1-100 kept 1-50",
+        "alternative_convention_three_prime_domain_span": "1-100 kept 92-100",
+        "alignment_identity": "0.5",
+        "alternative_convention_alignment_identity": "0.6",
+        "junction_context_nt": "A" * 100,
+        "alternative_convention_junction_context_nt": "C" * 99,
+        "paralog_sequence_flag": "pass",
+        "genomic_similarity_flag": "pass",
+        "normal_recurrence_flag": "pass",
+    }
+    # Default spans keep 10 residues of the 3' domain; the judged product keeps 9.
+    assert audit.audit_row(row, {}, {}, set())["strict"] is True
+    judged = flags.judged_on_alternative(row)
+    assert judged["reconstitution_class"] == CLEAN_RECONSTITUTION
+    assert judged["junction_context_nt"] == "C" * 99
+    assert judged["screen_three_prime_domain_span"] == "1-100 kept 91-100"
+    verdict = audit.audit_row(judged, {}, {}, set())
+    assert verdict["minor_side"] is True and verdict["strict"] is False
+
+
+def test_f5_duplicate_key_groups_are_counted_in_mechanism_relabels(monkeypatch):
+    compare = _script("screen_coverage_before_after", monkeypatch)
+    base = {
+        "sample_id": "ACH-000844",
+        "five_prime_gene": "XG",
+        "three_prime_gene": "CD99",
+        "pfam_family": "PF12301",
+        "five_prime_breakpoint": "2797360",
+        "three_prime_breakpoint": "2738200",
+        "reconstitution_class": "not_split_on_both",
+    }
+    before = [{**base, "junction_mechanism": "mid_exon_dna"} for _ in range(2)]
+    after = [{**base, "junction_mechanism": "splice_mediated"} for _ in range(2)]
+    unique = {**base, "sample_id": "S9"}
+    before.append({**unique, "junction_mechanism": "mid_exon_dna"})
+    after.append({**unique, "junction_mechanism": "splice_mediated"})
+    # A mixed group cannot be paired: counted as unpaired, not dropped silently.
+    mixed = {**base, "sample_id": "S8"}
+    before += [{**mixed, "junction_mechanism": m} for m in ("mid_exon_dna", "splice_mediated")]
+    after += [{**mixed, "junction_mechanism": "splice_mediated"} for _ in range(2)]
+    result = compare.mechanism_relabels(before, after)
+    assert result["mechanism_moves"] == {"mid_exon_dna -> splice_mediated": 3}
+    assert result["mechanism_moves_with_class_change"] == {}
+    assert result["mechanism_unpaired_rows"] == 2

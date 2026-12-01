@@ -305,9 +305,12 @@ def build_core(
         three_model,
         row["genome_build"],
         rna_junction=row.get("junction_evidence") == JUNCTION_EVIDENCE_RNA,
-        # The screen records every snap it made; rebuild with the same tolerance.
+        # The same tolerance rule as the screen: RNA junctions and IMPRECISE breaks.
         splice_snap_nt=(
-            SPLICE_SNAP_MAX_NT if row.get("splice_site_snap") not in (None, "", "none") else 0
+            SPLICE_SNAP_MAX_NT
+            if row.get("junction_evidence") == JUNCTION_EVIDENCE_RNA
+            or str(row.get("breakpoint_precision") or "").upper() == "IMPRECISE"
+            else 0
         ),
     )
     family = row["pfam_family"]

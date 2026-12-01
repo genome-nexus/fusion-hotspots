@@ -101,11 +101,20 @@ COVERAGE_COLUMNS = (
     "alternative_convention_class_reason",
     "five_prime_splice_snap_nt",
     "three_prime_splice_snap_nt",
+    "alternative_convention_three_prime_position",
+    "alternative_convention_five_prime_splice_snap_nt",
+    "alternative_convention_three_prime_splice_snap_nt",
     "splice_site_snap",
+    "alternative_convention_five_prime_domain_span",
+    "alternative_convention_three_prime_domain_span",
+    "alternative_convention_alignment_identity",
+    "alternative_convention_junction_context_nt",
 )
 """Screen-only columns that say how a row was assessed: the evidence type, the
-class under the alternative coordinate convention, and any near-splice-site
-snap (``splice_site_snap`` is ``none`` when no break was moved)."""
+class under the alternative coordinate convention with the domain spans,
+identity and junction sequence it was judged on, the alternative convention's
+3' coordinate, and any near-splice-site snap under either convention
+(``splice_site_snap`` is ``none`` only when no break was moved under either)."""
 
 
 def junction_call_columns(
@@ -165,6 +174,7 @@ def _flat_row(
     call: ReconstitutionCall | None = None,
     alternative_call: ReconstitutionCall | None = None,
     evidence: str = JUNCTION_EVIDENCE_DNA,
+    alternative: JunctionPrediction | None = None,
 ) -> dict[str, Any]:
     notes = list(prediction.notes) if prediction else []
     five_location = prediction.five_prime_location if prediction else None
@@ -214,52 +224,123 @@ def _flat_row(
         else None,
         "five_prime_splice_snap_nt": prediction.five_prime_splice_snap_nt if prediction else None,
         "three_prime_splice_snap_nt": prediction.three_prime_splice_snap_nt if prediction else None,
-        "splice_site_snap": _snap_text(prediction),
+        "alternative_convention_three_prime_position": alternative.three_prime_convention_position
+        if alternative
+        else None,
+        "alternative_convention_five_prime_splice_snap_nt": alternative.five_prime_splice_snap_nt
+        if alternative
+        else None,
+        "alternative_convention_three_prime_splice_snap_nt": alternative.three_prime_splice_snap_nt
+        if alternative
+        else None,
+        "splice_site_snap": _snap_text(prediction, alternative),
+        "alternative_convention_five_prime_domain_span": _span_text(
+            alternative_call.five_prime_domain
+        )
+        if alternative_call
+        else None,
+        "alternative_convention_three_prime_domain_span": _span_text(
+            alternative_call.three_prime_domain
+        )
+        if alternative_call
+        else None,
+        "alternative_convention_alignment_identity": alternative_call.alignment_identity
+        if alternative_call
+        else None,
+        "alternative_convention_junction_context_nt": _junction_context(alternative),
     }
 
 
-def shared_three_prime_exon(
-    prediction: JunctionPrediction, five: TranscriptModel, three: TranscriptModel
-) -> str | None:
-    """Why the 3' side is not another gene's sequence, or ``None``.
-
-    In a gene cluster (UGT1A, protocadherins) or with a read-through gene,
-    partners share exons. When the coding part of the first 3' exon the product
-    uses overlaps a coding exon of the 5' transcript on the genome, the 3' side
-    is the 5' gene's own sequence and the "fusion" is a 5' gene isoform, not a
-    two-gene junction. (Exon ends can differ in their UTR, so coding overlap is
-    compared, not exon coordinates.)
-    """
+def _surviving_three_prime_pieces(
+    prediction: JunctionPrediction, three: TranscriptModel
+) -> list[tuple[int, int, int]]:
+    """``(exon rank, low, high)`` genomic pieces of 3' coding sequence the product keeps."""
     start = prediction.three_prime_cds_start
     if start is None:
-        return None
-    first = next((s for s in _coding_segments(three) if s.cds_first <= start <= s.cds_last), None)
-    if first is None:
-        return None
-    for segment in _coding_segments(five):
-        if segment.start <= first.end and first.start <= segment.end:
-            return (
-                f"the 3' side starts in {three.gene} exon {first.rank} (coding "
-                f"{first.start}-{first.end}), which overlaps {five.gene} {five.transcript_id} "
-                f"exon {segment.rank}: the product is a {five.gene} isoform, not a two-gene "
-                "junction (shared cluster exon; not assessed)"
-            )
-    return None
+        return []
+    pieces = []
+    for segment in _coding_segments(three):
+        if segment.cds_last < start:
+            continue
+        low, high = segment.start, segment.end
+        if segment.cds_first < start:
+            offset = start - segment.cds_first
+            if three.strand == 1:
+                low = segment.start + offset
+            else:
+                high = segment.end - offset
+        pieces.append((segment.rank, low, high))
+    return pieces
 
 
-def _snap_text(prediction: JunctionPrediction | None) -> str | None:
-    """``none`` when no break was snapped, else which side moved and by how much."""
+def shared_three_prime_exon(
+    prediction: JunctionPrediction,
+    five: TranscriptModel,
+    three: TranscriptModel,
+    five_chromosome: str | None,
+    three_chromosome: str | None,
+) -> str | None:
+    """Why the product is the 5' gene's own isoform, or ``None`` when it is not.
+
+    In a gene cluster (UGT1A, protocadherins) or with a read-through gene,
+    partners share exons. Only the 3' coding sequence the product actually
+    keeps is examined, from the junction to the stop codon. The product is the
+    5' gene's own isoform only when the partners are on the same chromosome and
+    strand and *every* kept 3' coding piece overlaps a coding exon of the 5'
+    transcript; a path that leaves the 5' gene's exons is a two-gene product and
+    is not suppressed. Exon ends can differ in their UTRs, so coding overlap is
+    compared, not exon coordinates. When an overlap exists but a chromosome is
+    unknown, sharing can be neither confirmed nor ruled out, so the reason says
+    not assessed.
+    """
+    if five.strand != three.strand:
+        return None
+    if five_chromosome and three_chromosome and five_chromosome != three_chromosome:
+        return None
+    pieces = _surviving_three_prime_pieces(prediction, three)
+    if not pieces:
+        return None
+    five_segments = _coding_segments(five)
+    shared = []
+    for rank, low, high in pieces:
+        hits = [s for s in five_segments if s.start <= high and low <= s.end]
+        if not hits:
+            return None
+        shared.append(f"{three.gene} exon {rank} ({low}-{high}) ~ {five.gene} exon {hits[0].rank}")
+    if not (five_chromosome and three_chromosome):
+        return (
+            "the kept 3' coding sequence overlaps the 5' transcript's coding exons "
+            f"({'; '.join(shared)}) but a partner's chromosome is unknown, so whether the "
+            "product is a 5' gene isoform cannot be checked (shared cluster exon; not assessed)"
+        )
+    return (
+        f"every kept 3' coding piece is also a {five.gene} {five.transcript_id} coding exon "
+        f"({'; '.join(shared)}): the product is a {five.gene} isoform, not a two-gene "
+        "junction (shared cluster exon; not assessed)"
+    )
+
+
+def _snap_text(
+    prediction: JunctionPrediction | None, alternative: JunctionPrediction | None = None
+) -> str | None:
+    """``none`` when no break moved under either convention, else what moved under which."""
     if prediction is None:
         return None
-    moved = [
-        f"{label} {nt} nt"
-        for label, nt in (
-            ("5'", prediction.five_prime_splice_snap_nt),
-            ("3'", prediction.three_prime_splice_snap_nt),
-        )
-        if nt
-    ]
-    return "; ".join(moved) if moved else "none"
+    parts = []
+    for name, found in (("default", prediction), ("alternative", alternative)):
+        if found is None:
+            continue
+        moved = [
+            f"{label} {nt} nt"
+            for label, nt in (
+                ("5'", found.five_prime_splice_snap_nt),
+                ("3'", found.three_prime_splice_snap_nt),
+            )
+            if nt
+        ]
+        if moved:
+            parts.append(f"{name}: {', '.join(moved)}")
+    return "; ".join(parts) if parts else "none"
 
 
 def _junction_context(prediction: JunctionPrediction | None) -> str | None:
@@ -286,6 +367,8 @@ def assess_event(
     rna_junction: bool = False,
     splice_snap_nt: int = 0,
     shared_exon_guard: bool = False,
+    five_prime_chromosome: str | None = None,
+    three_prime_chromosome: str | None = None,
 ) -> list[dict[str, Any]]:
     """One flat row per selected Pfam family shared by the two transcripts.
 
@@ -301,9 +384,12 @@ def assess_event(
     conventions.
 
     With ``shared_exon_guard`` (set by the screen for breakpoints assigned by
-    gene name in a cluster), a product whose 3' side starts in an exon shared
-    with the 5' transcript is ``no_transcript_model`` with the reason from
-    :func:`shared_three_prime_exon`, never a domain call.
+    gene name in a cluster), :func:`shared_three_prime_exon` is applied to the
+    product of each convention, using the partners' chromosomes. When the
+    default product is a 5' gene isoform every family is ``no_transcript_model``
+    with that reason. When only the alternative product is, the alternative
+    convention's class is ``no_transcript_model`` (so it never reports a domain
+    call and never makes the row ``frame_convention_dependent``).
 
     Pfam families come from the transcripts actually used, so a family present
     only on another isoform is not shared here. With no shared family this
@@ -382,14 +468,17 @@ def assess_event(
         splice_snap_nt=splice_snap_nt,
     )
     alternative_frame = alternative.frame_status if alternative.has_product else None
-    shared_exon = (
-        shared_three_prime_exon(prediction, five_model, three_model)
-        if shared_exon_guard
-        and prediction.has_product
-        and five_model is not None
-        and three_model is not None
-        else None
-    )
+    assert five_model is not None and three_model is not None
+
+    def isoform(found: JunctionPrediction) -> str | None:
+        if not (shared_exon_guard and found.has_product):
+            return None
+        assert five_model is not None and three_model is not None
+        return shared_three_prime_exon(
+            found, five_model, three_model, five_prime_chromosome, three_prime_chromosome
+        )
+
+    shared_exon, alternative_shared_exon = isoform(prediction), isoform(alternative)
     if shared_exon:
         return [
             _flat_row(
@@ -402,6 +491,7 @@ def assess_event(
                 prediction,
                 alternative_frame,
                 evidence=evidence,
+                alternative=alternative,
             )
             for family in sorted(shared)
         ]
@@ -413,10 +503,15 @@ def assess_event(
             if alternative.has_product
             else None
         )
+        if alternative_shared_exon:
+            alternative_call = ReconstitutionCall(
+                NO_TRANSCRIPT_MODEL, family, f"alternative convention: {alternative_shared_exon}"
+            )
         classification, reason = call.classification, call.reason
         if (
             classification == OUT_OF_FRAME
             and alternative_call is not None
+            and alternative_call.classification != NO_TRANSCRIPT_MODEL
             and alternative_frame == FRAME_IN
         ):
             classification = FRAME_CONVENTION_DEPENDENT
@@ -439,6 +534,7 @@ def assess_event(
                 call,
                 alternative_call,
                 evidence,
+                alternative,
             )
         )
     return rows

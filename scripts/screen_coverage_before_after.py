@@ -101,29 +101,54 @@ def transitions(
 
 
 def mechanism_relabels(before: list[dict[str, str]], after: list[dict[str, str]]) -> dict[str, Any]:
-    """Junction-mechanism changes over rows whose match key is unique on both sides.
+    """Junction-mechanism changes, pairing rows by match key.
 
-    For defect 4 the relabel must be label-only: ``class_changed`` counts
-    ``mid_exon_dna -> splice_mediated`` rows whose class also changed.
+    A key seen once on each side pairs its two rows. A key seen ``n`` times on
+    each side (``n > 1``, the same junction reported more than once) pairs its
+    groups when the mechanism is the same within each side; class changes in
+    such a group are the rows not matched by an equal class. Groups of unequal
+    size or with mixed mechanisms are not paired and are counted in
+    ``unpaired_rows`` rather than dropped silently.
+
+    For defect 4 the relabel must be label-only: ``mechanism_moves_with_class_change``
+    counts moved rows whose class also changed.
     """
-    old = Counter(_key(row, False, False) for row in before)
-    new = Counter(after_key(row) for row in after)
-    by_key = {_key(row, False, False): row for row in before if old[_key(row, False, False)] == 1}
+    old: dict[tuple[str, ...], list[dict[str, str]]] = {}
+    for row in before:
+        old.setdefault(_key(row, False, False), []).append(row)
+    new: dict[tuple[str, ...], list[dict[str, str]]] = {}
+    for row in after:
+        new.setdefault(after_key(row), []).append(row)
     moves: Counter[str] = Counter()
     changed_class: Counter[str] = Counter()
-    for row in after:
-        k = after_key(row)
-        if new[k] != 1 or k not in by_key:
+    paired = Counter()
+    unpaired = 0
+    for k, rows in new.items():
+        previous = old.get(k, [])
+        if not previous:
             continue
-        previous = by_key[k]
-        move = f"{previous.get('junction_mechanism')} -> {row.get('junction_mechanism')}"
-        if previous.get("junction_mechanism") != row.get("junction_mechanism"):
-            moves[move] += 1
-            if previous["reconstitution_class"] != row["reconstitution_class"]:
+        mechanisms_before = {row.get("junction_mechanism") for row in previous}
+        mechanisms_after = {row.get("junction_mechanism") for row in rows}
+        if len(previous) != len(rows) or len(mechanisms_before) != 1 or len(mechanisms_after) != 1:
+            unpaired += len(rows)
+            continue
+        paired["unique_key_rows" if len(rows) == 1 else "duplicate_key_rows"] += len(rows)
+        (was,), (now,) = mechanisms_before, mechanisms_after
+        if was == now:
+            continue
+        move = f"{was} -> {now}"
+        moves[move] += len(rows)
+        remaining = Counter(row["reconstitution_class"] for row in previous)
+        for row in rows:
+            if remaining[row["reconstitution_class"]]:
+                remaining[row["reconstitution_class"]] -= 1
+            else:
                 changed_class[move] += 1
     return {
         "mechanism_moves": dict(moves.most_common()),
         "mechanism_moves_with_class_change": dict(changed_class.most_common()),
+        "mechanism_paired_rows": dict(paired),
+        "mechanism_unpaired_rows": unpaired,
     }
 
 
