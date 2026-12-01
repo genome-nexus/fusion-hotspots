@@ -100,6 +100,33 @@ def transitions(
     return counts, changed
 
 
+def mechanism_relabels(before: list[dict[str, str]], after: list[dict[str, str]]) -> dict[str, Any]:
+    """Junction-mechanism changes over rows whose match key is unique on both sides.
+
+    For defect 4 the relabel must be label-only: ``class_changed`` counts
+    ``mid_exon_dna -> splice_mediated`` rows whose class also changed.
+    """
+    old = Counter(_key(row, False, False) for row in before)
+    new = Counter(after_key(row) for row in after)
+    by_key = {_key(row, False, False): row for row in before if old[_key(row, False, False)] == 1}
+    moves: Counter[str] = Counter()
+    changed_class: Counter[str] = Counter()
+    for row in after:
+        k = after_key(row)
+        if new[k] != 1 or k not in by_key:
+            continue
+        previous = by_key[k]
+        move = f"{previous.get('junction_mechanism')} -> {row.get('junction_mechanism')}"
+        if previous.get("junction_mechanism") != row.get("junction_mechanism"):
+            moves[move] += 1
+            if previous["reconstitution_class"] != row["reconstitution_class"]:
+                changed_class[move] += 1
+    return {
+        "mechanism_moves": dict(moves.most_common()),
+        "mechanism_moves_with_class_change": dict(changed_class.most_common()),
+    }
+
+
 def defect_counts(before: list[dict[str, str]], after: list[dict[str, str]]) -> dict[str, Any]:
     named = [
         row
@@ -177,7 +204,8 @@ def defect_counts(before: list[dict[str, str]], after: list[dict[str, str]]) -> 
             "after_mid_exon_dna": sum(
                 row.get("junction_mechanism") == "mid_exon_dna" for row in after
             ),
-            "after_rna_rows_relabelled_splice_mediated": len(rna_splice),
+            "after_rna_rows_splice_mediated": len(rna_splice),
+            **mechanism_relabels(before, after),
         },
         "5_aliases": {
             "after_rows_with_a_retired_symbol_partner": len(retired),
