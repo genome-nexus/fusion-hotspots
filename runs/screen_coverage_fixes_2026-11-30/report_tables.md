@@ -9,7 +9,7 @@
 | 1. … named-site rows now no_transcript_model | 0 | 6 | 6 | 0 | 3 | 77 |
 | 1. … named-site rows now not_split_on_both | 0 | 2 | 2 | 42 | 365 | 3 |
 | 1. … named-site rows now clean_reconstitution | 0 | 3 | 3 | 21 | 182 | 0 |
-| 1. names contradict positions (counted, unassigned) | 0 | 0 | 0 | 0 | 2 | 637 |
+| 1. partner breakpoints whose names contradict positions | 0 | 0 | 0 | 0 | 2 | 637 |
 | 2. out_of_frame rows in frame under alt. convention (before) | 1 | 25 | 52 | 476 | 733 | 0 |
 | 2. frame_convention_dependent (after) | 1 | 25 | 52 | 480 | 733 | 0 |
 | 2. out_of_frame (after) | 1 | 35 | 52 | 253 | 3,277 | 7 |

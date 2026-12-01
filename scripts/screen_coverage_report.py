@@ -277,7 +277,7 @@ def tables(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str, A
             [d[c]["1_cluster"]["named_site_rows_by_outcome"].get(outcome, 0) for c in cohorts],
         )
     out += line(
-        "1. names contradict positions (counted, unassigned)",
+        "1. partner breakpoints whose names contradict positions",
         [
             d[c]["1_cluster"]["partner_breakpoint_assignments"].get(
                 "ambiguous_inconsistent_names", 0
