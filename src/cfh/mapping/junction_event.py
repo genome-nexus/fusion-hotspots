@@ -251,26 +251,52 @@ def _flat_row(
     }
 
 
-def _surviving_three_prime_pieces(
-    prediction: JunctionPrediction, three: TranscriptModel
+def _kept_pieces(
+    prediction: JunctionPrediction, model: TranscriptModel, partner: str
 ) -> list[tuple[int, int, int]]:
-    """``(exon rank, low, high)`` genomic pieces of 3' coding sequence the product keeps."""
-    start = prediction.three_prime_cds_start
-    if start is None:
+    """``(exon rank, low, high)`` genomic pieces of ``partner``'s coding sequence the product keeps.
+
+    The 5' partner keeps c.1 through ``five_prime_cds_retained``; the 3' partner
+    keeps ``three_prime_cds_start`` through its stop codon.
+    """
+    first: int | None
+    last: int | None
+    if partner == "five_prime":
+        last = prediction.five_prime_cds_retained
+        first = 1
+    else:
+        first = prediction.three_prime_cds_start
+        last = len(model.cds_sequence)
+    if first is None or last is None or last < first:
         return []
     pieces = []
-    for segment in _coding_segments(three):
-        if segment.cds_last < start:
+    for segment in _coding_segments(model):
+        lo_cds, hi_cds = max(first, segment.cds_first), min(last, segment.cds_last)
+        if lo_cds > hi_cds:
             continue
-        low, high = segment.start, segment.end
-        if segment.cds_first < start:
-            offset = start - segment.cds_first
-            if three.strand == 1:
-                low = segment.start + offset
-            else:
-                high = segment.end - offset
+        # CDS offsets to genomic coordinates, strand-aware.
+        if model.strand == 1:
+            low = segment.start + (lo_cds - segment.cds_first)
+            high = segment.start + (hi_cds - segment.cds_first)
+        else:
+            high = segment.end - (lo_cds - segment.cds_first)
+            low = segment.end - (hi_cds - segment.cds_first)
         pieces.append((segment.rank, low, high))
     return pieces
+
+
+def _inside(
+    pieces: list[tuple[int, int, int]], model: TranscriptModel
+) -> list[tuple[int, int]] | None:
+    """``(piece rank, model exon rank)`` when every piece overlaps a coding exon of ``model``."""
+    segments = _coding_segments(model)
+    matched = []
+    for rank, low, high in pieces:
+        hit = next((s for s in segments if s.start <= high and low <= s.end), None)
+        if hit is None:
+            return None
+        matched.append((rank, hit.rank))
+    return matched
 
 
 def shared_three_prime_exon(
@@ -280,14 +306,18 @@ def shared_three_prime_exon(
     five_chromosome: str | None,
     three_chromosome: str | None,
 ) -> str | None:
-    """Why the product is the 5' gene's own isoform, or ``None`` when it is not.
+    """Why the product is one partner's own isoform, or ``None`` when it is not.
 
     In a gene cluster (UGT1A, protocadherins) or with a read-through gene,
-    partners share exons. Only the 3' coding sequence the product actually
-    keeps is examined, from the junction to the stop codon. The product is the
-    5' gene's own isoform only when the partners are on the same chromosome and
-    strand and *every* kept 3' coding piece overlaps a coding exon of the 5'
-    transcript; a path that leaves the 5' gene's exons is a two-gene product and
+    partners share exons. Only the coding sequence the product actually keeps
+    is examined: the 5' partner's c.1 through the junction and the 3' partner's
+    from the junction to the stop codon. The product is a single gene's isoform
+    when the partners are on the same chromosome and strand and either every
+    kept 3' coding piece overlaps a coding exon of the 5' transcript (the 5'
+    gene's own isoform, e.g. a cluster's shared constant exons) or every kept 5'
+    coding piece overlaps a coding exon of the 3' transcript (the 3' gene's own
+    isoform, e.g. a read-through whose first exons are the partner's). A path
+    that leaves the other gene's exons on both sides is a two-gene product and
     is not suppressed. Exon ends can differ in their UTRs, so coding overlap is
     compared, not exon coordinates. When an overlap exists but a chromosome is
     unknown, sharing can be neither confirmed nor ruled out, so the reason says
@@ -297,25 +327,28 @@ def shared_three_prime_exon(
         return None
     if five_chromosome and three_chromosome and five_chromosome != three_chromosome:
         return None
-    pieces = _surviving_three_prime_pieces(prediction, three)
-    if not pieces:
+    three_pieces = _kept_pieces(prediction, three, "three_prime")
+    five_pieces = _kept_pieces(prediction, five, "five_prime")
+    if not three_pieces or not five_pieces:
         return None
-    five_segments = _coding_segments(five)
-    shared = []
-    for rank, low, high in pieces:
-        hits = [s for s in five_segments if s.start <= high and low <= s.end]
-        if not hits:
-            return None
-        shared.append(f"{three.gene} exon {rank} ({low}-{high}) ~ {five.gene} exon {hits[0].rank}")
+    three_in_five = _inside(three_pieces, five)
+    five_in_three = _inside(five_pieces, three)
+    if three_in_five is not None:
+        owner, other, matched = five, three, three_in_five
+    elif five_in_three is not None:
+        owner, other, matched = three, five, five_in_three
+    else:
+        return None
+    pairs = "; ".join(f"{other.gene} exon {a} ~ {owner.gene} exon {b}" for a, b in matched)
     if not (five_chromosome and three_chromosome):
         return (
-            "the kept 3' coding sequence overlaps the 5' transcript's coding exons "
-            f"({'; '.join(shared)}) but a partner's chromosome is unknown, so whether the "
-            "product is a 5' gene isoform cannot be checked (shared cluster exon; not assessed)"
+            f"the kept {other.gene} coding sequence overlaps {owner.gene}'s coding exons "
+            f"({pairs}) but a partner's chromosome is unknown, so whether the product is a "
+            f"{owner.gene} isoform cannot be checked (shared cluster exon; not assessed)"
         )
     return (
-        f"every kept 3' coding piece is also a {five.gene} {five.transcript_id} coding exon "
-        f"({'; '.join(shared)}): the product is a {five.gene} isoform, not a two-gene "
+        f"every kept {other.gene} coding piece is also a {owner.gene} {owner.transcript_id} "
+        f"coding exon ({pairs}): the product is a {owner.gene} isoform, not a two-gene "
         "junction (shared cluster exon; not assessed)"
     )
 

@@ -831,3 +831,19 @@ def test_f5_duplicate_key_groups_are_counted_in_mechanism_relabels(monkeypatch):
     assert result["mechanism_moves"] == {"mid_exon_dna -> splice_mediated": 3}
     assert result["mechanism_moves_with_class_change"] == {}
     assert result["mechanism_unpaired_rows"] == 2
+
+
+def test_f1_read_through_whose_kept_5prime_exons_are_the_3prime_gene_is_not_assessed(
+    extra_genes,
+):
+    """CHURC1-FNTB::CHURC1: the 5' read-through keeps only CHURC1's own exon 1.
+
+    Every kept 3' piece is outside the read-through's coding exons, but every kept
+    5' piece is CHURC1's exon 1, so the product is CHURC1's own isoform.
+    """
+    extra_genes("RRR", [(1, 1_000, 1_074), (2, 400_000, 400_107)])
+    rows, _ = _screen(_row("RRR", 1_500, "AAA", 250_000))
+    (out,) = rows
+    assert out["five_prime_breakpoint_assignment"] == ASSIGNED_NAMED_SITE
+    assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+    assert "the product is a AAA isoform" in out["class_reason"]
