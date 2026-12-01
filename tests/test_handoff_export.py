@@ -283,3 +283,24 @@ def test_committed_pcawg_run_is_the_single_source() -> None:
     """The committed PCAWG run holds both files every consumer reads."""
     records, metrics = pcawg_run_files(ROOT / "runs" / "pcawg_tcga_sv_screen_2026-11-13")
     assert records.is_file() and metrics.is_file()
+
+
+def test_no_second_committed_copy_of_the_pcawg_scorer_inputs() -> None:
+    """One source of truth: no committed PCAWG records/metrics copy outside PCAWG_RUN.
+
+    A consumer that needs the PCAWG DNA records reads them through
+    ``pcawg_run_files``; a copy committed elsewhere (as the PLM scoring step's
+    ``inputs/`` directory once did) silently drifts when the run is redone.
+    """
+    from cfh.domain_function.handoff import PCAWG_RUN
+
+    source = (ROOT / PCAWG_RUN).resolve()
+    copies = [
+        path.relative_to(ROOT)
+        for pattern in ("*chimera_records*.json*", "*domain_function_metrics*.tsv*")
+        for path in (ROOT / "runs").rglob(pattern)
+        if "pcawg" in str(path.relative_to(ROOT)).lower()
+        and path.resolve().parent != source
+        and not any(part.startswith(".") for part in path.relative_to(ROOT).parts)
+    ]
+    assert copies == [], f"duplicate PCAWG scorer inputs outside {PCAWG_RUN}: {copies}"
