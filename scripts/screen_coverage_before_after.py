@@ -152,6 +152,13 @@ def mechanism_relabels(before: list[dict[str, str]], after: list[dict[str, str]]
     }
 
 
+def _nt(row: dict[str, str], column: str) -> int:
+    try:
+        return int(float(row.get(column) or 0))
+    except ValueError:
+        return 0
+
+
 def defect_counts(before: list[dict[str, str]], after: list[dict[str, str]]) -> dict[str, Any]:
     named = [
         row
@@ -215,6 +222,33 @@ def defect_counts(before: list[dict[str, str]], after: list[dict[str, str]]) -> 
         },
         "3_snap": {
             "after_snapped_rows": len(snapped),
+            "after_snapped_rows_default": sum(
+                bool(
+                    _nt(row, "five_prime_splice_snap_nt") or _nt(row, "three_prime_splice_snap_nt")
+                )
+                for row in after
+            ),
+            "after_snapped_rows_alternative": sum(
+                bool(
+                    _nt(row, "alternative_convention_five_prime_splice_snap_nt")
+                    or _nt(row, "alternative_convention_three_prime_splice_snap_nt")
+                )
+                for row in after
+            ),
+            "alternative_only_snapped_rows_by_alternative_class": dict(
+                Counter(
+                    row.get("alternative_convention_class")
+                    for row in after
+                    if not (
+                        _nt(row, "five_prime_splice_snap_nt")
+                        or _nt(row, "three_prime_splice_snap_nt")
+                    )
+                    and (
+                        _nt(row, "alternative_convention_five_prime_splice_snap_nt")
+                        or _nt(row, "alternative_convention_three_prime_splice_snap_nt")
+                    )
+                ).most_common()
+            ),
             "snapped_rows_by_class": dict(
                 Counter(row["reconstitution_class"] for row in snapped).most_common()
             ),

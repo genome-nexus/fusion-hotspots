@@ -8,8 +8,8 @@ Empty files and absent files are different observations, not negative biological
 results. See `sample_inventory.tsv` and `donors_without_bedpe.tsv`.
 
 There are **0 clean reconstitutions**,
-**16 non-trivial event-family rows** from **15 distinct SVs**, and
-**5 distinct sequence records**. Overall candidate tiers
+**17 non-trivial event-family rows** from **16 distinct SVs**, and
+**6 distinct sequence records**. Overall candidate tiers
 remain fail-closed when evidence is absent. The #155 sequence-only tier is a
 separate heuristic about the predicted protein; it does not validate a DNA call.
 
@@ -90,7 +90,7 @@ base screen result when the identity/strand check overrides it.
 There are **21,004 outcome rows**, with
 **1,247 annotated shared-family rows** from
 **694 gene-pair events**;
-**164 rows** reach artefact assessment.
+**171 rows** reach artefact assessment.
 
 The inherited `no_transcript_model` class includes both missing data and base-screen
 product/locus verdicts. It must not be read as a count of missing models alone:
@@ -101,7 +101,7 @@ product/locus verdicts. It must not be read as a count of missing models alone:
 | base_screen_ambiguous_breakpoints | 47 |
 | base_screen_no_coding_product | 95 |
 | base_screen_outside_canonical_locus | 101 |
-| base_screen_shared_cluster_exon | 716 |
+| base_screen_shared_cluster_exon | 709 |
 | missing_canonical_mapping | 6,802 |
 | missing_or_invalid_transcript_model | 35 |
 
@@ -116,12 +116,12 @@ and ambiguous-breakpoint decisions also remain separate from missing models.
 
 | Measure | Before 539b788 | Corrected |
 |---|---:|---:|
-| no_transcript_model class rows (all reasons) | 9,907 | 8,277 |
+| no_transcript_model class rows (all reasons) | 9,907 | 8,270 |
 | Missing canonical mappings | 8,792 | 6,802 |
 | Annotated shared-family rows | 1,073 | 1,247 |
-| Rows reaching artefact assessment | 149 | 164 |
-| Non-trivial family rows | 13 | 16 |
-| Sequence records | 4 | 5 |
+| Rows reaching artefact assessment | 149 | 171 |
+| Non-trivial family rows | 13 | 17 |
+| Sequence records | 4 | 6 |
 | Clean reconstitutions | 0 | 0 |
 | ETS non-trivial rows | 0 | 0 |
 | Kinase non-trivial rows | 1 | 1 |
@@ -129,10 +129,11 @@ and ambiguous-breakpoint decisions also remain separate from missing models.
 New non-trivial candidates after restoring single-gene fallback:
 
 - KIAA1919::SLC16A10 / PF07690, DO2783: gap_or_deletion; sequence likely_broken; final DNA not_assessed.
+- ISY1::ISY1-RAB43 / PF06246, DO27081: gap_or_deletion; sequence uncertain; final DNA not_assessed.
 - ARSE::ARSD / PF00884, DO44462: out_of_frame; sequence not_assessed; final DNA not_assessed.
 - SERPINB11::SERPINB12 / PF00079, DO11854: out_of_frame; sequence not_assessed; final DNA not_assessed.
 
-Baseline final DNA tiers: {'not_assessed': 13}; corrected: {'not_assessed': 16}.
+Baseline final DNA tiers: {'not_assessed': 13}; corrected: {'not_assessed': 17}.
 
 
 Both runs examine the same 129,273 SVs and 20,462 ordered gene pairs. Recovery
@@ -144,10 +145,10 @@ unassessed placeholder, so family-row counts need not change one-for-one.
 | ambiguous_junction_register | 0 |
 | clean_reconstitution | 0 |
 | frame_convention_dependent | 0 |
-| gap_or_deletion | 4 |
+| gap_or_deletion | 5 |
 | no_shared_family | 12,563 |
-| no_transcript_model | 8,277 |
-| not_split_on_both | 148 |
+| no_transcript_model | 8,270 |
+| not_split_on_both | 154 |
 | out_of_frame | 7 |
 | premature_stop_at_junction | 0 |
 | splice_site_unresolved | 4 |
@@ -175,7 +176,7 @@ Positive artefact flags and ambiguous gene assignments can add further limitatio
 
 | Outcome | Count |
 |---|---:|
-| not_assessed | 16 |
+| not_assessed | 17 |
 
 
 Sequence-only tiers on candidate rows (unscorable rows = not assessed):
@@ -184,15 +185,16 @@ Sequence-only tiers on candidate rows (unscorable rows = not assessed):
 |---|---:|
 | likely_broken | 4 |
 | not_assessed | 11 |
-| uncertain | 1 |
+| uncertain | 2 |
 
 
 | Fusion | Indel aa | Domain bits | GA margin | Best/union HMM coverage | Lost key features | Sequence tier |
 |---|---:|---:|---:|---:|---:|---|
 | ABCA6::ABCA10 | -184 | -2.03 | -33.63 | 0.012/0.012 | 0 | likely_broken |
 | AKR1C2::AKR1C3 | -198 | 50.26 | 26.26 | 0.388/0.388 | 32 | likely_broken |
-| KIAA1919::SLC16A10 | -229 | 28.13 | -5.27 | 0.233/0.233 | not_assessed | likely_broken |
+| KIAA1919::SLC16A10 | -229 | 28.13 | -5.27 | 0.233/0.233 | 0 | likely_broken |
 | GNA14::GNAQ | -138 | 137.37 | 88.57 | 0.324/0.577 | 12 | likely_broken |
+| ISY1::ISY1-RAB43 | -29 | 311.85 | 286.85 | 1.0/1.0 | not_assessed | uncertain |
 | MAP3K3::STRADA | 69 | 186.61 | 154.91 | 0.695/0.996 | 0 | uncertain |
 
 
@@ -221,42 +223,42 @@ positive high-burden flags can still be raised from observed calls.
 
 | Outcome | Count |
 |---|---:|
-| flagged | 109 |
-| pass | 55 |
+| flagged | 115 |
+| pass | 56 |
 
 ### genomic_similarity_flag
 
 | Outcome | Count |
 |---|---:|
-| flagged | 131 |
-| not_assessed | 33 |
+| flagged | 137 |
+| not_assessed | 34 |
 
 ### normal_recurrence_flag
 
 | Outcome | Count |
 |---|---:|
-| not_applicable | 164 |
+| not_applicable | 171 |
 
 ### paralog_sequence_flag
 
 | Outcome | Count |
 |---|---:|
-| flagged | 12 |
-| not_assessed | 4 |
-| pass | 148 |
+| flagged | 17 |
+| not_assessed | 5 |
+| pass | 149 |
 
 ### read_evidence_flag
 
 | Outcome | Count |
 |---|---:|
-| not_assessed | 164 |
+| not_assessed | 171 |
 
 ### sample_burden_flag
 
 | Outcome | Count |
 |---|---:|
-| flagged | 77 |
-| not_assessed | 82 |
+| flagged | 78 |
+| not_assessed | 88 |
 | pass | 5 |
 
 
@@ -267,6 +269,7 @@ absence of a positive paralog flag, then caller support; no candidate is promote
 validation data. Full rows are in `strongest_candidates.tsv` and every non-trivial
 row, including failed/uncertain frames, is in `nontrivial_candidates.tsv`.
 
+- **ISY1::ISY1-RAB43 / PF06246**, DO27081 (LUSC-US, 3/4 callers): gap_or_deletion; sequence-only tier uncertain; paralog check pass, gene pairing ambiguous; repeat check pass; overall **not_assessed** (DNA split-read validation incomplete).
 - **MAP3K3::STRADA / PF00069**, DO5626 (BRCA-US, 4/4 callers): tandem_duplication_or_insertion; sequence-only tier uncertain; paralog check pass, gene pairing ambiguous; repeat check pass; overall **not_assessed** (DNA split-read validation incomplete).
 - **GNA14::GNAQ / PF00503**, DO2341 (BRCA-US, 4/4 callers): gap_or_deletion; sequence-only tier likely_broken; paralog check pass, gene pairing unique; repeat check pass; overall **not_assessed** (DNA split-read validation incomplete).
 - **KIAA1919::SLC16A10 / PF07690**, DO2783 (BRCA-US, 4/4 callers): gap_or_deletion; sequence-only tier likely_broken; paralog check pass, gene pairing unique; repeat check flagged; overall **not_assessed** (DNA split-read validation incomplete).
@@ -276,7 +279,6 @@ row, including failed/uncertain frames, is in `nontrivial_candidates.tsv`.
 - **NFASC::NTRK1 / PF13895**, DO12484 (GBM-US, 4/4 callers): splice_site_unresolved; sequence-only tier not_assessed; paralog check not_assessed, gene pairing unique; repeat check pass; overall **not_assessed** (DNA split-read validation incomplete).
 - **SERPINB11::SERPINB12 / PF00079**, DO11854 (GBM-US, 4/4 callers): out_of_frame; sequence-only tier not_assessed; paralog check pass, gene pairing unique; repeat check flagged; overall **not_assessed** (DNA split-read validation incomplete).
 - **ZNF69::ZNF844 / PF01352**, DO220140 (SARC-US, 4/4 callers): splice_site_unresolved; sequence-only tier not_assessed; paralog check not_assessed, gene pairing unique; repeat check flagged; overall **not_assessed** (DNA split-read validation incomplete).
-- **LMNB2::KRT85 / PF00038**, DO219964 (SARC-US, 3/4 callers): out_of_frame; sequence-only tier not_assessed; paralog check pass, gene pairing unique; repeat check flagged; overall **not_assessed** (DNA split-read validation incomplete).
 
 ## Explicit ETS-family examination
 

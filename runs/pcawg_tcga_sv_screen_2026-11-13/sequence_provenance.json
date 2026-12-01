@@ -1,7 +1,7 @@
 {
   "cohort": "pcawg_tcga_sv",
   "genome_build": "GRCh37",
-  "input_shared_family_flags_sha256": "11bfcabb6f21c7781945d3f434f79664fb4bd3ae784e8889c106dae0cd28a87a",
+  "input_shared_family_flags_sha256": "55143d18c6393726d57260c629bd88645dede4cd67b771ae45bb7ae90d942ef1",
   "databases": {
     "pfam_version": "39.0",
     "pfam_release_date": "2026-10-01T00:00:00Z",

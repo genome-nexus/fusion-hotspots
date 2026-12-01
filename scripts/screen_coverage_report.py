@@ -31,6 +31,8 @@ RNA = ("target_starfusion", "target_consolidated", "depmap_22q2", "tcga_gtex")
 COHORTS = ("msk_impact_50k_2026", *RNA, "pcawg_tcga_sv")
 BUILD = {"msk_impact_50k_2026": "GRCh37", "pcawg_tcga_sv": "GRCh37", **{c: "GRCh38" for c in RNA}}
 SHARED_EXON = "shared cluster exon"
+R0 = WORK / "r0_committed/runs/screen_coverage_fixes_2026-11-30"
+"""This run as committed at the reviewed PR head 96f9b65 (before review round 1)."""
 
 
 def gz_copy(source: Path, target: Path) -> None:
@@ -227,7 +229,10 @@ def main() -> None:
     (OUT / "sequence_tier_before_after.json").write_text(
         json.dumps(tiers, indent=2, sort_keys=True) + "\n"
     )
-    (OUT / "report_tables.md").write_text(tables(comparison, flag_summary, tiers))
+    text = tables(comparison, flag_summary, tiers)
+    if R0.is_dir():
+        text += round_one(comparison, flag_summary, tiers)
+    (OUT / "report_tables.md").write_text(text)
     print(f"wrote {OUT}")
 
 
@@ -383,3 +388,46 @@ def tables(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str, A
 
 if __name__ == "__main__":
     main()
+
+
+def round_one(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str, Any]) -> str:
+    """What moved between the reviewed PR head (96f9b65) and this run."""
+    old = json.loads((R0 / "before_after.json").read_text())
+    old_flags = json.loads((R0 / "recovered_rows_flag_summary.json").read_text())
+    old_tiers = json.loads((R0 / "sequence_tier_before_after.json").read_text())
+    out = "\n## Review round 1: PR head 96f9b65 → this run\n\n"
+    out += "| Cohort | Measure | 96f9b65 | Now |\n|---|---|---:|---:|\n"
+    for cohort in COHORTS:
+        a, b = old[cohort], comparison[cohort]
+        for name in sorted(set(a["class_counts_after"]) | set(b["class_counts_after"])):
+            x, y = a["class_counts_after"].get(name, 0), b["class_counts_after"].get(name, 0)
+            if x != y:
+                out += f"| {cohort} | class {name} | {x:,} | {y:,} |\n"
+        snaps = (
+            a["defects"]["3_snap"]["after_snapped_rows"],
+            b["defects"]["3_snap"]["after_snapped_rows"],
+        )
+        if snaps[0] != snaps[1]:
+            out += (
+                f"| {cohort} | rows snapped (either convention) | {snaps[0]:,} | {snaps[1]:,} |\n"
+            )
+        moved = b["defects"]["4_rna_mechanism"]["mechanism_moves"].get(
+            "mid_exon_dna -> splice_mediated", 0
+        )
+        was = a["defects"]["4_rna_mechanism"]["mechanism_moves"].get(
+            "mid_exon_dna -> splice_mediated", 0
+        )
+        if moved != was:
+            out += f"| {cohort} | mid_exon_dna → splice_mediated | {was:,} | {moved:,} |\n"
+    for cohort in sorted(set(old_flags) | set(flags)):
+        for measure in ("rows", "strict_rows", "strict_clean_rows"):
+            x = old_flags.get(cohort, {}).get(measure, 0)
+            y = flags.get(cohort, {}).get(measure, 0)
+            if x != y:
+                out += f"| {cohort} | recovered rows: {measure} | {x:,} | {y:,} |\n"
+    for tier in ("likely_intact", "uncertain", "likely_broken", "not_assessed"):
+        x = old_tiers["after_records"].get(tier, 0)
+        y = tiers["after_records"].get(tier, 0)
+        if x != y:
+            out += f"| all | sequence records {tier} | {x:,} | {y:,} |\n"
+    return out
