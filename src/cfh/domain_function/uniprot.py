@@ -24,6 +24,8 @@ from typing import Any, Iterable
 
 import requests
 
+from cfh.mapping.gene_aliases import current_symbol
+
 UNIPROT_SEARCH = "https://rest.uniprot.org/uniprotkb/search"
 FEATURE_FIELDS = "ft_act_site,ft_binding,ft_dna_bind,ft_site,ft_motif,ft_region"
 KEY_FEATURE_TYPES = ("Active site", "Binding site", "Site", "DNA binding", "Motif", "Region")
@@ -151,8 +153,20 @@ def _primary_gene(raw: dict[str, Any]) -> str | None:
     return str(genes[0]["geneName"]["value"])
 
 
+def lookup_symbol(gene: str) -> str:
+    """The symbol to query UniProt with: the current HGNC symbol for a retired one."""
+    return current_symbol(gene) or gene
+
+
 class UniProtClient:
-    """Batched, cached gene -> reviewed human UniProt entry lookups."""
+    """Batched, cached gene -> reviewed human UniProt entry lookups.
+
+    A retired HGNC symbol (``SEPT11``) is looked up under its current symbol
+    (``SEPTIN11``), which is what UniProt's primary gene name uses. Each cache
+    entry records the symbol it was looked up under; an entry looked up under a
+    different symbol (written before retired symbols were mapped) is refetched,
+    never reused.
+    """
 
     def __init__(self, cache_dir: Path, *, session: requests.Session | None = None):
         self.cache_dir = cache_dir
@@ -163,20 +177,37 @@ class UniProtClient:
     def _path(self, gene: str) -> Path:
         return self.cache_dir / f"{gene.upper()}.json"
 
+    def _cached(self, gene: str) -> dict[str, Any] | None:
+        """The cache entry for ``gene``, or ``None`` when missing or looked up otherwise."""
+        path = self._path(gene)
+        if not path.exists():
+            return None
+        payload = json.loads(path.read_text())
+        if payload.get("lookup_symbol", gene) != lookup_symbol(gene):
+            return None
+        return payload
+
     def prefetch(self, genes: Iterable[str], batch_size: int = 40) -> None:
-        pending = sorted({g for g in genes if g and not self._path(g).exists()})
+        pending = sorted({g for g in genes if g and self._cached(g) is None})
         for start in range(0, len(pending), batch_size):
             batch = pending[start : start + batch_size]
-            query = "(" + " OR ".join(f'gene_exact:"{g}"' for g in batch) + ")"
+            symbols = sorted({lookup_symbol(g) for g in batch})
+            query = "(" + " OR ".join(f'gene_exact:"{g}"' for g in symbols) + ")"
             query += " AND organism_id:9606 AND reviewed:true"
             results = self._search(query)
-            by_gene: dict[str, dict[str, Any]] = {}
+            by_symbol: dict[str, dict[str, Any]] = {}
             for raw in results:
                 primary = _primary_gene(raw)
-                if primary in batch and primary not in by_gene:
-                    by_gene[primary] = raw
+                if primary in symbols and primary not in by_symbol:
+                    by_symbol[primary] = raw
             for gene in batch:
-                payload = {"gene": gene, "release": self.release, "entry": by_gene.get(gene)}
+                symbol = lookup_symbol(gene)
+                payload = {
+                    "gene": gene,
+                    "lookup_symbol": symbol,
+                    "release": self.release,
+                    "entry": by_symbol.get(symbol),
+                }
                 self._path(gene).write_text(json.dumps(payload))
 
     def _search(self, query: str) -> list[dict[str, Any]]:
@@ -200,10 +231,11 @@ class UniProtClient:
 
     def entry(self, gene: str) -> UniProtEntry | None:
         """The cached entry; None when UniProt has no reviewed human entry for ``gene``."""
-        path = self._path(gene)
-        if not path.exists():
+        if self._cached(gene) is None:
             self.prefetch([gene])
-        payload = json.loads(path.read_text())
+        payload = self._cached(gene)
+        if payload is None:
+            raise RuntimeError(f"UniProt cache for {gene} was not written")
         if payload.get("release"):
             self.release = self.release or payload["release"]
         raw = payload.get("entry")

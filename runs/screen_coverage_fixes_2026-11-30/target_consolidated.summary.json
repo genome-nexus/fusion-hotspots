@@ -1,0 +1,44 @@
+{
+  "breakpoint_assignment_counts": {
+    "named_site": 3973,
+    "positional": 24242,
+    "unassigned": 483
+  },
+  "class_counts": {
+    "ambiguous_junction_register": 95,
+    "clean_reconstitution": 822,
+    "frame_convention_dependent": 52,
+    "gap_or_deletion": 116,
+    "no_shared_family": 247194,
+    "no_transcript_model": 6538,
+    "not_split_on_both": 6460,
+    "out_of_frame": 52,
+    "splice_site_unresolved": 3,
+    "tandem_duplication_or_insertion": 211
+  },
+  "events_with_a_shared_family": 4396,
+  "events_with_unresolved_retired_symbol": 35,
+  "family_rows": 14349,
+  "mechanism_counts": {
+    "mid_exon_dna": 2414,
+    "no_credible_product": 2579,
+    "splice_mediated": 9353,
+    "splice_site_unresolved": 3
+  },
+  "mode": "any_domain",
+  "screened_fusion_events": 254143,
+  "splice_site_snapped_rows": 25,
+  "splice_snap_max_nt": 3,
+  "unresolved_retired_symbols": {
+    "AIM1": "CRYBG1",
+    "BAI1": "ADGRB1",
+    "C12orf54": "LYLDT1",
+    "C4orf29": "ABHD18",
+    "FAM83G": "SACK1G",
+    "HIST1H2BN": "H2BC15",
+    "HRASLS": "PLAAT1",
+    "LINC00444": "SUCLA2",
+    "LRRC48": "DRC3",
+    "WRB": "GET1"
+  }
+}

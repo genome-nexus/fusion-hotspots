@@ -1,0 +1,33 @@
+{
+  "after_records": {
+    "likely_broken": 147,
+    "likely_intact": 2227,
+    "not_assessed": 89,
+    "uncertain": 589
+  },
+  "baseline_records": {
+    "likely_broken": 147,
+    "likely_intact": 2178,
+    "not_assessed": 125,
+    "uncertain": 584
+  },
+  "baseline_records_rescored": {
+    "likely_broken -> likely_broken": 2,
+    "likely_intact -> likely_intact": 4,
+    "not_assessed -> likely_intact": 37,
+    "not_assessed -> not_assessed": 15,
+    "uncertain -> uncertain": 7
+  },
+  "existing_records_gaining_recovered_rows": {
+    "SEPT8::SEPT11": "likely_intact -> likely_intact",
+    "UBB::UBA52": "likely_intact -> likely_intact"
+  },
+  "new_records_from_recovered_rows": {
+    "likely_intact": 12,
+    "not_assessed": 1,
+    "uncertain": 5
+  },
+  "rebuild": {
+    "not_assessed: selenoprotein parent (in-frame UGA selenocysteine recoding is not modelled)": 113
+  }
+}

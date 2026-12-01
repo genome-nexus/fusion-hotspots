@@ -588,3 +588,36 @@ def test_pcawg_flags_stage_requires_its_inputs(tmp_path, monkeypatch, pcawg_driv
     superdups, rmsk = _tracks(tmp_path)
     with pytest.raises(FileNotFoundError, match="required PCAWG input is missing"):
         pcawg_driver.flags(pcawg_driver.RepeatTracks("GRCh37", superdups, rmsk))
+
+
+# --- 5b. retired symbols downstream: UniProt lookups ------------------------------------
+
+
+def test_uniprot_looks_up_a_retired_symbol_under_its_current_symbol(tmp_path):
+    from cfh.domain_function.uniprot import UniProtClient
+
+    queries: list[str] = []
+
+    def search(query: str) -> list[dict]:
+        queries.append(query)
+        return [
+            {
+                "primaryAccession": "Q9NVA2",
+                "genes": [{"geneName": {"value": "SEPTIN11"}}],
+                "sequence": {"value": "MAV"},
+                "features": [],
+            }
+        ]
+
+    # An entry written before retired symbols were mapped: looked up as SEPT11, empty.
+    (tmp_path / "SEPT11.json").write_text(json.dumps({"gene": "SEPT11", "entry": None}))
+    # A current symbol's old entry carries no lookup_symbol and is still valid.
+    (tmp_path / "BRAF.json").write_text(json.dumps({"gene": "BRAF", "entry": None}))
+    client = UniProtClient(tmp_path)
+    client._search = search  # type: ignore[method-assign]
+    entry = client.entry("SEPT11")
+    assert entry is not None and entry.accession == "Q9NVA2"
+    assert queries and 'gene_exact:"SEPTIN11"' in queries[0]
+    assert json.loads((tmp_path / "SEPT11.json").read_text())["lookup_symbol"] == "SEPTIN11"
+    queries.clear()
+    assert client.entry("BRAF") is None and queries == []

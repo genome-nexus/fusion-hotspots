@@ -1,0 +1,39 @@
+{
+  "breakpoint_assignment_counts": {
+    "named_site": 202,
+    "positional": 80291,
+    "unassigned": 2285
+  },
+  "class_counts": {
+    "ambiguous_junction_register": 1821,
+    "clean_reconstitution": 9597,
+    "frame_convention_dependent": 480,
+    "gap_or_deletion": 274,
+    "no_shared_family": 331439,
+    "no_transcript_model": 6652,
+    "not_split_on_both": 21785,
+    "out_of_frame": 253,
+    "splice_site_unresolved": 208,
+    "tandem_duplication_or_insertion": 319
+  },
+  "events_with_a_shared_family": 16976,
+  "events_with_unresolved_retired_symbol": 695,
+  "family_rows": 41389,
+  "mechanism_counts": {
+    "mid_exon_dna": 4719,
+    "no_credible_product": 6513,
+    "splice_mediated": 29949,
+    "splice_site_unresolved": 208
+  },
+  "mode": "any_domain",
+  "screened_fusion_events": 356103,
+  "splice_site_snapped_rows": 986,
+  "splice_snap_max_nt": 3,
+  "unresolved_retired_symbols": {
+    "C12orf54": "LYLDT1",
+    "FAM83G": "SACK1G",
+    "IGH@": "IGH",
+    "IGL@": "IGL",
+    "WRB": "GET1"
+  }
+}

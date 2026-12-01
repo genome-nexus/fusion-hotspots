@@ -1,0 +1,122 @@
+{
+ "unbuilt_rows_not_assessed": {},
+ "unbuilt_rows_not_assessed_total": 0,
+ "overall_records": {
+  "likely_intact": 41,
+  "uncertain": 7,
+  "not_assessed": 15,
+  "likely_broken": 2
+ },
+ "overall_distinct_sequences": {
+  "likely_intact": 39,
+  "uncertain": 7,
+  "not_assessed": 8,
+  "likely_broken": 2
+ },
+ "distinct_sequences": 54,
+ "records": {
+  "depmap_22q2|ambiguous_junction_register": {
+   "likely_intact": 3
+  },
+  "depmap_22q2|clean_reconstitution": {
+   "likely_intact": 19,
+   "uncertain": 3,
+   "not_assessed": 3
+  },
+  "depmap_22q2|tandem_duplication_or_insertion": {
+   "uncertain": 2,
+   "not_assessed": 1
+  },
+  "target_consolidated|clean_reconstitution": {
+   "not_assessed": 9,
+   "uncertain": 2,
+   "likely_intact": 2
+  },
+  "target_starfusion|clean_reconstitution": {
+   "uncertain": 2,
+   "not_assessed": 2,
+   "likely_intact": 2
+  },
+  "tcga_gtex|ambiguous_junction_register": {
+   "likely_intact": 2
+  },
+  "tcga_gtex|clean_reconstitution": {
+   "likely_intact": 30,
+   "uncertain": 5,
+   "not_assessed": 6
+  },
+  "tcga_gtex|gap_or_deletion": {
+   "likely_broken": 2
+  }
+ },
+ "rows": {
+  "depmap_22q2|ambiguous_junction_register": {
+   "likely_intact": 3
+  },
+  "depmap_22q2|clean_reconstitution": {
+   "likely_intact": 174,
+   "uncertain": 134,
+   "not_assessed": 19
+  },
+  "depmap_22q2|tandem_duplication_or_insertion": {
+   "uncertain": 5,
+   "not_assessed": 24
+  },
+  "target_consolidated|clean_reconstitution": {
+   "not_assessed": 15,
+   "uncertain": 3,
+   "likely_intact": 5
+  },
+  "target_starfusion|clean_reconstitution": {
+   "uncertain": 3,
+   "not_assessed": 5,
+   "likely_intact": 5
+  },
+  "tcga_gtex|ambiguous_junction_register": {
+   "likely_intact": 7
+  },
+  "tcga_gtex|clean_reconstitution": {
+   "likely_intact": 309,
+   "uncertain": 12,
+   "not_assessed": 13
+  },
+  "tcga_gtex|gap_or_deletion": {
+   "likely_broken": 2
+  }
+ },
+ "samples": {
+  "depmap_22q2|ambiguous_junction_register": {
+   "likely_intact": 3
+  },
+  "depmap_22q2|clean_reconstitution": {
+   "likely_intact": 174,
+   "uncertain": 134,
+   "not_assessed": 19
+  },
+  "depmap_22q2|tandem_duplication_or_insertion": {
+   "uncertain": 5,
+   "not_assessed": 24
+  },
+  "target_consolidated|clean_reconstitution": {
+   "not_assessed": 15,
+   "uncertain": 3,
+   "likely_intact": 5
+  },
+  "target_starfusion|clean_reconstitution": {
+   "uncertain": 3,
+   "not_assessed": 5,
+   "likely_intact": 5
+  },
+  "tcga_gtex|ambiguous_junction_register": {
+   "likely_intact": 7
+  },
+  "tcga_gtex|clean_reconstitution": {
+   "likely_intact": 309,
+   "uncertain": 12,
+   "not_assessed": 13
+  },
+  "tcga_gtex|gap_or_deletion": {
+   "likely_broken": 2
+  }
+ }
+}

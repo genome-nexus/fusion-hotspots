@@ -1,0 +1,153 @@
+{
+  "depmap_22q2": {
+    "by_reason_and_judged_class": {
+      "new_translated_class|ambiguous_junction_register": 19,
+      "new_translated_class|clean_reconstitution": 30,
+      "new_translated_class|gap_or_deletion": 31,
+      "new_translated_class|tandem_duplication_or_insertion": 2,
+      "translated_under_alternative_convention|ambiguous_junction_register": 1,
+      "translated_under_alternative_convention|clean_reconstitution": 425,
+      "translated_under_alternative_convention|gap_or_deletion": 28,
+      "translated_under_alternative_convention|tandem_duplication_or_insertion": 26
+    },
+    "flag_counts": {
+      "breakpoint_repeat_flag": {
+        "flagged": 24,
+        "pass": 538
+      },
+      "genomic_similarity_flag": {
+        "flagged": 562
+      },
+      "normal_recurrence_flag": {
+        "flagged": 41,
+        "pass": 521
+      },
+      "paralog_sequence_flag": {
+        "flagged": 493,
+        "pass": 69
+      },
+      "read_evidence_flag": {
+        "pass": 562
+      },
+      "sample_burden_flag": {
+        "flagged": 561,
+        "pass": 1
+      }
+    },
+    "rows": 562,
+    "strict_clean_rows": 0,
+    "strict_fusions": [],
+    "strict_rows": 0
+  },
+  "target_consolidated": {
+    "by_reason_and_judged_class": {
+      "new_translated_class|clean_reconstitution": 3,
+      "translated_under_alternative_convention|ambiguous_junction_register": 2,
+      "translated_under_alternative_convention|clean_reconstitution": 11,
+      "translated_under_alternative_convention|gap_or_deletion": 14,
+      "translated_under_alternative_convention|tandem_duplication_or_insertion": 24
+    },
+    "flag_counts": {
+      "breakpoint_repeat_flag": {
+        "flagged": 9,
+        "pass": 45
+      },
+      "genomic_similarity_flag": {
+        "flagged": 54
+      },
+      "normal_recurrence_flag": {
+        "pass": 54
+      },
+      "paralog_sequence_flag": {
+        "flagged": 16,
+        "pass": 38
+      },
+      "read_evidence_flag": {
+        "pass": 54
+      },
+      "sample_burden_flag": {
+        "flagged": 54
+      }
+    },
+    "rows": 54,
+    "strict_clean_rows": 0,
+    "strict_fusions": [],
+    "strict_rows": 0
+  },
+  "target_starfusion": {
+    "by_reason_and_judged_class": {
+      "new_translated_class|clean_reconstitution": 3,
+      "translated_under_alternative_convention|ambiguous_junction_register": 1,
+      "translated_under_alternative_convention|clean_reconstitution": 6,
+      "translated_under_alternative_convention|gap_or_deletion": 8,
+      "translated_under_alternative_convention|tandem_duplication_or_insertion": 9
+    },
+    "flag_counts": {
+      "breakpoint_repeat_flag": {
+        "pass": 27
+      },
+      "genomic_similarity_flag": {
+        "flagged": 27
+      },
+      "normal_recurrence_flag": {
+        "pass": 27
+      },
+      "paralog_sequence_flag": {
+        "flagged": 9,
+        "pass": 18
+      },
+      "read_evidence_flag": {
+        "pass": 27
+      },
+      "sample_burden_flag": {
+        "flagged": 27
+      }
+    },
+    "rows": 27,
+    "strict_clean_rows": 0,
+    "strict_fusions": [],
+    "strict_rows": 0
+  },
+  "tcga_gtex": {
+    "by_reason_and_judged_class": {
+      "new_translated_class|ambiguous_junction_register": 18,
+      "new_translated_class|clean_reconstitution": 186,
+      "translated_under_alternative_convention|ambiguous_junction_register": 5,
+      "translated_under_alternative_convention|clean_reconstitution": 307,
+      "translated_under_alternative_convention|gap_or_deletion": 97,
+      "translated_under_alternative_convention|tandem_duplication_or_insertion": 320
+    },
+    "flag_counts": {
+      "breakpoint_repeat_flag": {
+        "flagged": 80,
+        "pass": 853
+      },
+      "genomic_similarity_flag": {
+        "flagged": 917,
+        "pass": 16
+      },
+      "normal_recurrence_flag": {
+        "flagged": 687,
+        "pass": 246
+      },
+      "paralog_sequence_flag": {
+        "flagged": 503,
+        "pass": 430
+      },
+      "read_evidence_flag": {
+        "pass": 933
+      },
+      "sample_burden_flag": {
+        "flagged": 911,
+        "pass": 22
+      }
+    },
+    "rows": 933,
+    "strict_clean_rows": 0,
+    "strict_fusions": [
+      "COX4I1::COX4I2",
+      "SERPINA10::SERPINA12"
+    ],
+    "strict_rows": 2
+  }
+}
