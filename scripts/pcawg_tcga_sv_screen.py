@@ -422,7 +422,11 @@ def donor_burdens(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     donors = {r["donor_unique_id"] for r in rows}
     for row in rows:
         donor = row["donor_unique_id"]
-        if row.get("pfam_family"):
+        if row.get("annotation_problem"):
+            # A rejected transcript's Pfam label is not a known family: the
+            # donor's lookup is incomplete, never counted burden.
+            unknown.add(donor)
+        elif row.get("pfam_family"):
             calls[donor].add((row["aliquot_id"], row["sv_id"]))
         elif row["reconstitution_class"] == "no_transcript_model":
             unknown.add(donor)

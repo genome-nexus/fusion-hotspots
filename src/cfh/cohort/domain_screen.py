@@ -388,7 +388,12 @@ def screen_cohort(
                     "five_prime_chromosome": five_chromosome,
                     "three_prime_chromosome": three_chromosome,
                     **call,
-                    **read_support_columns(row),
+                    # A rejected transcript leaves no measured evidence for the row.
+                    **(
+                        dict.fromkeys(READ_SUPPORT_COLUMNS)
+                        if alias_problem
+                        else read_support_columns(row)
+                    ),
                     "source_annotation": annotation,
                     "five_prime_breakpoint_assignment": five_assignment,
                     "three_prime_breakpoint_assignment": three_assignment,

@@ -43,6 +43,7 @@ from cfh.mapping.junction_event import (
     COVERAGE_COLUMNS,
     JUNCTION_EVIDENCE_DNA,
     JUNCTION_EVIDENCE_RNA,
+    READ_SUPPORT_COLUMNS,
 )
 from cfh.mapping.junction_translation import (
     FRAME_IN,
@@ -926,12 +927,7 @@ def test_r2_committed_pcawg_rejected_transcripts_have_no_clean_call_under_either
     with gzip.open(PCAWG_SCREEN / "domain_screen.tsv.gz", "rt") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
     rejected = [row for row in rows if row["annotation_problem"]]
-    assert rejected
-    for row in rejected:
-        assert row["assessment_status"] == "not_assessed"
-        assert row["reconstitution_class"] == NO_TRANSCRIPT_MODEL
-        assert row["alternative_convention_class"] == NO_TRANSCRIPT_MODEL
-        assert row["annotation_problem"] in row["alternative_convention_class_reason"]
+    # The original defect first: the two named false-clean rows.
     named = {
         (row["five_prime_gene"], row["three_prime_gene"]): row
         for row in rejected
@@ -944,3 +940,105 @@ def test_r2_committed_pcawg_rejected_transcripts_have_no_clean_call_under_either
             row["reconstitution_class"],
             row["alternative_convention_class"],
         )
+    # Then the contract for every rejected row.
+    for row in rejected:
+        assert row["assessment_status"] == "not_assessed"
+        assert row["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+        assert row["alternative_convention_class"] == NO_TRANSCRIPT_MODEL
+        assert row["annotation_problem"] in row["alternative_convention_class_reason"]
+
+
+# --- review round 3 (Codex) -----------------------------------------------------------
+
+
+def _segment_model(segments: list[tuple[int, int]], strand: int) -> TranscriptModel:
+    exons = tuple(TranscriptExon(rank, start, end) for rank, (start, end) in enumerate(segments, 1))
+    return TranscriptModel(
+        gene="SEG",
+        transcript_id="ENST_SEG",
+        genome_build=BUILD,
+        strand=strand,
+        exons=exons,
+        cds_start=min(start for start, _ in segments),
+        cds_end=max(end for _, end in segments),
+        cds_sequence="A" * sum(end - start + 1 for start, end in segments),
+        domains=(),
+    )
+
+
+@pytest.mark.parametrize("strand", [1, -1])
+@pytest.mark.parametrize(
+    ("segments", "covers"),
+    [
+        ([(102, 131), (117, 146)], False),  # Codex: summed overlap 60, union 45
+        ([(100, 129), (100, 129)], False),  # duplicate segment: summed 60, union 30
+        ([(100, 129), (100, 129), (131, 159)], False),  # duplicate hides a one-base gap
+        ([(100, 129), (130, 159)], True),  # adjacent segments cover
+        ([(100, 129), (131, 159)], False),  # a one-base gap fails
+        ([(90, 140), (120, 170)], True),  # overlapping segments that do cover
+    ],
+)
+def test_r3_isoform_coverage_is_the_union_of_segments_not_their_sum(segments, covers, strand):
+    """Round 3: kept 100-159 must lie inside the union of the other gene's coding segments."""
+    from cfh.mapping.junction_event import _inside
+
+    matched = _inside([(1, 100, 159)], _segment_model(segments, strand))
+    assert (matched is not None) is covers
+
+
+def test_r3_rejected_alias_row_exports_no_read_support():
+    """Round 3: a wrong-strand alias row keeps no measured read support or precision."""
+    source = _source({"MARCHF6": "AAA", "BBB": "BBB"})
+    good = _row("MARCH6", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST, Open_strand_5p="+")
+    bad = _row("MARCH6", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST, Open_strand_5p="-", Sample_Id="S2")
+    rows, _ = _screen(good, bad, source=source)
+    by_sample = {row["sample_id"]: row for row in rows}
+    assert by_sample["S1"]["tumor_split_reads"] == 5
+    assert by_sample["S1"]["tumor_paired_end_reads"] == 2
+    assert by_sample["S1"]["breakpoint_precision"] == "PRECISE"
+    rejected = by_sample["S2"]
+    assert rejected["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+    for column in READ_SUPPORT_COLUMNS:
+        assert rejected[column] is None, column
+
+
+def test_r3_void_blanks_read_support_already_on_a_row():
+    from cfh.mapping.junction_event import void_junction_call
+
+    row = {"tumor_split_reads": 5, "tumor_paired_end_reads": 2, "breakpoint_precision": "PRECISE"}
+    void_junction_call(row, "wrong gene")
+    assert all(row[column] is None for column in READ_SUPPORT_COLUMNS if column in row)
+    assert "tumor_variant_count" not in row  # absent columns are not added
+
+
+def _burden_row(donor: str, sv: str, pfam: str, cls: str, problem: str = "") -> dict:
+    return {
+        "donor_unique_id": donor,
+        "aliquot_id": f"A_{donor}",
+        "sv_id": sv,
+        "pfam_family": pfam,
+        "reconstitution_class": cls,
+        "annotation_problem": problem,
+    }
+
+
+def test_r3_rejected_pfam_rows_are_not_donor_burden(pcawg_driver):
+    """Round 3: a rejected transcript's Pfam label is neither burden nor a completed lookup."""
+    rows = [
+        # D1: one real shared-family SV plus a rejected one -> was 2 (flagged).
+        _burden_row("D1", "SV1", "PF00001", "not_split_on_both"),
+        _burden_row("D1", "SV2", "PF00002", NO_TRANSCRIPT_MODEL, "X: canonical gene ID differs"),
+        # D2: only a rejected row (the ZNF763::ZNF439 shape) -> was pass, lookups complete.
+        _burden_row("D2", "SV3", "PF00096", NO_TRANSCRIPT_MODEL, "ZNF763: canonical exon strand"),
+        # D3: real calls only.
+        _burden_row("D3", "SV4", "PF00001", "not_split_on_both"),
+    ]
+    burden = pcawg_driver.donor_burdens(rows)
+    assert burden["D1"]["sample_shared_family_calls"] == 1
+    assert burden["D1"]["sample_burden_flag"] == "not_assessed"
+    assert burden["D1"]["donor_family_lookup_status"] == "not_assessed"
+    assert burden["D2"]["sample_shared_family_calls"] == 0
+    assert burden["D2"]["sample_burden_flag"] == "not_assessed"
+    assert "family lookups complete" not in burden["D2"]["sample_burden_reason"]
+    assert burden["D3"]["sample_burden_flag"] == "pass"
+    assert "family lookups complete" in burden["D3"]["sample_burden_reason"]

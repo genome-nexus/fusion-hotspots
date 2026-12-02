@@ -147,10 +147,16 @@ def void_junction_call(call: MutableMapping[str, Any], reason: str) -> None:
     identity, junction sequence and context. A rejected row cannot leave an
     alternative-convention ``clean_reconstitution`` standing. Only the
     transcript-identity and evidence columns in :data:`KEPT_ON_VOID` survive,
-    as they would on a row that never had a model.
+    as they would on a row that never had a model; :data:`READ_SUPPORT_COLUMNS`
+    already on the row are blanked (the screen blanks them for rows it voids).
     """
     for name in (*JUNCTION_CALL_COLUMNS, *SEQUENCE_CONTEXT_COLUMNS, *COVERAGE_COLUMNS):
         if name not in KEPT_ON_VOID:
+            call[name] = None
+    # A row that already carries read support must not present it as measured
+    # evidence for a junction that was never assessed.
+    for name in READ_SUPPORT_COLUMNS:
+        if name in call:
             call[name] = None
     call["reconstitution_class"] = NO_TRANSCRIPT_MODEL
     call["class_reason"] = call["no_product_reason"] = reason
@@ -333,14 +339,21 @@ def _inside(
     """``(piece rank, model exon rank)`` pairs when ``model``'s coding exons cover every piece.
 
     Full coverage, not overlap: each kept coding base must lie in a coding exon of
-    ``model``. A piece that merely touches ``model``'s exon (a one-base overlap) has
-    coding sequence of its own, so the product is not ``model``'s isoform.
+    ``model``, measured on the union of the segments (overlapping or duplicate
+    segments never count a base twice). A piece that merely touches ``model``'s
+    exon (a one-base overlap) has coding sequence of its own, so the product is
+    not ``model``'s isoform.
     """
     segments = _coding_segments(model)
     matched = []
     for rank, low, high in pieces:
         hits = [s for s in segments if s.start <= high and low <= s.end]
-        covered = sum(min(high, s.end) - max(low, s.start) + 1 for s in hits)
+        # Union, not sum: overlapping or duplicate segments must not count a base twice.
+        covered, reached = 0, low - 1
+        for start, end in sorted((max(low, s.start), min(high, s.end)) for s in hits):
+            if end > reached:
+                covered += end - max(start, reached + 1) + 1
+                reached = end
         if covered < high - low + 1:
             return None
         matched += [(rank, hit.rank) for hit in hits]
