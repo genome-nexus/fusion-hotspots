@@ -6,6 +6,9 @@ Usage::
     # seeded random order of the rest), cached per sequence
     python scripts/domain_stability_plm.py score --max-hours 3
 
+    # only the PCAWG TCGA DNA records (after the canonical PCAWG run is redone)
+    python scripts/domain_stability_plm.py score --pcawg-only
+
     # fast: metrics, disagreement flags and committed outputs from the cache
     python scripts/domain_stability_plm.py analyze --out runs/domain_stability_plm_2026-11-13
 
@@ -26,6 +29,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
+from cfh.domain_function.handoff import PCAWG_RUN, pcawg_run_files
 from cfh.domain_function.record import FLANK, read_records_json
 from cfh.domain_plm import SCHEMA_VERSION
 from cfh.domain_plm.cache import ScoreCache
@@ -84,10 +88,10 @@ def main() -> int:
         "--structure-run", type=Path, default=Path("runs/domain_structure_2026-11-13")
     )
     parser.add_argument(
-        "--extra-records",
+        "--pcawg-run",
         type=Path,
-        default=Path("runs/domain_stability_plm_2026-11-13/inputs"),
-        help="directory with pcawg_tcga_chimera_records.json.gz + its metrics TSV",
+        default=PCAWG_RUN,
+        help="the committed PCAWG TCGA DNA scorer run (records + metrics); missing files raise",
     )
     parser.add_argument("--work", type=Path, default=Path("runs/.domain_stability_plm_work"))
     parser.add_argument("--out", type=Path)
@@ -101,23 +105,24 @@ def main() -> int:
         action="store_true",
         help="score only the random-order records, last first (a second worker, e.g. on CPU)",
     )
+    parser.add_argument(
+        "--pcawg-only",
+        action="store_true",
+        help="score only the PCAWG TCGA DNA records (cached sequences are reused)",
+    )
     args = parser.parse_args()
 
     records_path = args.seq_run / "chimera_records.json.gz"
     metrics_path = args.seq_run / "domain_function_metrics.tsv.gz"
     shortlist_path = args.seq_run / "shortlist_for_structure.tsv"
     structure_path = args.structure_run / "domain_structure_metrics.tsv.gz"
-    extra_records_path = args.extra_records / "pcawg_tcga_chimera_records.json.gz"
-    extra_metrics_path = args.extra_records / "pcawg_tcga_domain_function_metrics.tsv.gz"
+    # The single committed PCAWG run; a missing input raises, never "no DNA events".
+    extra_records_path, extra_metrics_path = pcawg_run_files(args.pcawg_run)
 
     records = read_records_json(records_path)
     pr155 = {row["record_id"]: row for row in read_tsv(metrics_path)}
-    extra = read_records_json(extra_records_path) if extra_records_path.exists() else []
-    extra_rows = (
-        {row["record_id"]: row for row in read_tsv(extra_metrics_path)}
-        if extra_metrics_path.exists()
-        else {}
-    )
+    extra = read_records_json(extra_records_path)
+    extra_rows = {row["record_id"]: row for row in read_tsv(extra_metrics_path)}
     extra_ids = {record.record_id for record in extra} - {r.record_id for r in records}
     tier_rows = {**extra_rows, **pr155}
     all_records = records + [record for record in extra if record.record_id in extra_ids]
@@ -149,11 +154,15 @@ def main() -> int:
         deadline = time.time() + args.max_hours * 3600 if args.max_hours else None
         started = time.time()
         todo = ordered
+        if args.from_end and args.pcawg_only:
+            parser.error("--from-end and --pcawg-only are exclusive")
         if args.from_end:
             todo = [item for item in ordered if item[0] == "random_order"][::-1]
+        if args.pcawg_only:
+            todo = [item for item in ordered if item[1].record.record_id in extra_ids]
         done, failures = score_in_order(todo, scorer, cache, log, deadline)
         scorer.close()
-        tag = "_from_end" if args.from_end else ""
+        tag = "_from_end" if args.from_end else "_pcawg" if args.pcawg_only else ""
         failures_path = args.work / f"failures{tag}.json"
         previous = json.loads(failures_path.read_text()) if failures_path.exists() else {}
         args.work.mkdir(parents=True, exist_ok=True)
@@ -218,7 +227,9 @@ def main() -> int:
         row["disagreements"] = ";".join(disagreements(row))
     spec = scorer.spec if scorer else None
     scoring_logs = [
-        path for name in ("score.log", "score_cpu.log") if (path := args.work / name).exists()
+        path
+        for name in ("score.log", "score_cpu.log", "score_pcawg.log")
+        if (path := args.work / name).exists()
     ]
     manifest = {
         "schema_version": SCHEMA_VERSION,
@@ -237,10 +248,8 @@ def main() -> int:
             if path.exists()
         },
         "pcawg_tcga_source": {
-            "branch": "origin/polly/pcawg-tcga-sv-screen",
-            "commit": "fb0cfcf7eec9880b2e3b9a59c89ffb2295d2dc1b",
-            "path": "runs/pcawg_tcga_sv_screen_2026-11-13/chimera_records.json.gz",
-            "blob": "488c74df28a9162a424b03b3c87bda90385a4195",
+            "run": str(args.pcawg_run),
+            "note": "read in place from the single committed PCAWG run (no copy)",
         },
         "model": {
             "spec": None if spec is None else spec.__dict__,
