@@ -2,7 +2,9 @@
 
 Run date: 2026-11-13. Stacked on PR #160 (`polly/domain-structure`, base `09207fc`).
 
-ESM-2 assessed **224 of 3,039 records (7.37%)**: all 45 priority records and 179 of the 2,994 random-order records. The other 2,815 records are **not assessed**, with blank PLM metrics. These are domain/origin records, not independent biological samples. No folding-energy or ΔΔG estimate was produced; these are sequence-plausibility rankings, not proof of stability or function.
+**Amended 2026-12-01 (PR #172).** The PCAWG DNA records are now read in place from the single committed PCAWG run, `runs/pcawg_tcga_sv_screen_2026-11-13/`, which #172 re-ran. This replaces the copy that used to live under `inputs/`. Only the PCAWG records were re-scored, with the same model, weights and cache (`score --pcawg-only`). The five earlier DNA records have unchanged sequences, so their scores came from the cache unchanged. ISY1::ISY1-RAB43 is the one new record. All 3,034 #155 rows are byte-identical to the 2026-11-13 output. The rank reference is the scored #155 records, so no percentile or rank label changed.
+
+ESM-2 assessed **225 of 3,040 records (7.40%)**: all 46 priority records and 179 of the 2,994 random-order records. The other 2,815 records are **not assessed**, with blank PLM metrics. These are domain/origin records, not independent biological samples. No folding-energy or ΔΔG estimate was produced; these are sequence-plausibility rankings, not proof of stability or function.
 
 ## Coverage
 
@@ -10,11 +12,11 @@ ESM-2 assessed **224 of 3,039 records (7.37%)**: all 45 priority records and 179
 |---|---:|---:|---:|
 | PR #155 shortlist | 27 | 27 | 0 |
 | Additional named priority records | 13 | 13 | 0 |
-| Additional PCAWG DNA events from #161 | 5 | 5 | 0 |
+| Additional PCAWG DNA events (#161, re-run in #172) | 6 | 6 | 0 |
 | Random-order remainder | 2,994 | 179 | 2,815 |
-| **Total** | **3,039** | **224** | **2,815** |
+| **Total** | **3,040** | **225** | **2,815** |
 
-The #155 collection contributes 219 assessed / 3,034 records; the five additional #161 DNA records are all assessed. All 27 shortlisted records retain their #160 flags: 14 `fold_supported`, nine `fold_doubtful`, and four `not_assessed`. The rank reference contains the 219 assessed #155 records; DNA records do not shape that reference. One assessed record (GPC3::GPC4) used windowed context; four planned records require it.
+The #155 collection contributes 219 assessed / 3,034 records; the six additional PCAWG DNA records are all assessed. All 27 shortlisted records retain their #160 flags: 14 `fold_supported`, nine `fold_doubtful`, and four `not_assessed`. The rank reference contains the 219 assessed #155 records; DNA records do not shape that reference. One assessed record (GPC3::GPC4) used windowed context; four planned records require it.
 
 The not-assessed rows lack required cached positions: 2,809 first fail at the chimera, five at parent5 and one at parent3. No missing result is assigned a neutral or favourable score. Shared cached sequences can complete records outside the visited prefixes, so assessed coverage exceeds the number of visits made by these two invocations.
 
@@ -29,7 +31,7 @@ The [archived scoring logs](scoring_logs/) preserve both outcomes and are hashed
 
 ## Named cases
 
-All named cases and all five PCAWG DNA events are assessed. Values below are nats per residue; Δ is chimera mean domain PLL minus the specified parent mean. Junction dip is the chimera junction-window mean minus its own domain mean. These are separate measures; there is no combined score. Ranges span distinct domain/origin records. Full record IDs, parent PLLs, paired-context shifts, parent-specific dips and disagreements appear in [report_tables.md](report_tables.md) and [plm_metrics.tsv.gz](plm_metrics.tsv.gz).
+All named cases and all six PCAWG DNA events are assessed. Values below are nats per residue; Δ is chimera mean domain PLL minus the specified parent mean. Junction dip is the chimera junction-window mean minus its own domain mean. These are separate measures; there is no combined score. Ranges span distinct domain/origin records. Full record IDs, parent PLLs, paired-context shifts, parent-specific dips and disagreements appear in [report_tables.md](report_tables.md) and [plm_metrics.tsv.gz](plm_metrics.tsv.gz).
 
 | fusion | source | records | Δ vs 5′ | Δ vs 3′ | junction dip | excess dip vs 5′ | excess dip vs 3′ | PLM rank |
 |---|---|---:|---:|---:|---:|---:|---:|---|
@@ -47,6 +49,7 @@ All named cases and all five PCAWG DNA events are assessed. Values below are nat
 | ABCA6::ABCA10 | PCAWG DNA | 1 | -0.1138 | -0.1697 | +0.1022 | +0.3400 | -0.1801 | not_bottom_decile |
 | AKR1C2::AKR1C3 | PCAWG DNA | 1 | -0.0124 | +0.0069 | -0.0130 | -0.0157 | +0.0035 | not_bottom_decile |
 | KIAA1919::SLC16A10 | PCAWG DNA | 1 | -0.2372 | -0.2328 | -0.2919 | -0.5930 | +0.0608 | bottom_decile |
+| ISY1::ISY1-RAB43 | PCAWG DNA | 1 | +0.0656 | +0.0587 | +0.1226 | -0.1495 | +0.0834 | not_bottom_decile |
 
 **FLI1::ERG and STAT5B::STAT5A:** domain likelihood is near or above the parents, and neither ranks in the bottom decile. Both remain #155 `uncertain` and #160 `fold_doubtful`; PLM plausibility does not remove the structural concern.
 
@@ -56,7 +59,7 @@ All named cases and all five PCAWG DNA events are assessed. Values below are nat
 
 **PIM3::ULK1:** Δ vs 5′ = −0.0198, Δ vs 3′ = +0.0458; junction dip = −0.1572 and excess vs 3′ = −0.2618. It remains #155 `uncertain` / #160 `fold_doubtful`, despite not ranking in the PLM bottom decile.
 
-**PCAWG DNA events:** MAP3K3::STRADA is slightly above both parents and #155-method `uncertain`. ABCA6::ABCA10, AKR1C2::AKR1C3 and GNA14::GNAQ have `likely_broken` sequence tiers but are outside the PLM bottom decile. KIAA1919::SLC16A10 is `likely_broken` and PLM bottom decile: Δ = −0.2372/−0.2328, junction dip = −0.2919, worst parent-adjusted dip excess = −0.5930. None of these five additional DNA records has a #160 structure assessment. Their `pr155_tier` column copies the same sequence-tier method’s results from the #161 metrics input; these records were not in the original #155 collection. DNA candidates’ expression and biological function are not established by PLM scores.
+**PCAWG DNA events:** MAP3K3::STRADA is slightly above both parents and #155-method `uncertain`. ABCA6::ABCA10, AKR1C2::AKR1C3 and GNA14::GNAQ have `likely_broken` sequence tiers but are outside the PLM bottom decile. KIAA1919::SLC16A10 is `likely_broken` and PLM bottom decile: Δ = −0.2372/−0.2328, junction dip = −0.2919, worst parent-adjusted dip excess = −0.5930. ISY1::ISY1-RAB43 (new in the #172 re-run; `gap_or_deletion`, sequence tier `uncertain`) is above both parents (Δ = +0.0656/+0.0587) and outside the bottom decile; it has no disagreement. None of these six additional DNA records has a #160 structure assessment. Their `pr155_tier` column copies the same sequence-tier method’s results from the #161 metrics input; these records were not in the original #155 collection. DNA candidates’ expression and biological function are not established by PLM scores.
 
 ## Disagreements
 
@@ -180,7 +183,7 @@ possible. `run_manifest.json` records the model hash, input hashes, scoring sess
 
 ## Verification
 
-[validation_audit.json](validation_audit.json) records the output checks: all 3,039 upstream tiers preserved, all 27 #160 flags preserved, unchanged upstream run directories versus `09207fc`, complete priority coverage, finite assessed metrics/profiles, blank not-assessed metrics, matching input/log hashes and absent scoring processes. The junction profile file contains 4479 residue rows for 224 records. Regression tests cover missing output/model, non-finite scores, wrong positions/length, stale model/weight/sequence caches, truncated domains, delayed shutdown and preservation of tiers/flags.
+[validation_audit.json](validation_audit.json) records the output checks: all 3,040 upstream tiers preserved, all 27 #160 flags preserved, unchanged upstream run directories versus `09207fc`, complete priority coverage, finite assessed metrics/profiles, blank not-assessed metrics, matching input/log hashes and absent scoring processes. The junction profile file contains 4499 residue rows for 225 records. Regression tests cover missing output/model, non-finite scores, wrong positions/length, stale model/weight/sequence caches, truncated domains, delayed shutdown and preservation of tiers/flags.
 
 Final-commit gates (results reported in the PR):
 

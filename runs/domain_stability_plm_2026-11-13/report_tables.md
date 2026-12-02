@@ -56,6 +56,7 @@
 | chim_2588dbc8c5bbf8f6 | pr155 | ABCA6::ABCA10 | PF00005 | clean_reconstitution | – | likely_intact | not_in_structure_run | -2.9913 | -2.9632 | -3.0020 | -0.0280 | 0.0107 | -0.0256 | -0.0389 | -0.1791 | -0.0720 | not_bottom_decile | – |
 | chim_e328124d59e868d6 | pr155 | ABCA6::ABCA10 | PF12698 | clean_reconstitution | – | likely_intact | not_in_structure_run | -2.9271 | -2.9158 | -2.8863 | -0.0113 | -0.0409 | 0.0238 | -0.0250 | -0.1895 | -0.0026 | not_bottom_decile | – |
 | chim_6245e4ed9b4c2d30 | pcawg_tcga_dna | AKR1C2::AKR1C3 | PF00248 | gap_or_deletion | -198 | likely_broken | not_in_structure_run | -3.0116 | -2.9993 | -3.0185 | -0.0124 | 0.0069 | -0.0640 | -0.0153 | -0.0130 | -0.0157 | not_bottom_decile | plm_not_low_but_tier_likely_broken |
+| chim_d6de6f79b9d338aa | pcawg_tcga_dna | ISY1::ISY1-RAB43 | PF06246 | gap_or_deletion | -29 | uncertain | not_in_structure_run | -2.8462 | -2.9118 | -2.9049 | 0.0656 | 0.0587 | 0.0828 | 0.2147 | 0.1226 | -0.1495 | not_bottom_decile | – |
 | chim_a716e4a7bb142e21 | pcawg_tcga_dna | KIAA1919::SLC16A10 | PF07690 | gap_or_deletion | -229 | likely_broken | not_in_structure_run | -3.0966 | -2.8594 | -2.8638 | -0.2372 | -0.2328 | -0.5468 | -0.1123 | -0.2919 | -0.5930 | bottom_decile | – |
 
 ## Disagreements

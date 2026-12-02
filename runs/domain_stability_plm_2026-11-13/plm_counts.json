@@ -1,10 +1,10 @@
 {
- "records": 3039,
+ "records": 3040,
  "pr155_records": 3034,
- "pcawg_tcga_records": 5,
+ "pcawg_tcga_records": 6,
  "plm_status": {
   "not_assessed": 2815,
-  "scored": 224
+  "scored": 225
  },
  "pr155_plm_status_by_group": {
   "named|scored": 13,

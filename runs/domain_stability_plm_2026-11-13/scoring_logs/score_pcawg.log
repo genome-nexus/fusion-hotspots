@@ -1,0 +1,9 @@
+2026-12-01 22:46:00 3034 PR #155 records + 6 PCAWG DNA records; 0 cannot be scored; order: {'shortlist': 27, 'named': 13, 'pcawg_dna': 6, 'random_order': 2994}
+2026-12-01 22:46:20 model {'model': 'esm2_t12_35M_UR50D', 'esm_version': '2.0.0', 'torch_version': '2.5.1', 'weights_sha256': '7f21e80e61d16a71735163ef555d3009afb0c98da74c48e29df08606973cc55e', 'device': 'mps', 'max_residues': 1022, 'long_sequences': 'per-position centred window of max_residues residues'}; cache runs/.domain_stability_plm_work/scores/plm_37a97d037d72b8bd
+2026-12-01 22:46:20 [1/6] pcawg_dna ABCA6::ABCA10: 0.0 s/record
+2026-12-01 22:46:20 [2/6] pcawg_dna AKR1C2::AKR1C3: 0.0 s/record
+2026-12-01 22:46:20 [3/6] pcawg_dna KIAA1919::SLC16A10: 0.0 s/record
+2026-12-01 22:46:20 [4/6] pcawg_dna GNA14::GNAQ: 0.0 s/record
+2026-12-01 22:47:59 [5/6] pcawg_dna ISY1::ISY1-RAB43: 19.8 s/record
+2026-12-01 22:47:59 [6/6] pcawg_dna MAP3K3::STRADA: 16.5 s/record
+2026-12-01 22:48:01 score finished: 6 records this invocation, 0 failures

@@ -6,14 +6,14 @@
     37339,
     37408
   ],
-  "records": 3039,
-  "scored": 224,
+  "records": 3040,
+  "scored": 225,
   "not_assessed": 2815,
-  "priority_scored": 45,
+  "priority_scored": 46,
   "random_order_scored": 179,
-  "upstream_tiers_preserved": 3039,
+  "upstream_tiers_preserved": 3040,
   "upstream_structure_flags_preserved": 27,
-  "profile_rows": 4479,
+  "profile_rows": 4499,
   "checks_passed": [
     "unique complete input record set",
     "all priority records assessed",
@@ -23,5 +23,19 @@
     "upstream run directories unchanged vs 09207fc",
     "input and archived-log SHA256 checks",
     "both scoring drivers and workers absent"
-  ]
+  ],
+  "amended_2026-12-01": {
+    "reason": "PCAWG inputs read from the canonical runs/pcawg_tcga_sv_screen_2026-11-13 (re-run in PR #172); duplicate inputs/ copy removed",
+    "pcawg_records_scored": 6,
+    "new_pcawg_record": "chim_d6de6f79b9d338aa (ISY1::ISY1-RAB43)",
+    "pr155_rows_byte_identical": 3034,
+    "pr155_rank_labels_changed": 0,
+    "checks_rerun": [
+      "upstream tiers and flags copied unchanged",
+      "finite metrics and profiles",
+      "not-assessed metrics blank; no PLM disagreement",
+      "input and archived-log SHA256 checks"
+    ],
+    "note": "process-absence and upstream-directory checks above are from the original 2026-11-13 audit"
+  }
 }

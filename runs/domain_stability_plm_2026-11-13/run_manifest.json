@@ -1,7 +1,7 @@
 {
  "schema_version": "domain_plm/1",
- "code_commit": "2e96f9452487d171d53e525ddbfbfdc3904bdf70",
- "generated": "2026-11-13T21:31:13",
+ "code_commit": "862425264695dbfe7631e33f16c8394abc27f28d",
+ "generated": "2026-12-01T22:53:23",
  "inputs": {
   "pr155_records": {
    "path": "runs/domain_function_seq_2026-11-11/chimera_records.json.gz",
@@ -20,19 +20,17 @@
    "sha256": "24c4fc52a3d5cbc44e95b183aadbed92d211a9b164b8d134ada961f2e4c08e4b"
   },
   "pcawg_tcga_records": {
-   "path": "runs/domain_stability_plm_2026-11-13/inputs/pcawg_tcga_chimera_records.json.gz",
-   "sha256": "9aca8c3c42760a50f6f1bcb6430883df459ddeb8b293aff586a216f2b660ba25"
+   "path": "runs/pcawg_tcga_sv_screen_2026-11-13/chimera_records.json.gz",
+   "sha256": "fb23a467d3a329e24e1dfd4d39d1bfd76ac1da7720cc3e0578369496f8bd2c10"
   },
   "pcawg_tcga_metrics": {
-   "path": "runs/domain_stability_plm_2026-11-13/inputs/pcawg_tcga_domain_function_metrics.tsv.gz",
-   "sha256": "c691e20bbbab3fb8e86e35610c85e26b027f6a91db21b040de550f1d7d76b008"
+   "path": "runs/pcawg_tcga_sv_screen_2026-11-13/domain_function_metrics.tsv.gz",
+   "sha256": "1d957344b9d94d7b048a98cf65957cf4ca68a2724c564e8ded85e51ba04060ff"
   }
  },
  "pcawg_tcga_source": {
-  "branch": "origin/polly/pcawg-tcga-sv-screen",
-  "commit": "fb0cfcf7eec9880b2e3b9a59c89ffb2295d2dc1b",
-  "path": "runs/pcawg_tcga_sv_screen_2026-11-13/chimera_records.json.gz",
-  "blob": "488c74df28a9162a424b03b3c87bda90385a4195"
+  "run": "runs/pcawg_tcga_sv_screen_2026-11-13",
+  "note": "read in place from the single committed PCAWG run (no copy)"
  },
  "model": {
   "spec": {
@@ -99,6 +97,21 @@
     "max_residues": 1022,
     "long_sequences": "per-position centred window of max_residues residues"
    }
+  },
+  "score_status_pcawg.json": {
+   "finished": "2026-12-01T22:48:01",
+   "records_scored_this_invocation": 6,
+   "wall_seconds_this_invocation": 101.4,
+   "failures": 0,
+   "model": {
+    "model": "esm2_t12_35M_UR50D",
+    "esm_version": "2.0.0",
+    "torch_version": "2.5.1",
+    "weights_sha256": "7f21e80e61d16a71735163ef555d3009afb0c98da74c48e29df08606973cc55e",
+    "device": "mps",
+    "max_residues": 1022,
+    "long_sequences": "per-position centred window of max_residues residues"
+   }
   }
  },
  "scoring_sessions_note": "Status files are written after worker shutdown and may be older than the latest invocation if shutdown failed; consult the archived logs.",
@@ -110,6 +123,10 @@
   "score_cpu.log": {
    "path": "scoring_logs/score_cpu.log",
    "sha256": "d7b51168c1ec9d53b5e3b81fa42c83a3e9d2b34a12fef5077dfe004b7c6617b7"
+  },
+  "score_pcawg.log": {
+   "path": "scoring_logs/score_pcawg.log",
+   "sha256": "5d05a5e38f10c1ebd5b42260c138ac1744dc5f086d64e8c7de8dee7052a0331b"
   }
  },
  "scoring_failures": {}
