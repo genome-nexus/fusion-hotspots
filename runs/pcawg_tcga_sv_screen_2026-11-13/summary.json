@@ -1,11 +1,12 @@
 {
-  "ambiguous_breakpoint_shared_rows": 63,
+  "ambiguous_breakpoint_rejected_rows": 16,
+  "ambiguous_breakpoint_shared_rows": 47,
   "ambiguous_breakpoint_svs": 16,
   "before_after": {
     "baseline_commit": "539b78874390defcd80683ad2d1045d66ae43036",
     "counts": {
-      "Annotated shared-family rows": {
-        "after": 1247,
+      "Annotated shared-family rows (before counts rejected labels)": {
+        "after": 1158,
         "before": 1073
       },
       "Clean reconstitutions": {
@@ -972,9 +973,9 @@
       "splice_site_unresolved": 4,
       "tandem_duplication_or_insertion": 1
     },
-    "events_with_a_shared_family": 694,
+    "events_with_a_shared_family": 660,
     "events_with_unresolved_retired_symbol": 2,
-    "family_rows": 1247,
+    "family_rows": 1158,
     "mechanism_counts": {
       "mid_exon_dna": 2,
       "no_credible_product": 321,
@@ -982,6 +983,7 @@
       "splice_site_unresolved": 4
     },
     "mode": "any_domain",
+    "rejected_annotation_family_rows": 89,
     "screened_fusion_events": 20462,
     "splice_site_snapped_rows": 0,
     "splice_site_snapped_rows_alternative": 0,

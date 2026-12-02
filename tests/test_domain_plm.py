@@ -614,3 +614,11 @@ def test_plm_default_pcawg_input_is_the_canonical_run() -> None:
     for key in ("pcawg_tcga_records", "pcawg_tcga_metrics"):
         assert Path(manifest["inputs"][key]["path"]).parent == PCAWG_RUN
     assert "default=PCAWG_RUN" in PLM_SCRIPT.read_text()
+
+
+def test_plm_report_cites_the_manifest_code_commit() -> None:
+    """#172 round 4: the archived-run narrative must cite the commit the manifest records."""
+    run = ROOT / "runs" / "domain_stability_plm_2026-11-13"
+    commit = json.loads((run / "run_manifest.json").read_text())["code_commit"]
+    report = (run / "REPORT.md").read_text()
+    assert f"latest `analyze`, `{commit}`" in report

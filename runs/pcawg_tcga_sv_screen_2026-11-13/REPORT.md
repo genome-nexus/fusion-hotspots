@@ -88,8 +88,11 @@ and server failures never are. Removed **3,657 poisoned omission markers** from
 the prior run. `pre_annotation_class` and `pre_annotation_reason` preserve the
 base screen result when the identity/strand check overrides it.
 There are **21,004 outcome rows**, with
-**1,247 annotated shared-family rows** from
-**694 gene-pair events**;
+**1,158 annotated shared-family rows** from
+**660 gene-pair events**, not counting
+**89 rows** whose Pfam label comes from a
+transcript rejected by the identity/strand check (#172 review round 4; these were
+previously counted, giving 1,247 rows from 694 events);
 **172 rows** reach artefact assessment.
 
 The inherited `no_transcript_model` class includes both missing data and base-screen
@@ -118,7 +121,7 @@ and ambiguous-breakpoint decisions also remain separate from missing models.
 |---|---:|---:|
 | no_transcript_model class rows (all reasons) | 9,907 | 8,269 |
 | Missing canonical mappings | 8,792 | 6,802 |
-| Annotated shared-family rows | 1,073 | 1,247 |
+| Annotated shared-family rows (before counts rejected labels) | 1,073 | 1,158 |
 | Rows reaching artefact assessment | 149 | 172 |
 | Non-trivial family rows | 13 | 18 |
 | Sequence records | 4 | 7 |
@@ -330,16 +333,17 @@ isoforms and available Pfam annotations limit sensitivity; genuine missing mappi
 missing/invalid models, identity mismatches and alternate transcripts are separate
 limitations (see the reason-count table above). The prior run lost **722 shared-family
 rows across 52 SVs**, mostly PCDHA/UGT1A, to **ambiguous genomic breakpoints** in
-the base screen. The corrected run has **63 such rows
+the base screen. The corrected run has **47 such rows
 across 16 SVs**. Breakpoints in overlapping cluster
 loci are now assigned from the partner named at each breakend; a product built from
 an exon the partners share is the 5' gene's own isoform and is counted as
 `base_screen_shared_cluster_exon` (see `runs/screen_coverage_fixes_2026-11-30`).
-Of the remaining ambiguous rows,
-47 retain ambiguity as their
-primary reason; 16
-additional rows also fail the annotation identity/strand check (the original
-ambiguity is retained in `pre_annotation_reason`). No
+These remaining ambiguous rows keep ambiguity as their primary reason
+(47 rows in
+`base_screen_ambiguous_breakpoints`). A further 16 rows the base
+screen also called ambiguous fail the annotation identity/strand check; their Pfam
+labels come from a rejected transcript, so they are not counted as shared-family
+rows (the original ambiguity is retained in `pre_annotation_reason`). No
 RNA confirmation, inserted-junction sequence, split reads, controlled VCF
 confidence intervals or matched normal RNA
 validation is available here. Sequence-only plausibility does not imply an

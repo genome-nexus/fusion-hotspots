@@ -1081,6 +1081,24 @@ def test_r4_rejected_pfam_labels_are_not_shared_family_aggregates(pcawg_driver):
     }
 
 
+def test_r4_committed_pcawg_summary_excludes_rejected_pfam_labels():
+    """Round 4, finding 1, on the committed output: 1,247/694 counted 89 rejected rows."""
+    with gzip.open(PCAWG_SCREEN / "domain_screen.tsv.gz", "rt") as handle:
+        rows = list(csv.DictReader(handle, delimiter="\t"))
+    summary = json.loads((PCAWG_SCREEN / "summary.json").read_text())
+    known = [r for r in rows if r["pfam_family"] and not r["annotation_problem"]]
+    keys = {
+        (r["aliquot_id"], r["sv_id"], r["five_prime_gene"], r["three_prime_gene"]) for r in known
+    }
+    assert summary["screen"]["family_rows"] == len(known)
+    assert summary["screen"]["events_with_a_shared_family"] == len(keys)
+    assert summary["screen"]["rejected_annotation_family_rows"] == sum(
+        bool(r["pfam_family"] and r["annotation_problem"]) for r in rows
+    )
+    report = (PCAWG_SCREEN / "REPORT.md").read_text()
+    assert f"**{len(known):,} annotated shared-family rows**" in report
+
+
 def test_r4_gene_id_rejected_alias_is_not_assessed_with_no_read_support():
     """Round 4, finding 2: a gene-ID rejection voids read support like a strand rejection."""
     source = _source({"MARCHF6": "AAA", "BBB": "BBB"}, gene_ids={"MARCHF6": "ENSG_AAA"})
