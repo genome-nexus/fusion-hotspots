@@ -117,8 +117,12 @@ def _payload(gene: str) -> dict:
             {"exonId": f"E{rank}", "exonStart": start, "exonEnd": end, "rank": rank, "strand": 1}
             for rank, start, end in GENES[gene]
         ],
-        "utrs": [],
+        "utrs": UTRS.get(gene, []),
     }
+
+
+UTRS: dict[str, list[dict]] = {}
+"""Optional annotated UTR segments per synthetic gene (default: the exons are all coding)."""
 
 
 HGNC_GENE_IDS = {"MARCHF6": "ENSG00000145495", "SEPTIN6": "ENSG00000125354"}
@@ -262,12 +266,17 @@ def test_cluster_product_built_from_a_shared_exon_is_not_assessed():
 
 
 def test_shared_exon_guard_compares_coding_overlap_not_exon_ends():
-    """Copies of a shared exon need not have identical ends (STON1-GTF2A1L vs GTF2A1L)."""
-    GENES["FFF"] = [(1, 50_000, 50_074), (2, 299_990, 300_097)]  # same length, shifted
+    """Copies of a shared exon need not have identical ends (STON1-GTF2A1L vs GTF2A1L).
+
+    FFF's copy of AAA exon 2 runs 10 bases further, into FFF's 3' UTR; its coding
+    part covers every base of AAA's kept exon 2, so the product is FFF's isoform.
+    """
+    GENES["FFF"] = [(1, 50_000, 50_074), (2, 300_000, 300_117)]
+    UTRS["FFF"] = [{"type": "three_prime_UTR", "start": 300_108, "end": 300_117, "strand": 1}]
     try:
         rows, _ = _screen(_row("FFF", 60_000, "AAA", 250_000))
     finally:
-        del GENES["FFF"]
+        del GENES["FFF"], UTRS["FFF"]
     (row,) = rows
     assert row["reconstitution_class"] == NO_TRANSCRIPT_MODEL
     assert "shared cluster exon" in row["class_reason"]
@@ -847,3 +856,62 @@ def test_f1_read_through_whose_kept_5prime_exons_are_the_3prime_gene_is_not_asse
     assert out["five_prime_breakpoint_assignment"] == ASSIGNED_NAMED_SITE
     assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
     assert "the product is a AAA isoform" in out["class_reason"]
+
+
+def test_r2_one_base_overlap_is_not_a_shared_exon_in_either_direction(extra_genes):
+    """Round 2: an isoform needs every kept coding base covered, not a touch.
+
+    RRR exon 1 (1074-1148) shares only base 1074 with AAA exon 1 (1000-1074); 74 of
+    its kept coding bases are RRR's own, so RRR::AAA is a two-gene product.
+    """
+    from cfh.mapping.junction_event import shared_three_prime_exon
+
+    extra_genes("RRR", [(1, 1_074, 1_148), (2, 400_000, 400_107)])
+    rows, _ = _screen(_row("RRR", 1_148, "AAA", 250_000))
+    (out,) = rows
+    assert out["five_prime_breakpoint_assignment"] == ASSIGNED_NAMED_SITE
+    assert out["reconstitution_class"] != NO_TRANSCRIPT_MODEL
+    assert "shared cluster exon" not in (out["class_reason"] or "")
+    # The guard itself, in both directions: 5' kept piece vs 3' exons, and reversed.
+    five, three = _model("RRR"), _model("AAA")
+    prediction = predict_junction("RRR", 1_148, five, "AAA", 250_000, three, BUILD)
+    assert shared_three_prime_exon(prediction, five, three, "1", "1") is None
+    reverse = predict_junction("AAA", AAA_EXON1_LAST, three, "RRR", 1_074, five, BUILD)
+    assert shared_three_prime_exon(reverse, three, five, "1", "1") is None
+
+
+def test_r2_rejected_alias_clears_the_alternative_convention_call_too():
+    """Round 2: a transcript rejected on strand leaves no clean call under either convention.
+
+    The 3' break is reported 4 nt before BBB's acceptor, so only the alternative
+    (3'-base-dropped) convention snaps onto the splice site and is clean. The 5'
+    partner's alias resolves to a transcript on the wrong strand for the row.
+    """
+    source = _source({"MARCHF6": "AAA", "BBB": "BBB"})
+    row = _row(
+        "MARCH6",
+        AAA_EXON1_LAST,
+        "BBB",
+        BBB_EXON2_FIRST - 4,
+        Junction_Evidence=JUNCTION_EVIDENCE_RNA,
+        Open_strand_5p="-",
+    )
+    rows, summary = _screen(row, source=source)
+    (out,) = rows
+    assert summary["alias_strand_mismatch_rows"] == 1
+    assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+    assert "alias identity not verified" in out["class_reason"]
+    assert out["alternative_convention_class"] == NO_TRANSCRIPT_MODEL
+    assert "alias identity not verified" in out["alternative_convention_class_reason"]
+    for column in (
+        "translated_frame_status",
+        "alternative_convention_frame_status",
+        "alternative_convention_five_prime_domain_span",
+        "alternative_convention_three_prime_domain_span",
+        "alternative_convention_alignment_identity",
+        "alternative_convention_junction_context_nt",
+        "alternative_convention_three_prime_splice_snap_nt",
+        "splice_site_snap",
+    ):
+        assert out[column] is None, column
+    assert summary["splice_site_snapped_rows"] == 0

@@ -7,7 +7,7 @@ here, so the core takes only genes, breakpoints, transcripts and a build.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, MutableMapping
 
 from cfh.mapping.junction_domain_classifier import (
     FRAME_CONVENTION_DEPENDENT,
@@ -115,6 +115,48 @@ class under the alternative coordinate convention with the domain spans,
 identity and junction sequence it was judged on, the alternative convention's
 3' coordinate, and any near-splice-site snap under either convention
 (``splice_site_snap`` is ``none`` only when no break was moved under either)."""
+
+KEPT_ON_VOID = frozenset(
+    {
+        "pfam_family",
+        "genome_build",
+        "five_prime_transcript",
+        "three_prime_transcript",
+        "five_prime_transcript_source",
+        "three_prime_transcript_source",
+        "five_prime_transcript_differs_from_canonical",
+        "three_prime_transcript_differs_from_canonical",
+        "five_prime_canonical_transcript",
+        "three_prime_canonical_transcript",
+        "transcript_notes",
+        "five_prime_ensembl_transcript",
+        "three_prime_ensembl_transcript",
+        "junction_evidence",
+    }
+)
+"""Columns that say which transcripts and evidence were looked at, not what was found."""
+
+
+def void_junction_call(call: MutableMapping[str, Any], reason: str) -> None:
+    """Reject a call in place: ``no_transcript_model`` under BOTH conventions.
+
+    Used when the transcripts turn out not to be the reported genes (wrong
+    strand, wrong gene ID). Both classes become ``no_transcript_model`` with
+    ``reason``, and every other result column of both coordinate conventions
+    is blanked: frame, splice snaps, domain spans, alignment
+    identity, junction sequence and context. A rejected row cannot leave an
+    alternative-convention ``clean_reconstitution`` standing. Only the
+    transcript-identity and evidence columns in :data:`KEPT_ON_VOID` survive,
+    as they would on a row that never had a model.
+    """
+    for name in (*JUNCTION_CALL_COLUMNS, *SEQUENCE_CONTEXT_COLUMNS, *COVERAGE_COLUMNS):
+        if name not in KEPT_ON_VOID:
+            call[name] = None
+    call["reconstitution_class"] = NO_TRANSCRIPT_MODEL
+    call["class_reason"] = call["no_product_reason"] = reason
+    call["alternative_convention_class"] = NO_TRANSCRIPT_MODEL
+    call["alternative_convention_class_reason"] = f"alternative convention: {reason}"
+    call["junction_mechanism"] = MECHANISM_NONE
 
 
 def junction_call_columns(
@@ -288,14 +330,20 @@ def _kept_pieces(
 def _inside(
     pieces: list[tuple[int, int, int]], model: TranscriptModel
 ) -> list[tuple[int, int]] | None:
-    """``(piece rank, model exon rank)`` when every piece overlaps a coding exon of ``model``."""
+    """``(piece rank, model exon rank)`` pairs when ``model``'s coding exons cover every piece.
+
+    Full coverage, not overlap: each kept coding base must lie in a coding exon of
+    ``model``. A piece that merely touches ``model``'s exon (a one-base overlap) has
+    coding sequence of its own, so the product is not ``model``'s isoform.
+    """
     segments = _coding_segments(model)
     matched = []
     for rank, low, high in pieces:
-        hit = next((s for s in segments if s.start <= high and low <= s.end), None)
-        if hit is None:
+        hits = [s for s in segments if s.start <= high and low <= s.end]
+        covered = sum(min(high, s.end) - max(low, s.start) + 1 for s in hits)
+        if covered < high - low + 1:
             return None
-        matched.append((rank, hit.rank))
+        matched += [(rank, hit.rank) for hit in hits]
     return matched
 
 
@@ -313,13 +361,15 @@ def shared_three_prime_exon(
     is examined: the 5' partner's c.1 through the junction and the 3' partner's
     from the junction to the stop codon. The product is a single gene's isoform
     when the partners are on the same chromosome and strand and either every
-    kept 3' coding piece overlaps a coding exon of the 5' transcript (the 5'
+    kept 3' coding base lies in a coding exon of the 5' transcript (the 5'
     gene's own isoform, e.g. a cluster's shared constant exons) or every kept 5'
-    coding piece overlaps a coding exon of the 3' transcript (the 3' gene's own
-    isoform, e.g. a read-through whose first exons are the partner's). A path
+    coding base lies in a coding exon of the 3' transcript (the 3' gene's own
+    isoform, e.g. a read-through whose first exons are the partner's). Partial
+    overlap is not enough: a kept piece with any coding base of its own makes a
+    two-gene product. A path
     that leaves the other gene's exons on both sides is a two-gene product and
     is not suppressed. Exon ends can differ in their UTRs, so coding overlap is
-    compared, not exon coordinates. When an overlap exists but a chromosome is
+    compared, not exon coordinates. When full coverage holds but a chromosome is
     unknown, sharing can be neither confirmed nor ruled out, so the reason says
     not assessed.
     """
@@ -342,7 +392,7 @@ def shared_three_prime_exon(
     pairs = "; ".join(f"{other.gene} exon {a} ~ {owner.gene} exon {b}" for a, b in matched)
     if not (five_chromosome and three_chromosome):
         return (
-            f"the kept {other.gene} coding sequence overlaps {owner.gene}'s coding exons "
+            f"the kept {other.gene} coding sequence lies in {owner.gene}'s coding exons "
             f"({pairs}) but a partner's chromosome is unknown, so whether the product is a "
             f"{owner.gene} isoform cannot be checked (shared cluster exon; not assessed)"
         )

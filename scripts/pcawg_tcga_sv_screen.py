@@ -50,6 +50,7 @@ from cfh.domain_function.run import (
 from cfh.domain_function.uniprot import UniProtClient
 from cfh.ingestion.pcawg_sv import pair_genes, read_archive, read_gencode, sample_index
 from cfh.mapping.junction_domain_classifier import RECONSTITUTION_CLASSES
+from cfh.mapping.junction_event import void_junction_call
 from cfh.mapping.transcript_models import TranscriptModelSource
 
 csv.field_size_limit(sys.maxsize)
@@ -354,10 +355,10 @@ def screen() -> None:
         problem = annotation_problem(row, source)
         row["annotation_problem"] = problem or ""
         if problem:
-            row["reconstitution_class"] = "no_transcript_model"
+            # Void both conventions, not just the primary class (pre_annotation_*
+            # keeps what the screen said for traceability).
+            void_junction_call(row, problem)
             row["assessment_status"] = "not_assessed"
-            row["class_reason"] = problem
-            row["no_product_reason"] = problem
         else:
             row["assessment_status"] = (
                 "not_assessed"

@@ -44,7 +44,6 @@ from cfh.cohort.auto_config import PfamDescriptionSource, select_key_domain
 from cfh.genes.registry import load_gene_config
 from cfh.mapping.domain_reconstitution import pfam_hit_for_interval
 from cfh.mapping.genome_nexus_source import CanonicalTranscript
-from cfh.mapping.junction_domain_classifier import NO_TRANSCRIPT_MODEL
 from cfh.mapping.junction_event import (
     COVERAGE_COLUMNS,
     JUNCTION_CALL_COLUMNS,
@@ -56,6 +55,7 @@ from cfh.mapping.junction_event import (
     SEQUENCE_CONTEXT_COLUMNS,
     assess_event,
     read_support_columns,
+    void_junction_call,
 )
 from cfh.mapping.junction_translation import SPLICE_SNAP_MAX_NT
 from cfh.mapping.transcript_models import TranscriptModelSource, source_annotated_transcripts
@@ -355,8 +355,8 @@ def screen_cohort(
         )
         for call in calls:
             if alias_problem:
-                call["reconstitution_class"] = NO_TRANSCRIPT_MODEL
-                call["class_reason"] = call["no_product_reason"] = alias_problem
+                # Both conventions: the transcript is not the reported gene.
+                void_junction_call(call, alias_problem)
                 snap_counts["alias_strand_mismatch_rows"] += 1
             class_counts[call["reconstitution_class"]] += 1
             if call["reconstitution_class"] != NO_SHARED_FAMILY:
