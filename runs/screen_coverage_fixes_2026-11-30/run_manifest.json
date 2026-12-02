@@ -88,5 +88,20 @@
     "rna_outputs": "all four domain_screen.tsv and summaries byte-identical to round 1 (round-1 copies kept in runs/.coverage_fixes_work/after_r1)",
     "pcawg_compare": "cmp_dna regenerated against the re-run PCAWG output; round-1 copy in runs/.coverage_fixes_work/cmp_dna_r1",
     "plm": "runs/domain_stability_plm_2026-11-13 PCAWG rows re-scored (score --pcawg-only, analyze)"
+  },
+  "review_round_3": {
+    "code_commit": "a72522f",
+    "rerun": [
+      "pcawg_tcga_sv (screen, flags, sequence, report)",
+      "target_starfusion",
+      "target_consolidated",
+      "depmap_22q2",
+      "tcga_gtex"
+    ],
+    "not_rerun": {
+      "msk_impact_50k_2026": "no named-site rows, no alias rejections; donor burden is PCAWG-only"
+    },
+    "rna_outputs": "byte-identical to round 2 (round-2 copies in runs/.coverage_fixes_work/after_r2)",
+    "pcawg_screen": "content-identical; flags/burden changed (see REPORT.md)"
   }
 }

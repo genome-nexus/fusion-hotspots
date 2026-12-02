@@ -20,7 +20,7 @@ BEFORE comes from three places:
 - **MSK-IMPACT:** re-run at `origin/main` on the re-downloaded archive. It reproduces the pilot's 90 rows and class counts exactly.
 - **PCAWG:** re-run at `origin/main`. It matches #161 except for one Genome Nexus annotation row (482 → 481).
 
-AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1; PCAWG and the four open RNA tables were re-run at `e396d51` after review round 2 (see **Review round 2** below). Full tables, including a section comparing this run with the reviewed PR head `96f9b65`, are in `report_tables.md`. Per-row changes are in `changed_rows/`; commands, input hashes and caches are in `run_manifest.json`.
+AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1; PCAWG and the four open RNA tables were re-run at `e396d51` after review round 2 and at `a72522f` after review round 3 (see **Review round 2** and **Review round 3** below). Full tables, including a section comparing this run with the reviewed PR head `96f9b65`, are in `report_tables.md`. Per-row changes are in `changed_rows/`; commands, input hashes and caches are in `run_manifest.json`.
 
 ## Review round 2
 
@@ -47,6 +47,35 @@ Two false-clean / silent-suppression paths found by the round-2 review are fixed
 
 **Headline still holds:** no convincing clean domain-completing fusion in any cohort.
 
+## Review round 3
+
+Three code fixes in `a72522f`, each with a regression test that fails on `9000e5f`:
+
+1. **Isoform coverage double-counted overlapping segments.** `_inside()` summed per-segment overlap, so overlapping or duplicate coding segments could make a kept interval look covered (kept 100–159 vs segments 102–131 / 117–146: sum 60, union 45). Coverage is now the union of the segments. Test: `test_r3_isoform_coverage_is_the_union_of_segments_not_their_sum` (both strands; Codex's case, duplicate segments, a duplicate hiding a one-base gap; adjacent segments still cover, a one-base gap still fails).
+2. **A rejected alias row still exported read support.** The open-table screen added read-support columns after voiding the call. A rejected row now exports no `tumor_split_reads`, `tumor_paired_end_reads`, variant counts or `breakpoint_precision`, and `void_junction_call` blanks any read support already on a row (the PCAWG path). Tests: `test_r3_rejected_alias_row_exports_no_read_support`, `test_r3_void_blanks_read_support_already_on_a_row`.
+3. **PCAWG counted rejected Pfam labels as donor burden.** `donor_burdens()` counted a rejected row's `pfam_family` as a known shared-family SV, and a donor whose only labels were rejected could read "family lookups complete". A rejected row now only marks the donor's lookup incomplete. Test: `test_r3_rejected_pfam_rows_are_not_donor_burden`.
+
+**Re-runs at `a72522f`.** PCAWG (screen, flags, sequence, report) and the four open RNA tables. MSK-IMPACT was not re-run: it has no named-site rows (fix 1), no alias rejections (fix 2, `alias_strand_mismatch_rows` = 0), and donor burden is PCAWG-only (fix 3).
+
+| Cohort | Class changes | Rows losing read support | Burden changes |
+|---|---|---|---|
+| MSK-IMPACT | not re-run | — | — |
+| TARGET SF, TARGET cons., DepMap, TCGA+GTEx | none; outputs and summaries byte-identical to round 2 | none (no alias rejections) | n/a |
+| PCAWG | none; `domain_screen.tsv.gz` content-identical | none (no PCAWG row carries read support) | 18 donors' counts drop; 4 burden flags flip |
+
+- **Fix 1 recovered no record** in any cohort, so nothing new reaches `clean_reconstitution`.
+- **PCAWG burden (fix 3).** 89 rejected rows with Pfam labels (26 donors) no longer count. 18 donors' `sample_shared_family_calls` drop. Four donors' `sample_burden_flag` goes `flagged → not_assessed`:
+  - **DO49954 (CESC):** 2 → 0. It had read "family lookups complete", but its labels were all rejected CEA::CEACAM5 / CEACAM5::CEA rows.
+  - **DO5661 (BRCA):** 3 → 1 (rejected GTF2I / GTF2IRD1 rows).
+  - **DO41943 (UCEC):** 2 → 1 (rejected NRG1 / NRG1-IT2 rows).
+  - **DO14750 (HNSC):** 2 → 1 (rejected C10orf113::NEBL rows).
+
+  On candidate rows, `sample_burden_flag` flagged goes 78 → 71 and `genomic_similarity_flag` flagged goes 138 → 133. TBX2::TBX4, LY75::PLA2R1 ×2 and LY75-CD302::PLA2R1 ×2 lose a burden-driven genomic-similarity flag and become `not_assessed`. ZNF99::ZNF728 ×2 lose their burden flag. Final DNA tiers are unchanged: all 18 non-trivial rows are `not_assessed`.
+- **Downstream.** The PCAWG records and metrics change only in the flags-file hash recorded in provenance and in the order of two records' UniProt feature lists, so the PLM run's outputs are unchanged; only its input hashes were refreshed.
+- **Count corrections.** `breakpoint_repeat_flag` is 116 flagged / 56 pass (REPORT said 115). Named-site clean rows total 288 across all cohorts: 287 in the four RNA tables plus PCAWG's CHURC1::CHURC1-FNTB.
+
+**Headline still holds:** no convincing clean domain-completing fusion in any cohort. No named case moved: FLI1::ERG, STAT5B::STAT5A, the glypicans, LPO::MPO, PIM3::ULK1, MAP3K3::STRADA, ISY1::ISY1-RAB43 and CHURC1::CHURC1-FNTB have the same class and alternative class as in round 2.
+
 ## What each fix recovered
 
 | Fix | MSK | TARGET SF | TARGET cons. | DepMap | TCGA+GTEx | PCAWG |
@@ -59,7 +88,7 @@ Two false-clean / silent-suppression paths found by the round-2 review are fixed
 | 4. RNA `mid_exon_dna` → `splice_mediated` (label only) | — | 2,766 | 5,509 | 29,515 | 83,852 | — |
 | 5. input rows whose partner resolves via its current symbol (gene ID checked) | 22 | 689 | 791 | 332 | 461 | 34 |
 | 5. events whose retired symbol is not accepted under either name (counted) | 1 | 35 | 35 | 695 | 19,501 | 2 |
-| 7. PCAWG `breakpoint_repeat_flag` not_assessed | | | | | | 161 → 0 (115 flagged, 56 pass) |
+| 7. PCAWG `breakpoint_repeat_flag` not_assessed | | | | | | 161 → 0 (116 flagged, 56 pass) |
 
 **1. Gene clusters.**
 - **Scale.** 44,332 rows were "ambiguous genomic breakpoints" before (the investigation estimated ~48,408; I could not reproduce that definition). 44,317 are now assigned from the partner the row names, provided the named position lies in that gene's own locus and the other position in the other partner's.
@@ -95,7 +124,7 @@ Two false-clean / silent-suppression paths found by the round-2 review are fixed
 
 **6. Selenoproteins (113 rows): not modelled.** They are an explicit, counted reason: `not_assessed: selenoprotein parent (in-frame UGA selenocysteine recoding is not modelled)`.
 
-**7. PCAWG repeats.** The flags stage reads the pilot's hg19 `genomicSuperDups` and `rmsk`, SHA-256-checked; a missing or different file stops the stage. `breakpoint_repeat_flag` is flagged on 115 rows and passes on 56 (it was 161 `not_assessed`). The final DNA tiers stay `not_assessed`, because PCAWG consensus calls carry no split-read counts.
+**7. PCAWG repeats.** The flags stage reads the pilot's hg19 `genomicSuperDups` and `rmsk`, SHA-256-checked; a missing or different file stops the stage. `breakpoint_repeat_flag` is flagged on 116 rows and passes on 56 (161 `not_assessed` before; 172 rows reach assessment now, one of them CHURC1::CHURC1-FNTB from round 2). The final DNA tiers stay `not_assessed`, because PCAWG consensus calls carry no split-read counts.
 
 **8. Fail-safes.**
 - **Missing inputs.** The handoff export reads PCAWG inputs only through `pcawg_run_files`, which raises on a missing file, and the PCAWG screen script raises on any missing input.
