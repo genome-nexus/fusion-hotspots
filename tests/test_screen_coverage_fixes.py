@@ -1042,3 +1042,110 @@ def test_r3_rejected_pfam_rows_are_not_donor_burden(pcawg_driver):
     assert "family lookups complete" not in burden["D2"]["sample_burden_reason"]
     assert burden["D3"]["sample_burden_flag"] == "pass"
     assert "family lookups complete" in burden["D3"]["sample_burden_reason"]
+
+
+# --- review round 4 (Codex) -----------------------------------------------------------
+
+
+def _family_row(sv: str, pfam: str, problem: str = "", reason: str = "", cls: str = "") -> dict:
+    return {
+        "aliquot_id": "A1",
+        "sv_id": sv,
+        "five_prime_gene": "ZNF763",
+        "three_prime_gene": "ZNF439",
+        "pfam_family": pfam,
+        "annotation_problem": problem,
+        "reconstitution_class": cls or (NO_TRANSCRIPT_MODEL if problem else "not_split_on_both"),
+        "pre_annotation_reason": reason,
+    }
+
+
+def test_r4_rejected_pfam_labels_are_not_shared_family_aggregates(pcawg_driver):
+    """Round 4, finding 1: the screen summary and ambiguous-breakpoint counts skip rejections."""
+    ambiguous = "ambiguous genomic breakpoints"
+    rows = [
+        _family_row("SV1", "PF01352"),
+        _family_row("SV102", "PF01352", problem="ZNF763: canonical exon strand mismatch"),
+        _family_row("SV3", "PF00096", reason=ambiguous, cls=NO_TRANSCRIPT_MODEL),
+        _family_row("SV4", "PF00096", problem="X: gene ID differs", reason=ambiguous),
+    ]
+    assert pcawg_driver.shared_family_aggregates(rows) == {
+        "family_rows": 2,
+        "events_with_a_shared_family": 2,
+        "rejected_annotation_family_rows": 2,
+    }
+    assert pcawg_driver.ambiguous_breakpoint_aggregates(rows) == {
+        "ambiguous_breakpoint_shared_rows": 1,
+        "ambiguous_breakpoint_svs": 1,
+        "ambiguous_breakpoint_rejected_rows": 1,
+    }
+
+
+def test_r4_gene_id_rejected_alias_is_not_assessed_with_no_read_support():
+    """Round 4, finding 2: a gene-ID rejection voids read support like a strand rejection."""
+    source = _source({"MARCHF6": "AAA", "BBB": "BBB"}, gene_ids={"MARCHF6": "ENSG_AAA"})
+    row = _row(
+        "MARCH6",
+        AAA_EXON1_LAST,
+        "BBB",
+        BBB_EXON2_FIRST,
+        Junction_Evidence=JUNCTION_EVIDENCE_RNA,
+        Tumor_Variant_Count=7,
+        Normal_Variant_Count=3,
+    )
+    for keep in (True, False):
+        rows, summary = screen_cohort(
+            pd.DataFrame([row]), source, cohort="demo", keep_unshared_rows=keep
+        )
+        (out,) = rows  # kept even when unshared rows are omitted
+        assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+        assert out["alternative_convention_class"] == NO_TRANSCRIPT_MODEL
+        assert "alias identity not verified" in out["class_reason"]
+        for column in READ_SUPPORT_COLUMNS:
+            assert out[column] is None, column
+        assert summary["family_rows"] == 0
+        assert summary["alias_strand_mismatch_rows"] == 1
+
+
+@pytest.mark.parametrize("strand", ["−", "bogus", "+/-"])
+def test_r4_malformed_reported_strand_is_not_assessed_never_clean(strand):
+    """Round 4, finding 3: an unrecognised strand cannot verify an alias; never a clean call."""
+    source = _source({"MARCHF6": "AAA", "BBB": "BBB"})
+    row = _row(
+        "MARCH6",
+        AAA_EXON1_LAST,
+        "BBB",
+        BBB_EXON2_FIRST,
+        Junction_Evidence=JUNCTION_EVIDENCE_RNA,
+        Open_strand_5p=strand,
+    )
+    rows, summary = _screen(row, source=source)
+    (out,) = rows
+    assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+    assert out["alternative_convention_class"] == NO_TRANSCRIPT_MODEL
+    assert "is not '+' or '-'" in out["class_reason"]
+    for column in READ_SUPPORT_COLUMNS:
+        assert out[column] is None, column
+    assert summary["alias_strand_mismatch_rows"] == 1
+    assert summary["family_rows"] == 0
+
+
+def test_r4_ascii_strands_and_blank_still_behave():
+    source = _source({"MARCHF6": "AAA", "BBB": "BBB"})
+    rows, _ = _screen(
+        _row("MARCH6", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST, Open_strand_5p="+"),
+        _row("MARCH6", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST, Sample_Id="S2"),
+        source=source,
+    )
+    assert [r["reconstitution_class"] for r in rows] == [CLEAN_RECONSTITUTION] * 2
+
+
+def test_r4_passthrough_cannot_overwrite_a_screen_column():
+    """Optional hardening: a passthrough would be merged last and could restore voided data."""
+    source = _source({"MARCHF6": "AAA", "BBB": "BBB"})
+    row = _row("MARCH6", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST, Open_strand_5p="-")
+    row["tumor_split_reads"] = 11
+    with pytest.raises(ValueError, match="tumor_split_reads"):
+        screen_cohort(
+            pd.DataFrame([row]), source, cohort="demo", passthrough_columns=("tumor_split_reads",)
+        )

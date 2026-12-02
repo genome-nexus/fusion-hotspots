@@ -42,7 +42,7 @@ def comparison(
             baseline["model_outcome_counts"]["missing_canonical_mapping"],
             summary["model_outcome_counts"].get("missing_canonical_mapping", 0),
         ),
-        "Annotated shared-family rows": (
+        "Annotated shared-family rows (before counts rejected labels)": (
             baseline["screen"]["family_rows"],
             summary["screen"]["family_rows"],
         ),
@@ -99,7 +99,8 @@ def main() -> None:
     audit = read_rows(OUT / "breakend_gene_audit.tsv.gz")
     candidates = read_rows(OUT / "nontrivial_candidates.tsv")
     ets_screen = [r for r in screen if {r["five_prime_gene"], r["three_prime_gene"]} & set(ETS)]
-    kinases = [r for r in screen if r["pfam_family"] in KINASE]
+    # A rejected transcript's Pfam label is not a shared kinase family.
+    kinases = [r for r in screen if r["pfam_family"] in KINASE and not r["annotation_problem"]]
     write_rows(OUT / "ets_sense_pairs.tsv", ets_screen)
     write_rows(OUT / "kinase_shared_family.tsv", kinases)
     ets_audit = []
@@ -191,9 +192,7 @@ def main() -> None:
     comparison_text = comparison(summary, screen, candidates, kinases)
     distinct_svs = len({(r["aliquot_id"], r["sv_id"]) for r in candidates})
     categories = summary["model_outcome_counts"]
-    overridden_ambiguous = summary["ambiguous_breakpoint_shared_rows"] - categories.get(
-        "base_screen_ambiguous_breakpoints", 0
-    )
+    rejected_ambiguous = summary["ambiguous_breakpoint_rejected_rows"]
     report = f"""# PCAWG TCGA consensus DNA SV domain-completion screen — 2026-11-13
 
 This first genome-wide DNA screen examines **{summary["ingest"]["sv_rows"]:,} PASS consensus SVs**,
@@ -279,7 +278,10 @@ the prior run. `pre_annotation_class` and `pre_annotation_reason` preserve the
 base screen result when the identity/strand check overrides it.
 There are **{len(screen):,} outcome rows**, with
 **{summary["screen"]["family_rows"]:,} annotated shared-family rows** from
-**{summary["screen"]["events_with_a_shared_family"]:,} gene-pair events**;
+**{summary["screen"]["events_with_a_shared_family"]:,} gene-pair events**, not counting
+**{summary["screen"]["rejected_annotation_family_rows"]:,} rows** whose Pfam label comes from a
+transcript rejected by the identity/strand check (#172 review round 4; these were
+previously counted, giving 1,247 rows from 694 events);
 **{summary["flag_rows"]:,} rows** reach artefact assessment.
 
 The inherited `no_transcript_model` class includes both missing data and base-screen
@@ -399,11 +401,12 @@ across {summary["ambiguous_breakpoint_svs"]} SVs**. Breakpoints in overlapping c
 loci are now assigned from the partner named at each breakend; a product built from
 an exon the partners share is the 5' gene's own isoform and is counted as
 `base_screen_shared_cluster_exon` (see `runs/screen_coverage_fixes_2026-11-30`).
-Of the remaining ambiguous rows,
-{categories.get("base_screen_ambiguous_breakpoints", 0)} retain ambiguity as their
-primary reason; {overridden_ambiguous}
-additional rows also fail the annotation identity/strand check (the original
-ambiguity is retained in `pre_annotation_reason`). No
+These remaining ambiguous rows keep ambiguity as their primary reason
+({categories.get("base_screen_ambiguous_breakpoints", 0)} rows in
+`base_screen_ambiguous_breakpoints`). A further {rejected_ambiguous} rows the base
+screen also called ambiguous fail the annotation identity/strand check; their Pfam
+labels come from a rejected transcript, so they are not counted as shared-family
+rows (the original ambiguity is retained in `pre_annotation_reason`). No
 RNA confirmation, inserted-junction sequence, split reads, controlled VCF
 confidence intervals or matched normal RNA
 validation is available here. Sequence-only plausibility does not imply an

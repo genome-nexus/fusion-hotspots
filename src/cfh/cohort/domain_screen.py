@@ -189,28 +189,54 @@ def _partner_breakpoint(
         return named, None if named is not None else str(exc), assignment
 
 
-def _alias_strand_problem(
+REPORTED_STRANDS = {"+": 1, "-": -1}
+"""The only reported-strand values that can verify an alias-resolved partner."""
+
+
+def _alias_problem(
     row: dict[str, Any], source: TranscriptModelSource, sides: tuple[tuple[str, Any, str], ...]
 ) -> str | None:
-    """Why an alias-resolved partner's transcript is not the row's gene, or ``None``.
+    """Why a partner reached through a retired symbol is not the row's gene, or ``None``.
 
-    Only partners found under a retired symbol's current HGNC symbol are checked
-    (their gene identity is already checked against HGNC's Ensembl gene ID in
-    :class:`~cfh.mapping.transcript_models.TranscriptModelSource`). When the row
-    reports the partner's transcribed strand (open tables), it must match the
-    transcript's strand.
+    Every rejection takes the same path (the caller voids the call and its read
+    support):
+
+    - **gene ID**: a transcript was found under the current HGNC symbol but its
+      Genome Nexus gene ID is not HGNC's (or cannot be checked);
+    - **strand**: the row reports the partner's transcribed strand (open tables)
+      and the accepted transcript's exons are on the other strand;
+    - **malformed strand**: the row reports a strand that is neither ASCII ``+``
+      nor ``-`` (e.g. a Unicode minus), so identity cannot be verified. This marks
+      the row ``not_assessed`` rather than aborting the screen: one bad cell in a
+      large public table should not stop it, and the row is counted, not passed.
+
+    A blank strand is not a problem (the gene ID has already been checked), and a
+    retired symbol with no transcript under either name is missing data, not a
+    rejection.
     """
     for gene, resolved, strand_column in sides:
+        identity = source.alias_identity_problems.get(gene)
+        if identity:
+            return (
+                f"{gene} is a retired HGNC symbol for {source.unresolved_aliases.get(gene)}; "
+                f"{identity} (alias identity not verified; not assessed)"
+            )
         if source.current_symbol(gene) == gene or resolved.transcript is None:
             continue
         reported = str(row.get(strand_column) or "").strip()
-        if reported not in ("+", "-"):
+        if not reported:
             continue
-        strands = {exon.strand for exon in resolved.transcript.exons}
-        expected = 1 if reported == "+" else -1
-        if strands != {expected}:
+        current = source.current_symbol(gene)
+        if reported not in REPORTED_STRANDS:
             return (
-                f"{gene} resolved under its current symbol {source.current_symbol(gene)}, but "
+                f"{gene} resolved under its current symbol {current}, but the row's reported "
+                f"strand {reported!r} is not '+' or '-' (alias identity not verified; "
+                "not assessed)"
+            )
+        strands = {exon.strand for exon in resolved.transcript.exons}
+        if strands != {REPORTED_STRANDS[reported]}:
+            return (
+                f"{gene} resolved under its current symbol {current}, but "
                 f"the row reports strand {reported} and the transcript's exons are on "
                 f"{sorted(strands)} (alias identity not verified; not assessed)"
             )
@@ -281,7 +307,13 @@ def screen_cohort(
         sorted({g for _, e in pairs for g in (e.Five_prime_gene, e.Three_prime_gene) if g})
     )
 
+    clash = set(passthrough_columns) & set(SCREEN_COLUMNS)
+    if clash:
+        # A passthrough copied last would overwrite a computed (or voided) value.
+        raise ValueError(f"passthrough_columns collide with screen columns: {sorted(clash)}")
+
     rows: list[dict[str, Any]] = []
+    rejected: set[int] = set()
     class_counts: Counter[str] = Counter()
     assignment_counts: Counter[str] = Counter()
     snap_counts: Counter[str] = Counter()
@@ -348,18 +380,20 @@ def screen_cohort(
             )
         calls = copy.deepcopy(assessed[memo_key])
         locus_note = "; ".join(error for error in (five_error, three_error) if error)
-        alias_problem = _alias_strand_problem(
+        alias_problem = _alias_problem(
             row,
             source,
             ((five_gene, five, "Open_strand_5p"), (three_gene, three, "Open_strand_3p")),
         )
         for call in calls:
             if alias_problem:
-                # Both conventions: the transcript is not the reported gene.
+                # Both conventions: the transcript is not the reported gene. A
+                # gene-ID rejection arrives as a no_shared_family row (no
+                # transcript); it becomes not_assessed too, and is kept.
                 void_junction_call(call, alias_problem)
-                snap_counts["alias_strand_mismatch_rows"] += 1
+                snap_counts["alias_rejected_rows"] += 1
             class_counts[call["reconstitution_class"]] += 1
-            if call["reconstitution_class"] != NO_SHARED_FAMILY:
+            if call["reconstitution_class"] != NO_SHARED_FAMILY and not alias_problem:
                 for assignment in (five_assignment, three_assignment):
                     assignment_counts[assignment] += 1
                 if call.get("splice_site_snap") not in (None, "none"):
@@ -372,10 +406,12 @@ def screen_cohort(
                     snap_counts["snapped_rows_alternative"] += 1
             if not keep_unshared_rows and call["reconstitution_class"] == NO_SHARED_FAMILY:
                 continue
-            if locus_note:
+            if locus_note and not alias_problem:  # the rejection is the reason
                 call["no_product_reason"] = locus_note
                 if call["reconstitution_class"] != NO_SHARED_FAMILY:
                     call["class_reason"] = locus_note
+            if alias_problem:
+                rejected.add(len(rows))
             rows.append(
                 {
                     "sample_id": _clean(row.get("Sample_Id")),
@@ -403,8 +439,13 @@ def screen_cohort(
         if progress is not None and index % 200 == 0:
             progress(f"screened {index}/{len(pairs)} fusions")
 
+    # Rejected rows are counted in class_counts (not_assessed) but are never a
+    # shared-family result: their Pfam label is the rejected transcript's.
     summary = summarize_screen(
-        rows, screened_events=len(pairs), mode=mode, class_counts=class_counts
+        [row for index, row in enumerate(rows) if index not in rejected],
+        screened_events=len(pairs),
+        mode=mode,
+        class_counts=class_counts,
     )
     # Per partner breakpoint of every shared-family row.
     summary["breakpoint_assignment_counts"] = dict(sorted(assignment_counts.items()))
@@ -412,7 +453,8 @@ def screen_cohort(
     summary["splice_site_snapped_rows"] = snap_counts["snapped_rows"]
     summary["splice_site_snapped_rows_default"] = snap_counts["snapped_rows_default"]
     summary["splice_site_snapped_rows_alternative"] = snap_counts["snapped_rows_alternative"]
-    summary["alias_strand_mismatch_rows"] = snap_counts["alias_strand_mismatch_rows"]
+    # Rows whose alias-resolved partner was rejected (gene ID, strand, malformed strand).
+    summary["alias_strand_mismatch_rows"] = snap_counts["alias_rejected_rows"]
     summary["splice_snap_max_nt"] = SPLICE_SNAP_MAX_NT
     # Retired symbols neither of whose names resolves: listed, never silent.
     summary["unresolved_retired_symbols"] = dict(sorted(source.unresolved_aliases.items()))

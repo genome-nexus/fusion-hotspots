@@ -371,24 +371,52 @@ def screen() -> None:
     result["class_counts"] = {
         cls: counts_by_class[cls] for cls in ("no_shared_family", *RECONSTITUTION_CLASSES)
     }
-    shared = [r for r in rows if r["pfam_family"]]
-    result["family_rows"] = len(shared)
-    result["events_with_a_shared_family"] = len(
-        {(r["aliquot_id"], r["sv_id"], r["five_prime_gene"], r["three_prime_gene"]) for r in shared}
-    )
+    result.update(shared_family_aggregates(rows))
     unassessed = [r for r in rows if r["reconstitution_class"] == "no_transcript_model"]
-    ambiguous = [
-        r
-        for r in unassessed
-        if r["pfam_family"] and "ambiguous genomic breakpoints" in r["pre_annotation_reason"]
-    ]
     save_summary(
         screen=result,
         model_outcome_counts=dict(Counter(r["model_outcome_category"] for r in unassessed)),
-        ambiguous_breakpoint_shared_rows=len(ambiguous),
-        ambiguous_breakpoint_svs=len({(r["aliquot_id"], r["sv_id"]) for r in ambiguous}),
+        **ambiguous_breakpoint_aggregates(rows),
     )
     log(f"screen complete: {result['class_counts']}")
+
+
+def known_family(row: dict[str, Any]) -> bool:
+    """A measured shared-family label: present and not from a rejected transcript."""
+    return bool(row.get("pfam_family")) and not row.get("annotation_problem")
+
+
+def shared_family_aggregates(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Shared-family rows and gene-pair events; rejected annotations are counted apart."""
+    shared = [r for r in rows if known_family(r)]
+    rejected = [r for r in rows if r.get("pfam_family") and r.get("annotation_problem")]
+    return {
+        "family_rows": len(shared),
+        "events_with_a_shared_family": len(
+            {
+                (r["aliquot_id"], r["sv_id"], r["five_prime_gene"], r["three_prime_gene"])
+                for r in shared
+            }
+        ),
+        "rejected_annotation_family_rows": len(rejected),
+    }
+
+
+def ambiguous_breakpoint_aggregates(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Shared-family rows the base screen called ambiguous, excluding rejected annotations."""
+    ambiguous = [
+        r
+        for r in rows
+        if r["reconstitution_class"] == "no_transcript_model"
+        and r.get("pfam_family")
+        and "ambiguous genomic breakpoints" in (r.get("pre_annotation_reason") or "")
+    ]
+    known = [r for r in ambiguous if known_family(r)]
+    return {
+        "ambiguous_breakpoint_shared_rows": len(known),
+        "ambiguous_breakpoint_svs": len({(r["aliquot_id"], r["sv_id"]) for r in known}),
+        "ambiguous_breakpoint_rejected_rows": len(ambiguous) - len(known),
+    }
 
 
 class SafeSequences(EnsemblSequenceSource):
@@ -426,7 +454,7 @@ def donor_burdens(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
             # A rejected transcript's Pfam label is not a known family: the
             # donor's lookup is incomplete, never counted burden.
             unknown.add(donor)
-        elif row.get("pfam_family"):
+        elif known_family(row):
             calls[donor].add((row["aliquot_id"], row["sv_id"]))
         elif row["reconstitution_class"] == "no_transcript_model":
             unknown.add(donor)

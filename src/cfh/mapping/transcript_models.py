@@ -275,6 +275,9 @@ class TranscriptModelSource:
         self.unresolved_aliases: dict[str, str] = {}
         self.alias_problems: dict[str, str] = {}
         """Retired symbol -> why its alias was not accepted (not found, or wrong gene)."""
+        self.alias_identity_problems: dict[str, str] = {}
+        """Retired symbol -> why a transcript FOUND under its current symbol was rejected
+        (gene ID mismatch or unchecked): a rejection, unlike a symbol with no transcript."""
         self._gene_ids: dict[str, str | None] = {}
         """Retired symbol -> current symbol, for retired symbols neither of which resolves."""
         self._isoforms: dict[str, list[dict]] = {}
@@ -374,6 +377,8 @@ class TranscriptModelSource:
         if problem:
             self.unresolved_aliases[gene] = current
             self.alias_problems[gene] = problem
+            if transcript is not None:
+                self.alias_identity_problems[gene] = problem
             self._canonical[gene] = None
             return None
         self._aliases[gene] = current
