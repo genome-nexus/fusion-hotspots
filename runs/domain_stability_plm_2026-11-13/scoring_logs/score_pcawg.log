@@ -17,3 +17,13 @@
 2026-12-02 08:27:39 [6/7] pcawg_dna CHURC1::CHURC1-FNTB: 1.0 s/record
 2026-12-02 08:27:39 [7/7] pcawg_dna MAP3K3::STRADA: 0.8 s/record
 2026-12-02 08:27:39 score finished: 7 records this invocation, 0 failures
+2026-12-02 11:18:23 3034 PR #155 records + 7 PCAWG DNA records; 0 cannot be scored; order: {'shortlist': 27, 'named': 13, 'pcawg_dna': 7, 'random_order': 2994}
+2026-12-02 11:18:33 model {'model': 'esm2_t12_35M_UR50D', 'esm_version': '2.0.0', 'torch_version': '2.5.1', 'weights_sha256': '7f21e80e61d16a71735163ef555d3009afb0c98da74c48e29df08606973cc55e', 'device': 'mps', 'max_residues': 1022, 'long_sequences': 'per-position centred window of max_residues residues'}; cache runs/.domain_stability_plm_work/scores/plm_37a97d037d72b8bd
+2026-12-02 11:18:33 [1/7] pcawg_dna ABCA6::ABCA10: 0.0 s/record
+2026-12-02 11:18:33 [2/7] pcawg_dna AKR1C2::AKR1C3: 0.0 s/record
+2026-12-02 11:18:33 [3/7] pcawg_dna KIAA1919::SLC16A10: 0.0 s/record
+2026-12-02 11:18:33 [4/7] pcawg_dna GNA14::GNAQ: 0.0 s/record
+2026-12-02 11:18:33 [5/7] pcawg_dna ISY1::ISY1-RAB43: 0.0 s/record
+2026-12-02 11:18:33 [6/7] pcawg_dna CHURC1::CHURC1-FNTB: 0.0 s/record
+2026-12-02 11:18:33 [7/7] pcawg_dna MAP3K3::STRADA: 0.0 s/record
+2026-12-02 11:18:33 score finished: 7 records this invocation, 0 failures

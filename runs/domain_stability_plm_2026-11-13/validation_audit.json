@@ -52,5 +52,10 @@
       "input and archived-log SHA256 checks"
     ],
     "note": "process-absence and upstream-directory checks above are from the original 2026-11-13 audit"
+  },
+  "amended_2026-12-02_round3": {
+    "reason": "PR #172 review round 3 re-ran PCAWG flags; the PCAWG records/metrics inputs changed only in provenance hash and feature-list order",
+    "rows_changed": 0,
+    "note": "manifest input hashes refreshed via score --pcawg-only (all cached) and analyze"
   }
 }

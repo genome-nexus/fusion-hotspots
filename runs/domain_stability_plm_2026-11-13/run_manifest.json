@@ -1,7 +1,7 @@
 {
  "schema_version": "domain_plm/1",
- "code_commit": "e396d51102de7978fdb76986d41e113e23fff57c",
- "generated": "2026-12-02T08:28:30",
+ "code_commit": "f207107b29a4a1233365ebff94c289ec2d8c75d0",
+ "generated": "2026-12-02T11:18:51",
  "inputs": {
   "pr155_records": {
    "path": "runs/domain_function_seq_2026-11-11/chimera_records.json.gz",
@@ -21,11 +21,11 @@
   },
   "pcawg_tcga_records": {
    "path": "runs/pcawg_tcga_sv_screen_2026-11-13/chimera_records.json.gz",
-   "sha256": "cefc04ac9e155622a31de11687b832a7b17d7450f7f285382dede7d9660923fb"
+   "sha256": "fe4762d1c6448a926d30283205aa3e9bcbe673e8e1c1a41885d67da82e8823d1"
   },
   "pcawg_tcga_metrics": {
    "path": "runs/pcawg_tcga_sv_screen_2026-11-13/domain_function_metrics.tsv.gz",
-   "sha256": "5cea4a608c12a1633e0f7e939545df706f478b5b27aa6826302d97eeb42aaad3"
+   "sha256": "4ecfb0cf4cf877c1cc252a400a3252f563a4a0ad0f567ff81cf72939af69e88f"
   }
  },
  "pcawg_tcga_source": {
@@ -99,9 +99,9 @@
    }
   },
   "score_status_pcawg.json": {
-   "finished": "2026-12-02T08:27:39",
+   "finished": "2026-12-02T11:18:33",
    "records_scored_this_invocation": 7,
-   "wall_seconds_this_invocation": 6.4,
+   "wall_seconds_this_invocation": 0.5,
    "failures": 0,
    "model": {
     "model": "esm2_t12_35M_UR50D",
@@ -126,7 +126,7 @@
   },
   "score_pcawg.log": {
    "path": "scoring_logs/score_pcawg.log",
-   "sha256": "9299dbbd2437a464402d12178bca9ac0f5f10ef3c9ee1c3cfd61c498c18e6356"
+   "sha256": "562b7a445f59b10db4416ff7bf0f1eeff13190d0c8709f39b13d3abb3cee8027"
   }
  },
  "scoring_failures": {}
