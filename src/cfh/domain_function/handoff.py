@@ -245,7 +245,13 @@ def export_handoff(
     cohorts: tuple[str, ...] = (),
     min_read_support: int | None = None,
     ids: tuple[str, ...] = (),
+    jobs_per_day: int = 30,
+    seed: int = 1,
 ) -> int:
+    if not 1 <= jobs_per_day <= 100:
+        raise ValueError("jobs_per_day must be between 1 and 100")
+    if not 0 <= seed <= 4294967295:
+        raise ValueError("seed must be a uint32")
     readme = output / "README.md"
     report_path = output / "REPORT.md"
     if output.resolve() in {sequence_run.resolve(), pcawg_run.resolve()} or (
@@ -271,6 +277,29 @@ def export_handoff(
         candidates.extend(dna)
         missing_dna = DNA_FUSIONS - {fusion for item in dna for fusion in item.fusions}
         pcawg_note = "PCAWG TCGA DNA inputs available."
+        screen = pcawg_run / "nontrivial_candidates.tsv"
+        if screen.is_file():
+            screen_rows = _tsv(screen)
+            scored_ids = {item.record.record_id for item in dna if item.metrics}
+            excluded = [row for row in screen_rows if row["sequence_record_id"] not in scored_ids]
+            events = {(row["donor_unique_id"], row["sv_id"]) for row in screen_rows}
+            excluded_events = {(row["donor_unique_id"], row["sv_id"]) for row in excluded}
+            pcawg_note += (
+                f" Screen: {len(screen_rows)} event-family rows / {len(events)} events; "
+                f"{len(excluded)} rows / {len(excluded_events)} events excluded "
+                "because no scored chimeric protein was available (not_assessed):\n\n"
+                + "\n".join(
+                    f"- {row['fusion_name']} ({row['donor_unique_id']}, {row['sv_id']}, "
+                    f"{row['pfam_family']}): "
+                    f"{row['class_reason'] or row['no_product_reason'] or 'no scored sequence'}"
+                    for row in excluded
+                )
+            )
+        else:
+            pcawg_note += (
+                " Screen event accounting unavailable "
+                "(not_assessed: missing nontrivial_candidates.tsv)."
+            )
         if missing_dna:
             pcawg_note += f" No scored record for {', '.join(sorted(missing_dna))} (not_assessed)."
     else:
@@ -296,6 +325,8 @@ def export_handoff(
         raise ValueError(f"Unknown scorer record IDs: {', '.join(sorted(unknown))}")
 
     def selection_reason(item: Candidate) -> str:
+        if item.source == "pcawg_tcga_sv":
+            return "pcawg_dna_event"
         if item.record.record_id in shortlist:
             return "shortlist"
         if item.fusions & (NAMED_FUSIONS if item.source == "pilot_sequence" else DNA_FUSIONS):
@@ -306,7 +337,9 @@ def export_handoff(
         candidates = [by_id[record_id] for record_id in sorted(set(ids))]
     elif not (tiers or cohorts or min_read_support is not None):
         candidates = [
-            item for item in candidates if selection_reason(item) in {"shortlist", "named_case"}
+            item
+            for item in candidates
+            if selection_reason(item) in {"shortlist", "named_case", "pcawg_dna_event"}
         ]
     cohort_filter = set(cohorts)
     selected = [
@@ -326,7 +359,20 @@ def export_handoff(
         (entry for item in selected for entry in _entries(item, selection_reason(item))),
         key=lambda entry: entry[0]["record_id"],
     )
-    notes = f"{pcawg_note}\n\n{named_note}"
+    selected_ids = {item.record.record_id for item in selected}
+    if tiers or cohorts or min_read_support is not None or ids:
+        dropped = [item for item in by_id.values() if item.record.record_id not in selected_ids]
+        filter_note = (
+            f"Selection excluded {len(dropped)} scored records: "
+            + ", ".join(
+                f"{item.record.record_id} ({item.record.fusion}, {item.source})"
+                for item in sorted(dropped, key=lambda item: item.record.record_id)
+            )
+            + "."
+        )
+    else:
+        filter_note = "No default PCAWG scored records were excluded by selection."
+    notes = f"{pcawg_note}\n\n{named_note}\n\n{filter_note}"
     cohort_counts = (cohort for item in selected for cohort in item.record.cohorts)
     report = (
         f"# AlphaFold handoff export\n\n"
@@ -338,7 +384,39 @@ def export_handoff(
         "A chimera can contribute to several cohort counts.\n\n"
         f"{notes}\n"
     )
+    jobs = []
+    for row, sequence in sorted(
+        entries, key=lambda entry: (entry[0]["record_type"] != "chimera", entry[0]["record_id"])
+    ):
+        if not sequence or len(sequence) > 5000 or not set(sequence) <= set("ACDEFGHIKLMNPQRSTVWY"):
+            raise ValueError(f"{row['record_id']}: invalid protein sequence or exceeds 5000 tokens")
+        jobs.append(
+            {
+                "name": row["record_id"],
+                "modelSeeds": [str(seed)],
+                "sequences": [{"proteinChain": {"sequence": sequence, "count": 1}}],
+                "dialect": "alphafoldserver",
+                "version": 1,
+            }
+        )
+    batch_sizes = [
+        min(jobs_per_day, len(jobs) - offset) for offset in range(0, len(jobs), jobs_per_day)
+    ]
+    batch_note = (
+        f"This export uses {jobs_per_day} jobs per day and fixed seed {seed} for every job. "
+        f"It contains {len(batch_sizes)} batch files with job counts: "
+        + (" / ".join(map(str, batch_sizes)) if batch_sizes else "none")
+        + "."
+    )
     output.mkdir(parents=True, exist_ok=True)
+    for old in output.glob("alphafold_server_day_*.json"):
+        old.unlink()
+    for offset in range(0, len(jobs), jobs_per_day):
+        (output / f"alphafold_server_day_{offset // jobs_per_day + 1:02d}.json").write_text(
+            json.dumps(jobs[offset : offset + jobs_per_day], indent=2) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
     rows = [row for row, _ in entries]
     with (output / "manifest.tsv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, COLUMNS, delimiter="\t", lineterminator="\n")
@@ -347,7 +425,7 @@ def export_handoff(
     for name, content in {
         "manifest.json": json.dumps(rows, indent=2, sort_keys=True) + "\n",
         "chimeras.fasta": "".join(f">{row['record_id']}\n{seq}\n" for row, seq in entries),
-        "README.md": f"{PACKAGE_README}\n\n## Input coverage\n\n{notes}\n",
+        "README.md": f"{PACKAGE_README}\n\n{batch_note}\n\n## Input coverage\n\n{notes}\n",
         "REPORT.md": report,
     }.items():
         (output / name).write_text(content, encoding="utf-8", newline="\n")
@@ -377,6 +455,27 @@ Compare fold and confidence around the junction and any indel with the parent
 controls. A confident fold for a near-identical paralog chimera is weak evidence
 for a genuine fusion, DNA binding, or preserved function.
 
+## AlphaFold Server batches
+
+Upload each `alphafold_server_day_XX.json` using the JSON upload control in the
+[AlphaFold Server](https://alphafoldserver.com/) web UI, then submit the jobs.
+Each file contains at most the configured jobs per day (default 30; maximum 100);
+each job still consumes quota. Chimeras come first, followed by parent controls.
+The [About page](https://alphafoldserver.com/about) and [EMBL-EBI training](https://www.ebi.ac.uk/training/online/courses/alphafold/alphafold-3-and-alphafold-server/alphafold-server-your-gateway-to-alphafold-3/)
+say 30 jobs per day, while the [Guides page](https://alphafoldserver.com/faq) still
+says 20. Use the in-product job counter as authoritative. The FAQ at the time of export
+reports a midnight UK time reset; check the in-product counter.
+Chimera and parent jobs may run on different days; a server model update between
+submissions could compromise the matched-model comparison. Record model versions.
+
+These batches contain monomers only. For ETS protein-DNA jobs
+(chim_e37f8e6307348429, FLI1::ERG, PF00178), **DNA PLACEHOLDER: supply a validated
+ETS binding site and its reverse complement**;
+no DNA sequence is provided here. These additional jobs also consume quota.
+The [Output Terms](https://alphafoldserver.com/output-terms) restrict outputs to
+non-commercial use and prohibit their use to train structure-prediction models or
+in docking or screening tools. Review the terms before use.
+
 ## Glossary
 
 - **Pilot and screen** — The pilot is the initial survey of cancer fusion calls.
@@ -405,12 +504,13 @@ appears in another triplet.
 - `record_type` — `chimera`, `parent_5p`, or `parent_3p`.
 - `source_record_id`, `source_run`, `sequence_id` — Committed scorer row ID, input dataset, and
   scorer sequence-group ID.
-- `selection_reason` — `shortlist` takes precedence over `named_case`. Other rows
+- `selection_reason` — `pcawg_dna_event` marks PCAWG DNA records; `shortlist` takes
+  precedence over `named_case`. Other rows
   use `explicit_id` or `filter` according to how they were selected. Parent controls
   inherit the reason from their chimera.
 - `cohorts` — Semicolon-delimited cohorts supporting the source chimera.
-- `n_samples` — Distinct supporting biological samples, deduplicated across matching TARGET call
-  sets.
+- `n_samples` — Distinct supporting samples (deduplicated across matching TARGET call sets)
+  for pilot rows; PCAWG rows count donors.
 - `max_split_reads_one_sample`, `total_split_reads_over_samples` — Maximum split reads in one
   sample and sum of per-sample maxima.
 - `five_prime_gene`, `three_prime_gene` — Ordered genes of the source chimera, including on
@@ -434,8 +534,9 @@ appears in another triplet.
   from each parent in the scorer alignment.
 - `aligned_deleted_columns` — Number of missing columns at the junction in the scorer's parent
   alignment.
-- `pilot_indel_residues` — Signed indel estimate from the screen (positive for insertion or
-  duplication, negative for deletion). This estimate can differ from the scorer alignment.
+- `pilot_indel_residues` — Signed indel estimate from the relevant pilot or PCAWG DNA screen
+  (positive for insertion or duplication, negative for deletion). This estimate can differ
+  from the scorer alignment.
 - `parent_5p_id`, `parent_3p_id` — FASTA record IDs for the two matched parent controls.
 - `tier` — Committed heuristic sequence tier for the chimera.
 - `key_annotation_status_5p`, `key_annotation_status_3p`, `key_features_assessed` — Per-parent
@@ -444,13 +545,14 @@ appears in another triplet.
   Counts of UniProt features in each scorer outcome.
 - `schema_E_5p`, `schema_E_3p` — SCHEMA-style broken-contact counts relative to the individual
   parents.
-- `paralog_sequence_flag_counts` — Pilot paralog-sequence explainability flag.
-- `genomic_similarity_flag_counts` — Pilot genomic similarity near the breakpoint flag.
-- `breakpoint_repeat_flag_counts` — Pilot breakpoint repeat flag.
-- `sample_burden_flag_counts` — Pilot donor or sample burden of paralog calls flag.
-- `read_evidence_flag_counts` — Pilot read evidence flag.
-- `normal_recurrence_flag_counts` — Pilot normal-sample recurrence flag.
+- `paralog_sequence_flag_counts` — paralog-sequence explainability flag.
+- `genomic_similarity_flag_counts` — genomic similarity near the breakpoint flag.
+- `breakpoint_repeat_flag_counts` — breakpoint repeat flag.
+- `sample_burden_flag_counts` — donor or sample burden of paralog calls flag.
+- `read_evidence_flag_counts` — read evidence flag.
+- `normal_recurrence_flag_counts` — normal-sample recurrence flag.
 
+Flag and indel fields derive from the relevant pilot or PCAWG DNA screen.
 Flag columns carry the scorer's comma-delimited status counts across observations,
 including any `not_assessed` counts. A `not_applicable` status is untested.
 `not_assessed` denotes missing data or failed lookups. `n/a` marks fields that do

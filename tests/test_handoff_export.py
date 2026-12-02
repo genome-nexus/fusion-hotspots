@@ -26,12 +26,16 @@ def _manifest(path: Path) -> list[dict[str, str]]:
 
 
 def test_committed_handoff_round_trip(tmp_path: Path) -> None:
-    export_handoff(tmp_path, RUN, tmp_path / "absent")
+    export_handoff(tmp_path, RUN, ROOT / "runs/pcawg_tcga_sv_screen_2026-11-13")
     for artifact in sorted(COMMITTED.iterdir()):
         assert (tmp_path / artifact.name).read_bytes() == artifact.read_bytes()
 
     package = _manifest(tmp_path)
-    chimera_rows = [row for row in package if row["record_type"] == "chimera"]
+    chimera_rows = [
+        row
+        for row in package
+        if row["record_type"] == "chimera" and row["source_run"] == "pilot_sequence"
+    ]
     manifest = {row["record_id"]: row for row in package}
     lines = (tmp_path / "chimeras.fasta").read_text().splitlines()
     fasta = {
@@ -40,7 +44,8 @@ def test_committed_handoff_round_trip(tmp_path: Path) -> None:
     }
     assert len(package) == len(manifest) == len(fasta) == len(lines) // 2
     assert manifest.keys() == fasta.keys()
-    assert len(chimera_rows) == sum("_parent_" not in name for name in fasta)
+    assert len(chimera_rows) == 37
+    assert len(package) == 126
 
     with gzip.open(RUN / RECORDS, "rt") as stream:
         scorer = {row["record_id"]: row for row in json.load(stream)["records"]}
@@ -154,7 +159,7 @@ def test_optional_pcawg_inputs(tmp_path: Path) -> None:
     dna_rows = [row for row in _manifest(present) if row["source_run"] == "pcawg_tcga_sv"]
     assert len(dna_rows) == 3
     row = next(row for row in dna_rows if row["record_type"] == "chimera")
-    assert all(entry["selection_reason"] == "named_case" for entry in dna_rows)
+    assert all(entry["selection_reason"] == "pcawg_dna_event" for entry in dna_rows)
     assert row["max_split_reads_one_sample"] == "not_assessed"
     assert row["total_split_reads_over_samples"] == "not_assessed"
     assert row["genomic_similarity_flag_counts"] == "flagged:1,not_assessed:1"
@@ -246,3 +251,48 @@ def test_inserted_ranges_reject_out_of_window_positions() -> None:
     for position in (0, 11):
         with pytest.raises(ValueError, match="outside the scorer window"):
             _ranges([position], 10, "test_record")
+
+
+def test_server_batches_cover_manifest_in_priority_order() -> None:
+    rows = _manifest(COMMITTED)
+    jobs = []
+    for path in sorted(COMMITTED.glob("alphafold_server_day_*.json")):
+        batch = json.loads(path.read_text())
+        assert 1 <= len(batch) <= 30
+        jobs.extend(batch)
+    assert {job["name"] for job in jobs} == {row["record_id"] for row in rows}
+    assert len(jobs) == len(rows)
+    types = {row["record_id"]: row["record_type"] for row in rows}
+    assert all(types[job["name"]] == "chimera" for job in jobs[:42])
+    assert all(types[job["name"]] != "chimera" for job in jobs[42:])
+    for job in jobs:
+        assert job["dialect"] == "alphafoldserver" and job["version"] == 1
+        assert job["modelSeeds"] == ["1"]
+        sequence = job["sequences"][0]["proteinChain"]["sequence"]
+        assert 1 <= len(sequence) <= 5000
+        assert set(sequence) <= set("ACDEFGHIKLMNPQRSTVWY")
+
+
+def test_filtered_pcawg_and_custom_batch_settings(tmp_path: Path) -> None:
+    output = tmp_path / "out"
+    export_handoff(
+        output,
+        RUN,
+        ROOT / "runs/pcawg_tcga_sv_screen_2026-11-13",
+        min_read_support=1,
+        jobs_per_day=20,
+        seed=42,
+    )
+    readme = (output / "README.md").read_text()
+    assert "MAP3K3::STRADA, pcawg_tcga_sv" in readme
+    assert "20 jobs per day and fixed seed 42" in readme
+    jobs = [
+        job
+        for path in sorted(output.glob("alphafold_server_day_*.json"))
+        for job in json.loads(path.read_text())
+    ]
+    assert jobs and all(job["modelSeeds"] == ["42"] for job in jobs)
+    assert all(
+        len(json.loads(path.read_text())) <= 20
+        for path in output.glob("alphafold_server_day_*.json")
+    )
