@@ -20,7 +20,7 @@ BEFORE comes from three places:
 - **MSK-IMPACT:** re-run at `origin/main` on the re-downloaded archive. It reproduces the pilot's 90 rows and class counts exactly.
 - **PCAWG:** re-run at `origin/main`. It matches #161 except for one Genome Nexus annotation row (482 → 481).
 
-AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1; PCAWG and the four open RNA tables were re-run at `e396d51` after review round 2 and at `a72522f` after review round 3 (see **Review round 2** and **Review round 3** below). Full tables, including a section comparing this run with the reviewed PR head `96f9b65`, are in `report_tables.md`. Per-row changes are in `changed_rows/`; commands, input hashes and caches are in `run_manifest.json`.
+AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1; PCAWG and the four open RNA tables were re-run at `e396d51` after review round 2 and at `a72522f` after review round 3; PCAWG again after review round 4 (`20d9d75`); and every screen after review round 5 (`aa2c00a`). See the review-round sections below. Full tables, including a section comparing this run with the reviewed PR head `96f9b65`, are in `report_tables.md`. Per-row changes are in `changed_rows/`; commands, input hashes and caches are in `run_manifest.json`.
 
 ## Review round 2
 
@@ -46,6 +46,76 @@ Two false-clean / silent-suppression paths found by the round-2 review are fixed
 - **Downstream.** The PLM run (`runs/domain_stability_plm_2026-11-13`) reads the PCAWG records by hash, so its PCAWG rows were re-scored; the 3,040 earlier rows are identical.
 
 **Headline still holds:** no convincing clean domain-completing fusion in any cohort.
+
+## Review round 5
+
+Code fixes in `aa2c00a`. Every regression test below fails at `85bc89b` and passes now.
+
+| Finding | Fix | Regression test |
+|---|---|---|
+| 1. PCAWG mechanism and breakpoint-assignment summaries counted rejected Pfam rows: they were tallied inside the screen, before PCAWG validated identity and strand | `screen_cohort()` builds each row's final state first. A `finalize_row` hook (PCAWG passes its identity/strand check) runs next, and only then is the row tallied. Every aggregate comes from that one tally: class counts over all rows, and family rows, events, mechanisms, breakpoint assignments and splice snaps over `known_family()` rows only. PCAWG no longer patches its counts afterwards. | `test_r5_aggregates_are_tallied_after_a_caller_rejects_the_row`; on the committed output, `test_r5_committed_pcawg_mechanism_and_assignment_summaries_are_validated` |
+| 1b. The before/after table labelled "shared-family rows" admitted every class but `no_shared_family` | Label fixed: these are *retained* rows. A separate line counts validated shared-family rows (PCAWG 8,441 retained, 1,158 validated). | `test_r5_before_after_counts_validated_family_rows_and_labels_retained_rows` |
+| 2. Open-table sample burden counted rejected rows, and gene-ID rows with a blank Pfam label | `sample_call_counts()` counts only `known_family()` rows. | `test_r5_rejected_or_unlabelled_rows_are_not_sample_burden` (rejected; blank label; both) |
+| 3. A malformed strand on a directly resolved symbol could still be clean | Strand is validated for every row (`reported_strand_problem`) before the alias check. Anything but ASCII `+`, `-` or blank voids the row as a rejection, with read support blanked. | `test_r5_malformed_strand_on_a_directly_resolved_symbol_is_never_clean` (U+2212, `bogus`, `+/-`, `1`; either side); control `test_r5_ascii_and_blank_strands_on_direct_symbols_still_screen` |
+| 4. A partner with no transcript model was counted in the negative `no_shared_family` class | Such a row is `no_transcript_model` (not_assessed), read support blanked, and counted in `missing_model_rows`. With `--omit-unshared-rows` it is counted but not exported, like `no_shared_family`; rejected rows are always exported. `assess_event` is unchanged, because the cohort scan uses it too. | `test_r5_missing_transcript_model_is_not_assessed_not_no_shared_family` (MARCH6 and MARCHF6 both 404; 7 tumor variant reads) |
+| 5. This report counted blank strand cells as rows | Rows are 5, 5, 0 and 4 (both strands blank in each); 10, 10, 0 and 8 are cells. | `test_r5_committed_coverage_report_counts_blank_strand_rows_not_cells` |
+| Nit a. Kinase table used an inline predicate | It calls `known_family()`. | covered by the finding-1 tests |
+| Nit b. `alias_strand_mismatch_rows` covered more than alias strand | Renamed `transcript_rejected_rows`. An `annotation_problem` column records each rejection reason. | round-4 tests updated |
+
+**Every aggregate built from Pfam labels or shared-family status:**
+
+| Where | Aggregate | Status |
+|---|---|---|
+| `domain_screen.ScreenTally` (all screens) | `class_counts` | all rows, final validated class |
+| same | `family_rows`, `events_with_a_shared_family`, `mechanism_counts`, `breakpoint_assignment_counts`, `splice_site_snapped_rows*` | `known_family()`, after validation (fixed) |
+| `domain_screen.summarize_screen` | same set | same tally (fixed) |
+| `artefact_flags.sample_call_counts` / `annotate_rows` | sample burden | `known_family()` (fixed) |
+| `pcawg_tcga_sv_screen.shared_family_aggregates` | family rows, events, rejected labels | `known_family()`; rejected labels counted apart |
+| `pcawg_tcga_sv_screen.ambiguous_breakpoint_aggregates` | ambiguous rows and SVs | `known_family()`; rejected counted apart |
+| `pcawg_tcga_sv_screen.donor_burdens` | donor burden | `known_family()`; a rejection makes the donor `not_assessed` |
+| `pcawg_tcga_sv_screen` flags stage | flagged candidates | class-based; rejected rows are `no_transcript_model`, so excluded |
+| `pcawg_tcga_sv_report` | kinase table | `known_family()` (nit a) |
+| `pcawg_tcga_sv_report` | ETS table, non-trivial candidates | raw on purpose: an audit listing of every ETS pair, with its class and `annotation_problem` shown |
+| `screen_coverage_before_after` | class tables, transitions, defects | raw on purpose (retained rows, relabelled); `validated_family_rows` added |
+| `screen_coverage_flag_new_rows` | rows to flag | class-based; burden is from `annotate_rows` (validated) |
+| `screen_coverage_report.cluster_breakdown`, input alias counts | input- and class-level breakdowns | raw on purpose: they describe what the screen examined, not shared-family results |
+| `domain_screen_pilot_*` scripts | pilot outputs | raw on purpose: historical, written before rejections existed |
+| `domain_function` record/run/handoff, PLM, structure | translated-class records | class-based; rejected rows are never translated |
+| `cohort/outputs.by_pfam_family` | cohort-scan Pfam table | separate pipeline (`real_benchmark`), unchanged |
+
+**Re-runs (full, at `aa2c00a`).** Finding 4 changes the summary class counts of every open table and MSK, and finding 1 changes the PCAWG summaries, so all five open/MSK screens and PCAWG (screen, flags, sequence, report) were re-run. An offline replay (`runs/.coverage_fixes_work/r5/missing_model_replay.py`, 0 network calls) predicted the moved count in each cohort, and every screen matched it exactly:
+
+| Summary `class_counts` | MSK | TARGET SF | TARGET cons. | DepMap | TCGA+GTEx | PCAWG |
+|---|---:|---:|---:|---:|---:|---:|
+| `no_shared_family` | 5,148 → 5,135 | 226,514 → 184,035 | 247,194 → 197,014 | 331,439 → 255,314 | 642,339 → 367,729 | 12,563 (unchanged) |
+| `no_transcript_model` | 17 → 30 | 5,960 → 48,439 | 6,499 → 56,679 | 6,652 → 82,777 | 47,205 → 321,815 | 8,269 (unchanged) |
+| moved (`missing_model_rows`) | 13 | 42,479 | 50,180 | 76,125 | 274,610 | 0 |
+
+PCAWG was already correct here: its own check marks a missing canonical mapping as an annotation problem. Its 7,283 `transcript_rejected_rows` are those 6,802 missing mappings plus 481 identity/strand mismatches.
+
+| PCAWG `screen` summary | Before | After |
+|---|---:|---:|
+| `mechanism_counts` | 920 splice_mediated / 321 no_credible_product / 4 splice_site_unresolved / 2 mid_exon_dna (1,247) | 874 / 278 / 4 / 2 (1,158) |
+| `breakpoint_assignment_counts` | 1,582 named_site / 624 positional / 225 unassigned / 63 ambiguous (2,494) | 1,510 / 586 / 173 / 47 (2,316) |
+
+- **Exported rows did not move.** Every exported row of the five open/MSK screens is identical, in the same order, apart from one new column, `annotation_problem`, which is blank on every row. Missing-model rows were `no_shared_family` and so were never exported. The class tables, transitions, defects, flags and tiers above are unchanged.
+- **PCAWG rows.** `domain_screen.tsv.gz` differs only in `pre_annotation_class`: 6,837 rows read `no_transcript_model` instead of `no_shared_family`, because the screen now records the missing model before the identity check. Final classes are unchanged. The breakend audit, flags, records, metrics and sequence provenance are content-identical, so the committed bytes were kept and the PLM run's input hashes still match.
+- **Findings 2 and 3 had no committed impact.** Every committed export has 0 rejected rows, and no retained row lacks a Pfam label, so `known_family()` holds for every row the flag pass reads and every burden is unchanged. Every strand value in the four normalized RNA inputs is ASCII `+`, `-` or blank, so no row reaches the new strand rejection (`transcript_rejected_rows` = 0 in all five screens).
+
+**Blind spot: retired symbols that resolve under neither name** (`runs/.coverage_fixes_work/r5/blind_spot_bound.py`, cached data only). These events are now `not_assessed`. Could their two genes share a family? The script takes the partner's Pfam set from the run's cache. It takes the retired gene's set from any other local Genome Nexus cache (the PCAWG GRCh37 cache holds 7 of the 16 symbols; Pfam is build-independent).
+
+| | MSK | TARGET SF | TARGET cons. | DepMap | TCGA+GTEx |
+|---|---:|---:|---:|---:|---:|
+| events | 1 | 35 | 35 | 695 | 19,501 |
+| cannot share (no partner Pfam, or no overlap with the cached Pfam set) | 0 | 24 | 24 | 167 | 4,086 |
+| shown to share | 0 | 0 | 0 | 0 | 0 |
+| could share (upper bound) | 1 | 11 | 11 | 528 | 15,415 |
+| … of which IGH@ / IGL@ | 0 | 0 | 0 | 523 | 15,377 |
+| … of which other symbols | 1 | 11 | 11 | 5 | 38 |
+
+So between 0 and the upper bound join two genes that would share a family. Outside the immunoglobulin loci the open question is at most 1, 11, 11, 5 and 38 events. **IGH@ and IGL@ cannot be bounded from cached data:** they are multi-gene loci with no single canonical transcript, so no Pfam set exists to compare. Their 15,377 TCGA+GTEx and 523 DepMap events remain an unquantified gap.
+
+**Headline still holds:** no convincing clean domain-completing fusion in any cohort. No candidate row, tier or named case moved: FLI1::ERG, STAT5B::STAT5A, the glypicans, LPO::MPO, PIM3::ULK1, MAP3K3::STRADA, ISY1::ISY1-RAB43, CHURC1::CHURC1-FNTB.
 
 ## Review round 4
 
@@ -164,7 +234,7 @@ Three code fixes in `a72522f`, each with a regression test that fails on `9000e5
 
 ## Classes and tiers
 
-| Class (shared-family rows) | MSK | TARGET SF | TARGET cons. | DepMap | TCGA+GTEx | PCAWG |
+| Class (retained rows: every class but no_shared_family) | MSK | TARGET SF | TARGET cons. | DepMap | TCGA+GTEx | PCAWG |
 |---|---|---|---|---|---|---|
 | clean_reconstitution | 0 → 0 | 602 → 644 | 819 → 861 | 9,567 → 9,597 | 24,728 → 24,914 | 0 → 1 |
 | ambiguous_junction_register | 0 → 0 | 65 → 65 | 95 → 95 | 1,802 → 1,821 | 9,449 → 9,467 | 0 → 0 |
@@ -175,6 +245,7 @@ Three code fixes in `a72522f`, each with a regression test that fails on `9000e5
 | splice_site_unresolved | 3 → 1 | 0 → 0 | 26 → 3 | 1,177 → 208 | 20 → 19 | 4 → 4 |
 | not_split_on_both | 66 → 68 | 2,008 → 2,010 | 6,436 → 6,460 | 20,904 → 21,785 | 46,911 → 47,290 | 145 → 154 |
 | no_transcript_model | 17 → 17 | 6,004 → 5,960 | 6,543 → 6,499 | 6,715 → 6,652 | 47,751 → 47,205 | 8,311 → 8,269 |
+| *validated shared-family rows* | 90 → 90 | 8,854 → 8,854 | 14,349 → 14,349 | 41,310 → 41,389 | 134,968 → 135,004 | 1,158 → 1,158 |
 
 No row left a translated class in any cohort.
 

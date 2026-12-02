@@ -20,10 +20,12 @@
 | 4. mid_exon_dna → splice_mediated | 0 | 2,766 | 5,509 | 29,515 | 83,852 | 0 |
 | 4. … of which class changed (all by fix 2) | 0 | 16 | 17 | 30 | 419 | 0 |
 | 5. input rows with an alias-resolved partner | 22 | 689 | 791 | 332 | 461 | 34 |
-| 5. shared-family rows with an alias-resolved partner | 0 | 0 | 0 | 79 | 36 | 5 |
+| 5. retained rows with an alias-resolved partner | 0 | 0 | 0 | 79 | 36 | 5 |
 | 5. events whose retired symbol resolves under neither name | 1 | 35 | 35 | 695 | 19,501 | 2 |
 
-## Class counts (shared-family rows), before → after
+## Class counts (all retained rows: every class but no_shared_family), before → after
+
+Retained rows include not_assessed rows (no_transcript_model: missing, ambiguous or rejected transcript models), so this is not the shared-family set; the validated shared-family rows are counted on the last line.
 
 | Measure | msk_impact_50k_2026 | target_starfusion | target_consolidated | depmap_22q2 | tcga_gtex | pcawg_tcga_sv |
 |---|---:|---:|---:|---:|---:|---:|
@@ -38,6 +40,7 @@
 | splice_site_unresolved | 3 → 1 | 0 → 0 | 26 → 3 | 1,177 → 208 | 20 → 19 | 4 → 4 |
 | tandem_duplication_or_insertion | 2 → 2 | 94 → 94 | 211 → 211 | 317 → 319 | 1,286 → 1,286 | 1 → 1 |
 | rows | 90 → 90 | 8,854 → 8,854 | 14,349 → 14,349 | 41,310 → 41,389 | 134,968 → 135,004 | 8,472 → 8,441 |
+| validated shared-family rows (Pfam family, transcript not rejected) | 90 → 90 | 8,854 → 8,854 | 14,349 → 14,349 | 41,310 → 41,389 | 134,968 → 135,004 | 1,158 → 1,158 |
 
 ## Every class transition
 

@@ -953,12 +953,11 @@
     "missing_or_invalid_transcript_model": 35
   },
   "screen": {
-    "alias_strand_mismatch_rows": 0,
     "breakpoint_assignment_counts": {
-      "ambiguous_inconsistent_names": 63,
-      "named_site": 1582,
-      "positional": 624,
-      "unassigned": 225
+      "ambiguous_inconsistent_names": 47,
+      "named_site": 1510,
+      "positional": 586,
+      "unassigned": 173
     },
     "class_counts": {
       "ambiguous_junction_register": 0,
@@ -978,10 +977,11 @@
     "family_rows": 1158,
     "mechanism_counts": {
       "mid_exon_dna": 2,
-      "no_credible_product": 321,
-      "splice_mediated": 920,
+      "no_credible_product": 278,
+      "splice_mediated": 874,
       "splice_site_unresolved": 4
     },
+    "missing_model_rows": 0,
     "mode": "any_domain",
     "rejected_annotation_family_rows": 89,
     "screened_fusion_events": 20462,
@@ -989,6 +989,7 @@
     "splice_site_snapped_rows_alternative": 0,
     "splice_site_snapped_rows_default": 0,
     "splice_snap_max_nt": 3,
+    "transcript_rejected_rows": 7283,
     "unresolved_retired_symbols": {
       "RPSAP58": "RPSA2",
       "SMEK2": "PPP4R3B"

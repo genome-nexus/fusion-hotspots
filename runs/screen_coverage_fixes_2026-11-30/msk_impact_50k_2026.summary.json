@@ -1,5 +1,4 @@
 {
-  "alias_strand_mismatch_rows": 0,
   "breakpoint_assignment_counts": {
     "ambiguous_unnamed": 2,
     "positional": 173,
@@ -7,8 +6,8 @@
   },
   "class_counts": {
     "frame_convention_dependent": 1,
-    "no_shared_family": 5148,
-    "no_transcript_model": 17,
+    "no_shared_family": 5135,
+    "no_transcript_model": 30,
     "not_split_on_both": 68,
     "out_of_frame": 1,
     "splice_site_unresolved": 1,
@@ -23,12 +22,14 @@
     "splice_mediated": 55,
     "splice_site_unresolved": 1
   },
+  "missing_model_rows": 13,
   "mode": "any_domain",
   "screened_fusion_events": 5201,
   "splice_site_snapped_rows": 2,
   "splice_site_snapped_rows_alternative": 2,
   "splice_site_snapped_rows_default": 2,
   "splice_snap_max_nt": 3,
+  "transcript_rejected_rows": 0,
   "unresolved_retired_symbols": {
     "HIST1H2BM": "H2BC14"
   }

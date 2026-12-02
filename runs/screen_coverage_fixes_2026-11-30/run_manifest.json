@@ -112,5 +112,23 @@
     "not_rerun": {
       "open RNA tables and msk_impact_50k_2026": "0 gene-ID alias rejections (offline replay, runs/.coverage_fixes_work/replay_aliases.py); strand values ASCII +/- or blank; no passthrough collision"
     }
+  },
+  "review_round_5": {
+    "code_commit": "aa2c00a",
+    "rerun": [
+      "msk_impact_50k_2026",
+      "target_starfusion",
+      "target_consolidated",
+      "depmap_22q2",
+      "tcga_gtex",
+      "pcawg_tcga_sv (screen, flags, sequence, report)"
+    ],
+    "why_full": "finding 4 moves summary class_counts (no_shared_family -> no_transcript_model) in every open table and MSK; finding 1 moves the PCAWG mechanism/assignment summaries",
+    "prediction": "runs/.coverage_fixes_work/r5/missing_model_replay.py (offline, 0 network calls) predicted the moved count per cohort; every screen matched it exactly",
+    "exported_rows": "every exported row of all five open/MSK screens is identical in the old columns and order; one new column, annotation_problem, blank on every row",
+    "pcawg": "domain_screen.tsv.gz differs only in pre_annotation_class (6,837 rows no_shared_family -> no_transcript_model: the screen now records a missing model before the identity check); final classes unchanged; breakend audit, flags, records, metrics and sequence provenance content-identical (committed bytes kept, so the PLM input hashes still match)",
+    "flags_not_rerun": "no retained row has a blank Pfam label or a rejection, so known_family() holds for every row the flag pass reads and sample burden is unchanged",
+    "blind_spot_bound": "runs/.coverage_fixes_work/r5/blind_spot_bound.py",
+    "round_4_copies": "runs/.coverage_fixes_work/after_r4, cmp_*_r4"
   }
 }

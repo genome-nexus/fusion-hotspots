@@ -1,5 +1,4 @@
 {
-  "alias_strand_mismatch_rows": 0,
   "breakpoint_assignment_counts": {
     "named_site": 202,
     "positional": 80291,
@@ -10,8 +9,8 @@
     "clean_reconstitution": 9597,
     "frame_convention_dependent": 480,
     "gap_or_deletion": 274,
-    "no_shared_family": 331439,
-    "no_transcript_model": 6652,
+    "no_shared_family": 255314,
+    "no_transcript_model": 82777,
     "not_split_on_both": 21785,
     "out_of_frame": 253,
     "splice_site_unresolved": 208,
@@ -26,12 +25,14 @@
     "splice_mediated": 29949,
     "splice_site_unresolved": 208
   },
+  "missing_model_rows": 76125,
   "mode": "any_domain",
   "screened_fusion_events": 356103,
   "splice_site_snapped_rows": 1009,
   "splice_site_snapped_rows_alternative": 926,
   "splice_site_snapped_rows_default": 986,
   "splice_snap_max_nt": 3,
+  "transcript_rejected_rows": 0,
   "unresolved_retired_symbols": {
     "C12orf54": "LYLDT1",
     "FAM83G": "SACK1G",

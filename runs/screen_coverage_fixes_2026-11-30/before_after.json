@@ -158,7 +158,9 @@
         }
       }
     },
-    "unchanged_rows": 39802
+    "unchanged_rows": 39802,
+    "validated_family_rows_after": 41389,
+    "validated_family_rows_before": 41310
   },
   "msk_impact_50k_2026": {
     "after_rows": 90,
@@ -247,7 +249,9 @@
         }
       }
     },
-    "unchanged_rows": 87
+    "unchanged_rows": 87,
+    "validated_family_rows_after": 90,
+    "validated_family_rows_before": 90
   },
   "pcawg_tcga_sv": {
     "after_rows": 8441,
@@ -365,7 +369,9 @@
         }
       }
     },
-    "unchanged_rows": 8427
+    "unchanged_rows": 8427,
+    "validated_family_rows_after": 1158,
+    "validated_family_rows_before": 1158
   },
   "target_consolidated": {
     "after_rows": 14349,
@@ -506,7 +512,9 @@
         }
       }
     },
-    "unchanged_rows": 14230
+    "unchanged_rows": 14230,
+    "validated_family_rows_after": 14349,
+    "validated_family_rows_before": 14349
   },
   "target_starfusion": {
     "after_rows": 8854,
@@ -630,7 +638,9 @@
         }
       }
     },
-    "unchanged_rows": 8785
+    "unchanged_rows": 8785,
+    "validated_family_rows_after": 8854,
+    "validated_family_rows_before": 8854
   },
   "tcga_gtex": {
     "after_rows": 135004,
@@ -793,6 +803,8 @@
         }
       }
     },
-    "unchanged_rows": 133687
+    "unchanged_rows": 133687,
+    "validated_family_rows_after": 135004,
+    "validated_family_rows_before": 134968
   }
 }
