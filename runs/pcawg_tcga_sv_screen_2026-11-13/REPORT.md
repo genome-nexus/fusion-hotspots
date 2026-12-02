@@ -232,8 +232,8 @@ positive high-burden flags can still be raised from observed calls.
 
 | Outcome | Count |
 |---|---:|
-| flagged | 138 |
-| not_assessed | 34 |
+| flagged | 133 |
+| not_assessed | 39 |
 
 ### normal_recurrence_flag
 
@@ -259,8 +259,8 @@ positive high-burden flags can still be raised from observed calls.
 
 | Outcome | Count |
 |---|---:|
-| flagged | 78 |
-| not_assessed | 89 |
+| flagged | 71 |
+| not_assessed | 96 |
 | pass | 5 |
 
 
