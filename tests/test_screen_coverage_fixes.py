@@ -8,6 +8,7 @@ splice-site joins as DNA joins).
 
 from __future__ import annotations
 
+import csv
 import gzip
 import hashlib
 import importlib.util
@@ -915,3 +916,31 @@ def test_r2_rejected_alias_clears_the_alternative_convention_call_too():
     ):
         assert out[column] is None, column
     assert summary["splice_site_snapped_rows"] == 0
+
+
+PCAWG_SCREEN = Path(__file__).parents[1] / "runs" / "pcawg_tcga_sv_screen_2026-11-13"
+
+
+def test_r2_committed_pcawg_rejected_transcripts_have_no_clean_call_under_either_convention():
+    """C2orf48::RRM2 and C10orf113::NEBL failed the gene-ID check but kept an alternative clean."""
+    with gzip.open(PCAWG_SCREEN / "domain_screen.tsv.gz", "rt") as handle:
+        rows = list(csv.DictReader(handle, delimiter="\t"))
+    rejected = [row for row in rows if row["annotation_problem"]]
+    assert rejected
+    for row in rejected:
+        assert row["assessment_status"] == "not_assessed"
+        assert row["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+        assert row["alternative_convention_class"] == NO_TRANSCRIPT_MODEL
+        assert row["annotation_problem"] in row["alternative_convention_class_reason"]
+    named = {
+        (row["five_prime_gene"], row["three_prime_gene"]): row
+        for row in rejected
+        if (row["five_prime_gene"], row["three_prime_gene"])
+        in {("C2orf48", "RRM2"), ("C10orf113", "NEBL")}
+    }
+    assert set(named) == {("C2orf48", "RRM2"), ("C10orf113", "NEBL")}
+    for row in named.values():
+        assert CLEAN_RECONSTITUTION not in (
+            row["reconstitution_class"],
+            row["alternative_convention_class"],
+        )

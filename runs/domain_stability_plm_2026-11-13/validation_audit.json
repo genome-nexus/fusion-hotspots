@@ -6,14 +6,14 @@
     37339,
     37408
   ],
-  "records": 3040,
-  "scored": 225,
+  "records": 3041,
+  "scored": 226,
   "not_assessed": 2815,
-  "priority_scored": 46,
+  "priority_scored": 47,
   "random_order_scored": 179,
-  "upstream_tiers_preserved": 3040,
+  "upstream_tiers_preserved": 3041,
   "upstream_structure_flags_preserved": 27,
-  "profile_rows": 4499,
+  "profile_rows": 4519,
   "checks_passed": [
     "unique complete input record set",
     "all priority records assessed",
@@ -30,6 +30,21 @@
     "new_pcawg_record": "chim_d6de6f79b9d338aa (ISY1::ISY1-RAB43)",
     "pr155_rows_byte_identical": 3034,
     "pr155_rank_labels_changed": 0,
+    "checks_rerun": [
+      "upstream tiers and flags copied unchanged",
+      "finite metrics and profiles",
+      "not-assessed metrics blank; no PLM disagreement",
+      "input and archived-log SHA256 checks"
+    ],
+    "note": "process-absence and upstream-directory checks above are from the original 2026-11-13 audit"
+  },
+  "amended_2026-12-02": {
+    "reason": "PR #172 review round 2 re-ran PCAWG; the corrected shared-exon guard adds one PCAWG record",
+    "pcawg_records_scored": 7,
+    "new_pcawg_record": "chim_ddf14ee189b4a4ca (CHURC1::CHURC1-FNTB)",
+    "existing_rows_identical": 3040,
+    "rank_labels_changed": 0,
+    "disagreements": 39,
     "checks_rerun": [
       "upstream tiers and flags copied unchanged",
       "finite metrics and profiles",

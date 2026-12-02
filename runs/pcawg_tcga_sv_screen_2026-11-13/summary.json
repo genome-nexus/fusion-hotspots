@@ -9,7 +9,7 @@
         "before": 1073
       },
       "Clean reconstitutions": {
-        "after": 0,
+        "after": 1,
         "before": 0
       },
       "ETS non-trivial rows": {
@@ -25,43 +25,44 @@
         "before": 8792
       },
       "Non-trivial family rows": {
-        "after": 17,
+        "after": 18,
         "before": 13
       },
       "Rows reaching artefact assessment": {
-        "after": 171,
+        "after": 172,
         "before": 149
       },
       "Sequence records": {
-        "after": 6,
+        "after": 7,
         "before": 4
       },
       "no_transcript_model class rows (all reasons)": {
-        "after": 8270,
+        "after": 8269,
         "before": 9907
       }
     },
     "final_tiers_after": {
-      "not_assessed": 17
+      "not_assessed": 18
     },
     "final_tiers_before": {
       "not_assessed": 13
     },
     "new_fusions": [
       "ARSE::ARSD",
+      "CHURC1::CHURC1-FNTB",
       "ISY1::ISY1-RAB43",
       "KIAA1919::SLC16A10",
       "SERPINB11::SERPINB12"
     ],
-    "new_nontrivial_rows": 4
+    "new_nontrivial_rows": 5
   },
   "candidate_sequence_tiers": {
     "likely_broken": 4,
     "not_assessed": 11,
-    "uncertain": 2
+    "uncertain": 3
   },
   "candidate_tiers": {
-    "not_assessed": 17
+    "not_assessed": 18
   },
   "canonical_batch_errors": {},
   "canonical_fallback_not_found": 0,
@@ -76,31 +77,31 @@
   "eligible_sample_sheet_donors": 828,
   "flag_counts": {
     "breakpoint_repeat_flag": {
-      "flagged": 115,
+      "flagged": 116,
       "pass": 56
     },
     "genomic_similarity_flag": {
-      "flagged": 137,
+      "flagged": 138,
       "not_assessed": 34
     },
     "normal_recurrence_flag": {
-      "not_applicable": 171
+      "not_applicable": 172
     },
     "paralog_sequence_flag": {
-      "flagged": 17,
+      "flagged": 18,
       "not_assessed": 5,
       "pass": 149
     },
     "read_evidence_flag": {
-      "not_assessed": 171
+      "not_assessed": 172
     },
     "sample_burden_flag": {
       "flagged": 78,
-      "not_assessed": 88,
+      "not_assessed": 89,
       "pass": 5
     }
   },
-  "flag_rows": 171,
+  "flag_rows": 172,
   "gene_pairing_counts": {
     "ambiguous": 8209,
     "intergenic": 76908,
@@ -946,7 +947,7 @@
     "base_screen_ambiguous_breakpoints": 47,
     "base_screen_no_coding_product": 95,
     "base_screen_outside_canonical_locus": 101,
-    "base_screen_shared_cluster_exon": 709,
+    "base_screen_shared_cluster_exon": 708,
     "missing_canonical_mapping": 6802,
     "missing_or_invalid_transcript_model": 35
   },
@@ -960,11 +961,11 @@
     },
     "class_counts": {
       "ambiguous_junction_register": 0,
-      "clean_reconstitution": 0,
+      "clean_reconstitution": 1,
       "frame_convention_dependent": 0,
       "gap_or_deletion": 5,
       "no_shared_family": 12563,
-      "no_transcript_model": 8270,
+      "no_transcript_model": 8269,
       "not_split_on_both": 154,
       "out_of_frame": 7,
       "premature_stop_at_junction": 0,
@@ -993,18 +994,21 @@
   },
   "sense_gene_pairs": 20462,
   "sequence_problems": {},
-  "sequence_records": 6,
+  "sequence_records": 7,
   "sequence_tiers": {
-    "distinct_sequences": 6,
+    "distinct_sequences": 7,
     "overall_distinct_sequences": {
       "likely_broken": 4,
-      "uncertain": 2
+      "uncertain": 3
     },
     "overall_records": {
       "likely_broken": 4,
-      "uncertain": 2
+      "uncertain": 3
     },
     "records": {
+      "pcawg_tcga_sv|clean_reconstitution": {
+        "uncertain": 1
+      },
       "pcawg_tcga_sv|gap_or_deletion": {
         "likely_broken": 4,
         "uncertain": 1
@@ -1014,6 +1018,9 @@
       }
     },
     "rows": {
+      "pcawg_tcga_sv|clean_reconstitution": {
+        "uncertain": 1
+      },
       "pcawg_tcga_sv|gap_or_deletion": {
         "likely_broken": 4,
         "uncertain": 1
@@ -1023,6 +1030,9 @@
       }
     },
     "samples": {
+      "pcawg_tcga_sv|clean_reconstitution": {
+        "uncertain": 1
+      },
       "pcawg_tcga_sv|gap_or_deletion": {
         "likely_broken": 4,
         "uncertain": 1
