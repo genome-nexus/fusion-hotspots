@@ -1,4 +1,5 @@
 {
+  "alias_strand_mismatch_rows": 0,
   "breakpoint_assignment_counts": {
     "named_site": 202,
     "positional": 80291,
@@ -27,7 +28,9 @@
   },
   "mode": "any_domain",
   "screened_fusion_events": 356103,
-  "splice_site_snapped_rows": 986,
+  "splice_site_snapped_rows": 1009,
+  "splice_site_snapped_rows_alternative": 926,
+  "splice_site_snapped_rows_default": 986,
   "splice_snap_max_nt": 3,
   "unresolved_retired_symbols": {
     "C12orf54": "LYLDT1",

@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from cfh.ingestion.open_fusion_tables import SCHEMA
-from cfh.mapping.gene_aliases import current_symbol
+from cfh.mapping.gene_aliases import current_gene_id, current_symbol
 
 csv.field_size_limit(sys.maxsize)
 WORK = Path("runs/.coverage_fixes_work")
@@ -64,7 +64,12 @@ def alias_resolved(build: str) -> set[str]:
         for marker in folder.glob("*.notfound"):
             gene = marker.stem
             current = current_symbol(gene)
-            if current and (folder / f"{current.upper()}.json").exists():
+            payload = folder / f"{current.upper()}.json" if current else None
+            if payload is None or not payload.exists():
+                continue
+            # The screen's identity check: the payload's gene is HGNC's for the symbol.
+            gene_id = (json.loads(payload.read_text()).get("geneId") or "").split(".")[0]
+            if gene_id and gene_id == current_gene_id(gene):
                 resolved.add(gene)
     return resolved
 
@@ -300,7 +305,15 @@ def tables(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str, A
     )
     out += line("2. out_of_frame (after)", [d[c]["2_frame"]["after_out_of_frame"] for c in cohorts])
     out += line(
-        "3. rows snapped ≤3 nt onto a splice site",
+        "3. … under the default convention",
+        [d[c]["3_snap"].get("after_snapped_rows_default", 0) for c in cohorts],
+    )
+    out += line(
+        "3. … under the alternative convention",
+        [d[c]["3_snap"].get("after_snapped_rows_alternative", 0) for c in cohorts],
+    )
+    out += line(
+        "3. rows snapped ≤3 nt onto a splice site (either convention)",
         [d[c]["3_snap"]["after_snapped_rows"] for c in cohorts],
     )
     out += line(
@@ -386,10 +399,6 @@ def tables(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str, A
     return out
 
 
-if __name__ == "__main__":
-    main()
-
-
 def round_one(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str, Any]) -> str:
     """What moved between the reviewed PR head (96f9b65) and this run."""
     old = json.loads((R0 / "before_after.json").read_text())
@@ -431,3 +440,7 @@ def round_one(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str
         if x != y:
             out += f"| all | sequence records {tier} | {x:,} | {y:,} |\n"
     return out
+
+
+if __name__ == "__main__":
+    main()

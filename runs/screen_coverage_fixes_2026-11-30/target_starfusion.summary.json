@@ -1,4 +1,5 @@
 {
+  "alias_strand_mismatch_rows": 0,
   "breakpoint_assignment_counts": {
     "named_site": 3730,
     "positional": 13569,
@@ -6,11 +7,11 @@
   },
   "class_counts": {
     "ambiguous_junction_register": 65,
-    "clean_reconstitution": 605,
+    "clean_reconstitution": 644,
     "frame_convention_dependent": 25,
     "gap_or_deletion": 21,
     "no_shared_family": 226514,
-    "no_transcript_model": 5999,
+    "no_transcript_model": 5960,
     "not_split_on_both": 2010,
     "out_of_frame": 35,
     "tandem_duplication_or_insertion": 94
@@ -26,6 +27,8 @@
   "mode": "any_domain",
   "screened_fusion_events": 231188,
   "splice_site_snapped_rows": 0,
+  "splice_site_snapped_rows_alternative": 0,
+  "splice_site_snapped_rows_default": 0,
   "splice_snap_max_nt": 3,
   "unresolved_retired_symbols": {
     "AIM1": "CRYBG1",

@@ -1,4 +1,5 @@
 {
+  "alias_strand_mismatch_rows": 0,
   "breakpoint_assignment_counts": {
     "ambiguous_inconsistent_names": 2,
     "named_site": 35623,
@@ -29,7 +30,9 @@
   },
   "mode": "any_domain",
   "screened_fusion_events": 716420,
-  "splice_site_snapped_rows": 1,
+  "splice_site_snapped_rows": 5,
+  "splice_site_snapped_rows_alternative": 5,
+  "splice_site_snapped_rows_default": 1,
   "splice_snap_max_nt": 3,
   "unresolved_retired_symbols": {
     "AIM1": "CRYBG1",

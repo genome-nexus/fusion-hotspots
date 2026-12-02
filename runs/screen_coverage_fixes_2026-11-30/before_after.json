@@ -70,7 +70,13 @@
         "before_out_of_frame_alt_in_frame": 476
       },
       "3_snap": {
-        "after_snapped_rows": 986,
+        "after_snapped_rows": 1009,
+        "after_snapped_rows_alternative": 926,
+        "after_snapped_rows_default": 986,
+        "alternative_only_snapped_rows_by_alternative_class": {
+          "not_split_on_both": 20,
+          "out_of_frame": 3
+        },
         "snapped_rows_by_class": {
           "clean_reconstitution": 1,
           "frame_convention_dependent": 4,
@@ -78,17 +84,18 @@
           "no_transcript_model": 5,
           "not_split_on_both": 788,
           "out_of_frame": 144,
-          "splice_site_unresolved": 11,
+          "splice_site_unresolved": 34,
           "tandem_duplication_or_insertion": 2
         },
         "snapped_rows_by_distance": {
-          "3' 1 nt": 83,
-          "3' 2 nt": 251,
-          "3' 3 nt": 28,
-          "5' 1 nt": 564,
-          "5' 1 nt; 3' 1 nt": 21,
-          "5' 2 nt": 15,
-          "5' 3 nt": 24
+          "alternative: 3' 3 nt": 23,
+          "default: 3' 1 nt": 83,
+          "default: 3' 2 nt; alternative: 3' 1 nt": 251,
+          "default: 3' 3 nt; alternative: 3' 2 nt": 28,
+          "default: 5' 1 nt, 3' 1 nt; alternative: 5' 1 nt": 21,
+          "default: 5' 1 nt; alternative: 5' 1 nt": 564,
+          "default: 5' 2 nt; alternative: 5' 2 nt": 15,
+          "default: 5' 3 nt; alternative: 5' 3 nt": 24
         }
       },
       "4_rna_mechanism": {
@@ -96,7 +103,7 @@
         "after_rna_rows_splice_mediated": 29949,
         "before_mid_exon_dna": 33294,
         "mechanism_moves": {
-          "mid_exon_dna -> splice_mediated": 29463,
+          "mid_exon_dna -> splice_mediated": 29515,
           "no_credible_product -> splice_mediated": 202,
           "splice_site_unresolved -> mid_exon_dna": 939,
           "splice_site_unresolved -> splice_mediated": 30
@@ -106,7 +113,12 @@
           "no_credible_product -> splice_mediated": 63,
           "splice_site_unresolved -> mid_exon_dna": 939,
           "splice_site_unresolved -> splice_mediated": 30
-        }
+        },
+        "mechanism_paired_rows": {
+          "duplicate_key_rows": 158,
+          "unique_key_rows": 41152
+        },
+        "mechanism_unpaired_rows": 0
       },
       "5_aliases": {
         "after_rows_with_a_retired_symbol_partner": 79,
@@ -193,11 +205,14 @@
       },
       "3_snap": {
         "after_snapped_rows": 2,
+        "after_snapped_rows_alternative": 2,
+        "after_snapped_rows_default": 2,
+        "alternative_only_snapped_rows_by_alternative_class": {},
         "snapped_rows_by_class": {
           "not_split_on_both": 2
         },
         "snapped_rows_by_distance": {
-          "5' 2 nt": 2
+          "default: 5' 2 nt; alternative: 5' 2 nt": 2
         }
       },
       "4_rna_mechanism": {
@@ -209,7 +224,11 @@
         },
         "mechanism_moves_with_class_change": {
           "splice_site_unresolved -> splice_mediated": 2
-        }
+        },
+        "mechanism_paired_rows": {
+          "unique_key_rows": 90
+        },
+        "mechanism_unpaired_rows": 0
       },
       "5_aliases": {
         "after_rows_with_a_retired_symbol_partner": 0,
@@ -234,9 +253,9 @@
     "after_rows": 8441,
     "before_rows": 8472,
     "class_counts_after": {
-      "gap_or_deletion": 4,
-      "no_transcript_model": 8277,
-      "not_split_on_both": 148,
+      "gap_or_deletion": 5,
+      "no_transcript_model": 8270,
+      "not_split_on_both": 154,
       "out_of_frame": 7,
       "splice_site_unresolved": 4,
       "tandem_duplication_or_insertion": 1
@@ -252,7 +271,8 @@
     "class_transitions": {
       "(absent: no shared family) -> no_transcript_model": 3,
       "no_transcript_model -> (absent after)": 34,
-      "no_transcript_model -> not_split_on_both": 3
+      "no_transcript_model -> gap_or_deletion": 1,
+      "no_transcript_model -> not_split_on_both": 9
     },
     "defects": {
       "1_cluster": {
@@ -260,14 +280,16 @@
         "after_rows_with_a_named_site_breakpoint": 796,
         "before_ambiguous_breakpoint_rows": 807,
         "named_site_rows_by_class": {
-          "no_transcript_model": 793,
-          "not_split_on_both": 3
+          "gap_or_deletion": 1,
+          "no_transcript_model": 786,
+          "not_split_on_both": 9
         },
         "named_site_rows_by_outcome": {
+          "gap_or_deletion": 1,
           "no_shared_family": 225,
           "no_transcript_model": 77,
-          "not_assessed: shared cluster exon": 716,
-          "not_split_on_both": 3
+          "not_assessed: shared cluster exon": 709,
+          "not_split_on_both": 9
         },
         "partner_breakpoint_assignments": {
           "ambiguous_inconsistent_names": 637,
@@ -284,6 +306,9 @@
       },
       "3_snap": {
         "after_snapped_rows": 0,
+        "after_snapped_rows_alternative": 0,
+        "after_snapped_rows_default": 0,
+        "alternative_only_snapped_rows_by_alternative_class": {},
         "snapped_rows_by_class": {},
         "snapped_rows_by_distance": {}
       },
@@ -292,11 +317,16 @@
         "after_rna_rows_splice_mediated": 0,
         "before_mid_exon_dna": 2,
         "mechanism_moves": {
-          "no_credible_product -> splice_mediated": 743
+          "no_credible_product -> splice_mediated": 755
         },
         "mechanism_moves_with_class_change": {
-          "no_credible_product -> splice_mediated": 3
-        }
+          "no_credible_product -> splice_mediated": 10
+        },
+        "mechanism_paired_rows": {
+          "duplicate_key_rows": 561,
+          "unique_key_rows": 7877
+        },
+        "mechanism_unpaired_rows": 0
       },
       "5_aliases": {
         "after_rows_with_a_retired_symbol_partner": 5,
@@ -330,17 +360,17 @@
         }
       }
     },
-    "unchanged_rows": 8435
+    "unchanged_rows": 8428
   },
   "target_consolidated": {
     "after_rows": 14349,
     "before_rows": 14349,
     "class_counts_after": {
       "ambiguous_junction_register": 95,
-      "clean_reconstitution": 822,
+      "clean_reconstitution": 861,
       "frame_convention_dependent": 52,
       "gap_or_deletion": 116,
-      "no_transcript_model": 6538,
+      "no_transcript_model": 6499,
       "not_split_on_both": 6460,
       "out_of_frame": 52,
       "splice_site_unresolved": 3,
@@ -357,7 +387,7 @@
       "tandem_duplication_or_insertion": 211
     },
     "class_transitions": {
-      "no_transcript_model -> clean_reconstitution": 3,
+      "no_transcript_model -> clean_reconstitution": 42,
       "no_transcript_model -> not_split_on_both": 2,
       "out_of_frame -> frame_convention_dependent": 52,
       "splice_site_unresolved -> not_split_on_both": 22,
@@ -369,14 +399,14 @@
         "after_rows_with_a_named_site_breakpoint": 3970,
         "before_ambiguous_breakpoint_rows": 3970,
         "named_site_rows_by_class": {
-          "clean_reconstitution": 3,
-          "no_transcript_model": 3965,
+          "clean_reconstitution": 42,
+          "no_transcript_model": 3926,
           "not_split_on_both": 2
         },
         "named_site_rows_by_outcome": {
-          "clean_reconstitution": 3,
+          "clean_reconstitution": 42,
           "no_transcript_model": 6,
-          "not_assessed: shared cluster exon": 3959,
+          "not_assessed: shared cluster exon": 3920,
           "not_split_on_both": 2
         },
         "partner_breakpoint_assignments": {
@@ -399,16 +429,19 @@
       },
       "3_snap": {
         "after_snapped_rows": 25,
+        "after_snapped_rows_alternative": 16,
+        "after_snapped_rows_default": 25,
+        "alternative_only_snapped_rows_by_alternative_class": {},
         "snapped_rows_by_class": {
           "no_transcript_model": 2,
           "not_split_on_both": 22,
           "out_of_frame": 1
         },
         "snapped_rows_by_distance": {
-          "3' 1 nt": 9,
-          "3' 2 nt": 9,
-          "3' 3 nt": 5,
-          "5' 1 nt": 2
+          "default: 3' 1 nt": 9,
+          "default: 3' 2 nt; alternative: 3' 1 nt": 9,
+          "default: 3' 3 nt; alternative: 3' 2 nt": 5,
+          "default: 5' 1 nt; alternative: 5' 1 nt": 2
         }
       },
       "4_rna_mechanism": {
@@ -418,16 +451,21 @@
         "mechanism_moves": {
           "mid_exon_dna -> splice_mediated": 5509,
           "no_credible_product -> mid_exon_dna": 3,
-          "no_credible_product -> splice_mediated": 3573,
+          "no_credible_product -> splice_mediated": 3575,
           "splice_site_unresolved -> mid_exon_dna": 17,
           "splice_site_unresolved -> splice_mediated": 6
         },
         "mechanism_moves_with_class_change": {
           "mid_exon_dna -> splice_mediated": 17,
-          "no_credible_product -> splice_mediated": 5,
+          "no_credible_product -> splice_mediated": 44,
           "splice_site_unresolved -> mid_exon_dna": 17,
           "splice_site_unresolved -> splice_mediated": 6
-        }
+        },
+        "mechanism_paired_rows": {
+          "duplicate_key_rows": 18,
+          "unique_key_rows": 13945
+        },
+        "mechanism_unpaired_rows": 386
       },
       "5_aliases": {
         "after_rows_with_a_retired_symbol_partner": 0,
@@ -463,17 +501,17 @@
         }
       }
     },
-    "unchanged_rows": 14269
+    "unchanged_rows": 14230
   },
   "target_starfusion": {
     "after_rows": 8854,
     "before_rows": 8854,
     "class_counts_after": {
       "ambiguous_junction_register": 65,
-      "clean_reconstitution": 605,
+      "clean_reconstitution": 644,
       "frame_convention_dependent": 25,
       "gap_or_deletion": 21,
-      "no_transcript_model": 5999,
+      "no_transcript_model": 5960,
       "not_split_on_both": 2010,
       "out_of_frame": 35,
       "tandem_duplication_or_insertion": 94
@@ -488,7 +526,7 @@
       "tandem_duplication_or_insertion": 94
     },
     "class_transitions": {
-      "no_transcript_model -> clean_reconstitution": 3,
+      "no_transcript_model -> clean_reconstitution": 42,
       "no_transcript_model -> not_split_on_both": 2,
       "out_of_frame -> frame_convention_dependent": 25
     },
@@ -498,14 +536,14 @@
         "after_rows_with_a_named_site_breakpoint": 3728,
         "before_ambiguous_breakpoint_rows": 3728,
         "named_site_rows_by_class": {
-          "clean_reconstitution": 3,
-          "no_transcript_model": 3723,
+          "clean_reconstitution": 42,
+          "no_transcript_model": 3684,
           "not_split_on_both": 2
         },
         "named_site_rows_by_outcome": {
-          "clean_reconstitution": 3,
+          "clean_reconstitution": 42,
           "no_transcript_model": 6,
-          "not_assessed: shared cluster exon": 3717,
+          "not_assessed: shared cluster exon": 3678,
           "not_split_on_both": 2
         },
         "partner_breakpoint_assignments": {
@@ -528,6 +566,9 @@
       },
       "3_snap": {
         "after_snapped_rows": 0,
+        "after_snapped_rows_alternative": 0,
+        "after_snapped_rows_default": 0,
+        "alternative_only_snapped_rows_by_alternative_class": {},
         "snapped_rows_by_class": {},
         "snapped_rows_by_distance": {}
       },
@@ -542,8 +583,13 @@
         },
         "mechanism_moves_with_class_change": {
           "mid_exon_dna -> splice_mediated": 16,
-          "no_credible_product -> splice_mediated": 5
-        }
+          "no_credible_product -> splice_mediated": 44
+        },
+        "mechanism_paired_rows": {
+          "duplicate_key_rows": 8,
+          "unique_key_rows": 8838
+        },
+        "mechanism_unpaired_rows": 8
       },
       "5_aliases": {
         "after_rows_with_a_retired_symbol_partner": 0,
@@ -579,7 +625,7 @@
         }
       }
     },
-    "unchanged_rows": 8824
+    "unchanged_rows": 8785
   },
   "tcga_gtex": {
     "after_rows": 135004,
@@ -653,12 +699,20 @@
         "before_out_of_frame_alt_in_frame": 733
       },
       "3_snap": {
-        "after_snapped_rows": 1,
+        "after_snapped_rows": 5,
+        "after_snapped_rows_alternative": 5,
+        "after_snapped_rows_default": 1,
+        "alternative_only_snapped_rows_by_alternative_class": {
+          "not_split_on_both": 2,
+          "out_of_frame": 2
+        },
         "snapped_rows_by_class": {
-          "no_transcript_model": 1
+          "no_transcript_model": 1,
+          "splice_site_unresolved": 4
         },
         "snapped_rows_by_distance": {
-          "3' 3 nt": 1
+          "alternative: 3' 3 nt": 4,
+          "default: 3' 3 nt; alternative: 3' 2 nt": 1
         }
       },
       "4_rna_mechanism": {
@@ -666,7 +720,7 @@
         "after_rna_rows_splice_mediated": 119883,
         "before_mid_exon_dna": 86540,
         "mechanism_moves": {
-          "mid_exon_dna -> splice_mediated": 82248,
+          "mid_exon_dna -> splice_mediated": 83852,
           "no_credible_product -> mid_exon_dna": 28,
           "no_credible_product -> splice_mediated": 35086,
           "splice_site_unresolved -> no_credible_product": 1
@@ -675,7 +729,12 @@
           "mid_exon_dna -> splice_mediated": 419,
           "no_credible_product -> splice_mediated": 547,
           "splice_site_unresolved -> no_credible_product": 1
-        }
+        },
+        "mechanism_paired_rows": {
+          "duplicate_key_rows": 1718,
+          "unique_key_rows": 132746
+        },
+        "mechanism_unpaired_rows": 504
       },
       "5_aliases": {
         "after_rows_with_a_retired_symbol_partner": 36,

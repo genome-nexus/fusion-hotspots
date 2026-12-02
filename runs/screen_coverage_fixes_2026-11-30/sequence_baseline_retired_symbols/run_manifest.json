@@ -1,28 +1,28 @@
 {
  "schema_version": "domain_function_seq/2",
- "generated": "2026-12-01T16:12:35Z",
- "code_sha": "847a7040b98efd48b57b3805d6b23cd0284f7441",
- "code_dirty": true,
+ "generated": "2026-12-02T01:22:09Z",
+ "code_sha": "0692321438bf7e886fde2a1cad046dcf2f61e6b0",
+ "code_dirty": false,
  "input_screen": "runs/.coverage_fixes_work/baseline_retired_rows.tsv.gz",
  "input_screen_sha256": "13f2ab5bf40e9831169959294839fd1b5882bfaeff69e2f8b3ad84e568d87b33",
  "records_fingerprint": {
   "schema_version": "domain_function_seq/2",
-  "records_version": 3,
+  "records_version": 4,
   "screen_sha256": "13f2ab5bf40e9831169959294839fd1b5882bfaeff69e2f8b3ad84e568d87b33",
   "transcript_caches": {
    "GRCh37": "6e0c32a4df812b3d89029712b3328d63a2daaf9860ea912f33e5597d3647e03f",
    "GRCh38": "aadc9fd188d258f1e28f6aae84e80b48bd24213d5c939318414a41307d831653"
   },
   "code": {
-   "cfh.domain_function.record": "3a8fdc4d909c35faa93c5b21fd64fb9574c659f32ecfbd73bd23df0043217056",
-   "cfh.mapping.junction_translation": "625ed3581c10acfa63e90c9f4a6ad0db1632e0fe781f9cc25c41997cbd688b9e",
+   "cfh.domain_function.record": "92448140b676ce3989e5d7d408d98f2f7c70d2979dba1cc22149d6c268c6b5c0",
+   "cfh.mapping.junction_translation": "0f993f197b056e9800f4475f1cf86f05e3cda3ba9327ebea0249de49cbd46e91",
    "cfh.mapping.junction_domain_classifier": "66e76f0acfae8d125a69c4397905d757fc61e37e085db0b67265a1345bb76afd",
-   "cfh.mapping.transcript_models": "788d4e2aeb0cfb14c3f4eed25081e3c05055503288c16078c09913627bb84b5f",
-   "cfh.mapping.junction_event": "6eddcf2185fb476aeeec5f12ccb74154ad14f7f927abf9b35d7cca383b1a1cc4",
-   "cfh.mapping.gene_aliases": "7466316f3a2ee49753ee2518f16c81e0be69fc058858d05176c69b3cc75acab9"
+   "cfh.mapping.transcript_models": "c80d3d20598a3f2ea140f0b1c6bfc8d0f1d7317ba3542f4af74551f5b79d488b",
+   "cfh.mapping.junction_event": "58975a998cced175719170835dc6a10a3a940929ef1915a2573ba36004edba50",
+   "cfh.mapping.gene_aliases": "6fcc15c5d73b89ff75701e170dea804f021016b37503cd11b2cf077fe6c41970"
   }
  },
- "records_cache_reused": false,
+ "records_cache_reused": true,
  "translated_classes": [
   "clean_reconstitution",
   "tandem_duplication_or_insertion",

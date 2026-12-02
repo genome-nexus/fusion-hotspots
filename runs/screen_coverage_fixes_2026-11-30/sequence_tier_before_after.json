@@ -2,7 +2,7 @@
   "after_records": {
     "likely_broken": 147,
     "likely_intact": 2227,
-    "not_assessed": 89,
+    "not_assessed": 91,
     "uncertain": 589
   },
   "baseline_records": {
@@ -24,7 +24,7 @@
   },
   "new_records_from_recovered_rows": {
     "likely_intact": 12,
-    "not_assessed": 1,
+    "not_assessed": 3,
     "uncertain": 5
   },
   "rebuild": {

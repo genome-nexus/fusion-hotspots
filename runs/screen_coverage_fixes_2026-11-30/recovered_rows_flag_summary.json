@@ -41,7 +41,7 @@
   },
   "target_consolidated": {
     "by_reason_and_judged_class": {
-      "new_translated_class|clean_reconstitution": 3,
+      "new_translated_class|clean_reconstitution": 42,
       "translated_under_alternative_convention|ambiguous_junction_register": 2,
       "translated_under_alternative_convention|clean_reconstitution": 11,
       "translated_under_alternative_convention|gap_or_deletion": 14,
@@ -50,33 +50,36 @@
     "flag_counts": {
       "breakpoint_repeat_flag": {
         "flagged": 9,
-        "pass": 45
+        "pass": 84
       },
       "genomic_similarity_flag": {
-        "flagged": 54
+        "flagged": 92,
+        "pass": 1
       },
       "normal_recurrence_flag": {
-        "pass": 54
+        "pass": 93
       },
       "paralog_sequence_flag": {
-        "flagged": 16,
-        "pass": 38
+        "flagged": 51,
+        "not_assessed": 1,
+        "pass": 41
       },
       "read_evidence_flag": {
-        "pass": 54
+        "pass": 93
       },
       "sample_burden_flag": {
-        "flagged": 54
+        "flagged": 92,
+        "pass": 1
       }
     },
-    "rows": 54,
+    "rows": 93,
     "strict_clean_rows": 0,
     "strict_fusions": [],
     "strict_rows": 0
   },
   "target_starfusion": {
     "by_reason_and_judged_class": {
-      "new_translated_class|clean_reconstitution": 3,
+      "new_translated_class|clean_reconstitution": 42,
       "translated_under_alternative_convention|ambiguous_junction_register": 1,
       "translated_under_alternative_convention|clean_reconstitution": 6,
       "translated_under_alternative_convention|gap_or_deletion": 8,
@@ -84,26 +87,29 @@
     },
     "flag_counts": {
       "breakpoint_repeat_flag": {
-        "pass": 27
+        "pass": 66
       },
       "genomic_similarity_flag": {
-        "flagged": 27
+        "flagged": 65,
+        "pass": 1
       },
       "normal_recurrence_flag": {
-        "pass": 27
+        "pass": 66
       },
       "paralog_sequence_flag": {
-        "flagged": 9,
+        "flagged": 47,
+        "not_assessed": 1,
         "pass": 18
       },
       "read_evidence_flag": {
-        "pass": 27
+        "pass": 66
       },
       "sample_burden_flag": {
-        "flagged": 27
+        "flagged": 65,
+        "pass": 1
       }
     },
-    "rows": 27,
+    "rows": 66,
     "strict_clean_rows": 0,
     "strict_fusions": [],
     "strict_rows": 0

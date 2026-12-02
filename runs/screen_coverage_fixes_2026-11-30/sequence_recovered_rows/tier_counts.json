@@ -4,14 +4,14 @@
  "overall_records": {
   "uncertain": 5,
   "likely_intact": 14,
-  "not_assessed": 1
+  "not_assessed": 3
  },
  "overall_distinct_sequences": {
   "uncertain": 5,
   "likely_intact": 14,
-  "not_assessed": 1
+  "not_assessed": 2
  },
- "distinct_sequences": 20,
+ "distinct_sequences": 21,
  "records": {
   "depmap_22q2|ambiguous_junction_register": {
    "likely_intact": 2
@@ -27,10 +27,10 @@
    "uncertain": 2
   },
   "target_consolidated|clean_reconstitution": {
-   "not_assessed": 1
+   "not_assessed": 3
   },
   "target_starfusion|clean_reconstitution": {
-   "not_assessed": 1
+   "not_assessed": 3
   },
   "tcga_gtex|ambiguous_junction_register": {
    "likely_intact": 2
@@ -54,10 +54,10 @@
    "uncertain": 2
   },
   "target_consolidated|clean_reconstitution": {
-   "not_assessed": 3
+   "not_assessed": 42
   },
   "target_starfusion|clean_reconstitution": {
-   "not_assessed": 3
+   "not_assessed": 42
   },
   "tcga_gtex|ambiguous_junction_register": {
    "likely_intact": 18
@@ -81,10 +81,10 @@
    "uncertain": 2
   },
   "target_consolidated|clean_reconstitution": {
-   "not_assessed": 3
+   "not_assessed": 42
   },
   "target_starfusion|clean_reconstitution": {
-   "not_assessed": 3
+   "not_assessed": 42
   },
   "tcga_gtex|ambiguous_junction_register": {
    "likely_intact": 18

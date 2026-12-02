@@ -1,8 +1,8 @@
 {
   "run": "screen_coverage_fixes_2026-11-30",
   "base": "origin/main a35c66599d7f8fc29c81c29d3a572f70a658ab5b",
-  "screen_code_commit": "427a40e (src/ unchanged through b98084c; uniprot.py changed at 777b856, used only by the sequence passes)",
-  "sequence_code_commit": "83e86913a3612312a984177a1e90aba4751ae587",
+  "screen_code_commit": "6c5e0d0 (review round 1; all screens, the PCAWG stages and the flag/sequence passes ran at this src/)",
+  "sequence_code_commit": "6c5e0d0",
   "inputs": {
     "msk_archive": {
       "path": "runs/.domain_screen_pilot_work/dl_msk/msk_impact_50k_2026.tar.gz",
@@ -42,7 +42,8 @@
     },
     "hgnc_previous_symbols": {
       "path": "src/cfh/mapping/data/hgnc_previous_symbols.tsv.gz",
-      "sha256": "78ea6edc427f00a6cf4ef444043744ef16152fd9ed78ade887bcb71fe03e0eea"
+      "sha256": "2d81f2316dc0664a67eb59775d911b42926068410a32e22a7425d582f2bc44d8",
+      "note": "regenerated from the HGNC complete set downloaded 2026-12-01 (sha256 93072525...)"
     }
   },
   "input_notes": {
@@ -70,5 +71,6 @@
     "sequence_baseline_retired": "python -I scripts/domain_function_seq.py --screen runs/.coverage_fixes_work/baseline_retired_rows.tsv.gz (the pilot's combined_candidates rows with a retired-symbol partner) ... --out runs/.coverage_fixes_work/seq_baseline_retired",
     "rebuild_baseline": "build_records over runs/domain_screen_pilot_2026-11-10/combined_candidates.tsv.gz with this branch; record IDs compared with runs/domain_function_seq_2026-11-11/chimera_records.json.gz",
     "assemble": "python -I scripts/screen_coverage_report.py"
-  }
+  },
+  "review_round_1": "round-0 outputs (PR head 96f9b65) kept for comparison; report_tables.md has the round-1 section. The first round-1 PCAWG/TARGET runs at bf0bc03 were stopped when CHURC1-FNTB::CHURC1 showed the guard needed the symmetric case; all outputs here are from 6c5e0d0."
 }

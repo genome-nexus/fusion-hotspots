@@ -1,11 +1,17 @@
 # Screen coverage fixes: before / after
 
 **Headline unchanged.** No cohort gains a convincing clean domain-completing
-fusion. Every row the fixes newly put in a translated class (or in one under the
-alternative coordinate convention) was run through the pilot's artefact flags
-and strict test. **0 of 1,576 such rows are strict and clean** in any of the four
-open RNA tables. MSK-IMPACT has no clean row before or after. The PCAWG DNA screen
-still has 0 clean rows, and all 16 of its non-trivial rows stay `not_assessed`.
+fusion.
+
+- **RNA tables.** Every row the fixes newly put in a translated class, or in one under the alternative coordinate convention, was run through the pilot's artefact flags and strict test, judged on the spans and junction sequence of the convention being judged. **0 of 1,654 such rows are strict and clean** in any of the four open RNA tables.
+- **MSK-IMPACT** has no clean row before or after.
+- **PCAWG** still has 0 clean rows. All 17 of its non-trivial rows (16 before; the new row is described below) stay `not_assessed`.
+
+Every newly clean row is a known artefact pattern, not a candidate:
+
+- **HIF3A::EPAS1 (202 rows) and EPAS1::HIF3A (1).** HIF3A::EPAS1 is a single chr19→chr2 junction. 161 of its 202 rows come from normal samples (normal-recurrence flagged), it is a 97% parental match over the 100-nt junction window (paralog-sequence flagged), and most rows have 2 split reads.
+- **NME1-NME2::NME1 (84 rows: 3 junctions, the same TARGET samples reported by both TARGET tables).** These are read-through, carry 1–4 split reads, and are paralog-flagged (2 rows `not_assessed`).
+- **Septin pairs (12 clean rows), recovered through the alias fix.** All paralog-flagged.
 
 BEFORE comes from three places:
 
@@ -13,89 +19,104 @@ BEFORE comes from three places:
 - **MSK-IMPACT:** re-run at `origin/main` on the re-downloaded archive. It reproduces the pilot's 90 rows and class counts exactly.
 - **PCAWG:** re-run at `origin/main`. It matches #161 except for one Genome Nexus annotation row (482 → 481).
 
-AFTER is this branch. The screens ran at `427a40e`. `src/` was unchanged after that except `uniprot.py`, which only the sequence passes use. Full tables are in `report_tables.md`; per-row changes are in `changed_rows/`. Commands, input hashes and caches are in `run_manifest.json`.
+AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1. Full tables, including a section comparing this run with the reviewed PR head `96f9b65`, are in `report_tables.md`. Per-row changes are in `changed_rows/`; commands, input hashes and caches are in `run_manifest.json`.
 
 ## What each fix recovered
 
 | Fix | MSK | TARGET SF | TARGET cons. | DepMap | TCGA+GTEx | PCAWG |
 |---|---:|---:|---:|---:|---:|---:|
 | 1. ambiguous-breakpoint rows, before → after | 2 → 2 | 3,728 → 0 | 3,970 → 0 | 202 → 0 | 35,623 → 2 | 807 → 47 |
-| 1. … resolved by gene name, now a real call | 0 | 5 | 5 | 63 | 547 | 3 |
-| 1. … resolved, but the product reuses a shared cluster exon (counted not_assessed) | 0 | 3,717 | 3,959 | 139 | 35,071 | 716 |
+| 1. … resolved by gene name, now a real call | 0 | 44 | 44 | 63 | 547 | 10 |
+| 1. … resolved, but the product is one partner's own isoform (counted not_assessed) | 0 | 3,678 | 3,920 | 139 | 35,071 | 709 |
 | 2. out_of_frame but in frame under the other convention → `frame_convention_dependent` | 1 | 25 | 52 | 476 (+4 via fix 3) | 733 | 0 |
-| 3. rows snapped ≤3 nt onto a splice site | 2 | 0 | 25 | 986 | 1 | 0 |
-| 4. RNA `mid_exon_dna` → `splice_mediated` (label only) | — | 2,766 | 5,509 | 29,463 | 82,248 | — |
-| 5. input rows whose partner now resolves via its current symbol | 22 | 689 | 791 | 332 | 461 | 34 |
-| 5. events whose retired symbol resolves under neither name (counted) | 1 | 35 | 35 | 695 | 19,501 | 2 |
-| 7. PCAWG `breakpoint_repeat_flag` not_assessed | | | | | | 161 → 0 |
+| 3. rows snapped ≤3 nt onto a splice site: default / alternative / either | 2 / 2 / 2 | 0 / 0 / 0 | 25 / 16 / 25 | 986 / 926 / 1,009 | 1 / 5 / 5 | 0 |
+| 4. RNA `mid_exon_dna` → `splice_mediated` (label only) | — | 2,766 | 5,509 | 29,515 | 83,852 | — |
+| 5. input rows whose partner resolves via its current symbol (gene ID checked) | 22 | 689 | 791 | 332 | 461 | 34 |
+| 5. events whose retired symbol is not accepted under either name (counted) | 1 | 35 | 35 | 695 | 19,501 | 2 |
+| 7. PCAWG `breakpoint_repeat_flag` not_assessed | | | | | | 161 → 0 (115 flagged, 56 pass) |
 
 **1. Gene clusters.**
 - **Scale.** 44,332 rows were "ambiguous genomic breakpoints" before (the investigation estimated ~48,408; I could not reproduce that definition). 44,317 are now assigned from the partner the row names, provided the named position lies in that gene's own locus and the other position in the other partner's.
-- **Shared exons.** Protocadherin and UGT1A genes share their constant exons, so 43,602 of those products are just the 5' gene's own isoform (variable exon 1 spliced to the shared exons). They are now an explicit `no_transcript_model` row ("shared cluster exon; not assessed"), never a domain call.
-- **Real recoveries:** 209 clean, 414 `not_split_on_both`, plus 92 other `no_transcript_model` reasons. The clean rows are HIF3A::EPAS1 (202) and EPAS1::HIF3A (1), which were "ambiguous" only because the positional check ignores chromosomes (HIF3A's chr19 coordinate falls inside EPAS1's chr2 locus), plus NME1-NME2::NME1 (6).
+- **One partner's own isoform.** A product is a single gene's isoform only if both of these hold:
+  - the partners are on the same chromosome (from the row's sites) and the same strand;
+  - either every kept 3' coding piece overlaps a coding exon of the 5' transcript, or every kept 5' coding piece overlaps one of the 3' transcript's.
+
+  Only the coding sequence that survives the junction is compared. The check runs on both coordinate conventions. An overlap with an unknown chromosome is `not_assessed`, never passed. 43,517 named-site products are such isoforms (protocadherin and UGT1A shared constant exons; read-throughs such as CHURC1-FNTB::CHURC1).
+- **Real calls:** 287 clean, 420 `not_split_on_both`, 1 gap, plus 92 other `no_transcript_model` reasons. The clean rows are the artefact-prone HIF3A::EPAS1, EPAS1::HIF3A and NME1-NME2::NME1 rows above. HIF3A::EPAS1 had been "ambiguous" only because the positional check ignores chromosomes: HIF3A's chr19 coordinate falls inside EPAS1's chr2 locus.
+- **PCAWG ISY1::ISY1-RAB43.** The new PCAWG row joins ISY1 exons 1–10 to ISY1-RAB43's last two exons, skipping ISY1 exon 11 and reading into RAB43. The path leaves both genes' exons, so it is a two-segment product, not an isoform. It is not a candidate: the Isy1 domain comes from ISY1 on both sides, it is a gap call, and its final tier is `not_assessed`.
 - **Not assigned (counted):** 2 rows without gene names, and partner breakpoints whose names contradict their positions.
 
 **2. Frame.**
-- **What changed.** All 1,287 `out_of_frame` rows that are in frame under the 3'-base-dropped convention become `frame_convention_dependent`. Both frame statuses are reported, plus the class under the alternative convention (`alternative_convention_class`). 4 more DepMap rows reach this class through the fix-3 snap. No other class is relabelled.
-- **Alternative-convention classes:** 749 clean, 379 tandem/insertion, 148 gap, 9 ambiguous register, 4 premature stop, 2 not split.
-- **Flags.** Each RNA row was flagged and judged on its alternative class; the one MSK row (HCK::LYN, a gap) was not. None is strict and clean. Two pass all flags as non-clean calls: COX4I1::COX4I2 (a 47-residue insertion) and SERPINA10::SERPINA12 (a 90-residue insertion). Each is one TCGA tumor sample with 3 or 1 split reads, so neither is a candidate.
+- **What changed.** All 1,287 `out_of_frame` rows that are in frame under the 3'-base-dropped convention become `frame_convention_dependent`; 4 more DepMap rows reach this class through the fix-3 snap. Both frame statuses are reported, plus the alternative convention's class, domain spans, identity, junction window, 3' coordinate and snap. No other class is relabelled.
+- **Alternative-convention classes** (RNA): 749 clean, 379 tandem/insertion, 147 gap, 9 ambiguous register, plus 4 premature stop and 2 not split. MSK's one row (HCK::LYN) is a gap.
+- **Flags.** The 1,284 RNA rows with a translated alternative class were flagged and audited on that convention's own spans and junction sequence.
+  - Re-auditing on the alternative spans instead of the default ones changes no minor-side verdict and no strict status. None of the 749 alternative-clean rows was strict before or is now.
+  - Two rows are strict but not clean: COX4I1::COX4I2 (a 47-residue insertion) and SERPINA10::SERPINA12 (a 90-residue insertion). Each is one TCGA tumor sample with 3 or 1 split reads, so neither is a candidate.
 
-**3. Near-splice-site rows.** RNA junctions and `IMPRECISE` DNA breakpoints 1–3 nt from the splice site they rely on are moved onto it (`SPLICE_SNAP_MAX_NT = 3`), recorded in `splice_site_snap` and in the per-side nt columns. Precise DNA breaks are never moved. 1,014 rows were snapped. `splice_site_unresolved` falls from 1,177 → 208 in DepMap and 26 → 3 in TARGET consolidated. Snapped rows land mostly in `not_split_on_both` (812), `out_of_frame` (145) and `gap_or_deletion` (31).
+**3. Near-splice-site rows.** RNA junctions and `IMPRECISE` DNA breakpoints 1–3 nt from the splice site they rely on are moved onto it (`SPLICE_SNAP_MAX_NT = 3`). Precise DNA breaks are never moved.
+- **Recording.** The move is recorded per convention, in `*_splice_snap_nt` and `alternative_convention_*_splice_snap_nt`. Under the dropped-base convention the distance is measured from the convention-adjusted coordinate, which is also reported (`alternative_convention_three_prime_position`). `splice_site_snap` names the convention, e.g. `alternative: 3' 3 nt`.
+- **Counts.** 1,041 rows snapped under either convention; 27 of them only under the alternative convention.
+- **Effect.** `splice_site_unresolved` falls from 1,177 → 208 in DepMap and 26 → 3 in TARGET consolidated.
 
-**4. RNA junction labels.** Open-table rows carry `junction_evidence = rna_splice_junction`. A last-base/first-base exon join on annotated splice sites is labelled `splice_mediated`. 119,986 rows were relabelled. The relabel by itself changes no class: the 482 relabelled rows that changed class are all `out_of_frame → frame_convention_dependent` (fix 2).
+**4. RNA junction labels.** Open-table rows carry `junction_evidence = rna_splice_junction`. A last-base/first-base exon join on annotated splice sites is labelled `splice_mediated`.
+- **Count.** 121,642 rows were relabelled. Equal-sized duplicate-key groups are now paired; 898 rows in groups that cannot be paired are counted separately (`mechanism_unpaired_rows`).
+- **No class change.** The relabel by itself changes no class: the 482 relabelled rows that changed class are all `out_of_frame → frame_convention_dependent` (fix 2).
 
 **5. Retired symbols.**
-- **The map.** An explicit HGNC previous-symbol map (`src/cfh/mapping/data/hgnc_previous_symbols.tsv.gz`, dated and hashed), consulted only after Genome Nexus 404s the symbol as given. It covers MARCH*, SEPT*, MTL5 and others; EGFR::SEPT14 in MSK now resolves.
-- **Unresolved symbols.** A retired symbol whose current symbol also fails (HIST1H2BM, AIM1, IGH@, IGL@, WRB…) is listed and counted in the screen summary with a `not_assessed` note, and warned on stderr. It is never a silent "no transcript".
-- **Downstream.** UniProt was still queried with the old symbol, so `uniprot.py` now queries the current symbol and refetches cache entries looked up otherwise. That moves 37 existing sequence records from `not_assessed` to `likely_intact`.
+- **The map.** An explicit HGNC previous-symbol map (`src/cfh/mapping/data/hgnc_previous_symbols.tsv.gz`, HGNC 2026-12-01, hashed, with each current gene's Ensembl gene ID). It is consulted only after Genome Nexus 404s the symbol as given, and it covers MARCH*, SEPT*, MTL5 and others; EGFR::SEPT14 in MSK now resolves.
+- **Identity checks.** A transcript found under the current symbol is accepted only when its Genome Nexus `geneId` equals HGNC's (and annotated isoforms are filtered the same way). Where the row reports the partner's strand, it must match. Otherwise the alias is `not_assessed`, listed and counted. Every alias accepted at the reviewed PR head also passes the gene-ID check (the per-cohort alias counts are unchanged), and no row failed the strand check.
+- **Downstream.** UniProt lookups use the current symbol, which moves 37 existing sequence records from `not_assessed` to `likely_intact`.
 
-**6. Selenoproteins (113 rows): not modelled.** These rows are now an explicit, counted reason: `not_assessed: selenoprotein parent (in-frame UGA selenocysteine recoding is not modelled)`, reported in `tier_counts` as `unbuilt_rows_not_assessed`. Recoding depends on a SECIS element in the 3' UTR, which in a fusion comes from the partner, so I judged correct handling out of scope.
+**6. Selenoproteins (113 rows): not modelled.** They are an explicit, counted reason: `not_assessed: selenoprotein parent (in-frame UGA selenocysteine recoding is not modelled)`.
 
-**7. PCAWG repeats.**
-- **The tracks.** The flags stage reads the pilot's hg19 `genomicSuperDups` and `rmsk`, SHA-256-checked; a missing or different file stops the stage. `breakpoint_repeat_flag` is now flagged on 109 rows and passes on 55 (it was 161 `not_assessed`).
-- **Tiers.** The final DNA tiers stay `not_assessed` (16 rows), because PCAWG consensus calls carry no split-read counts.
+**7. PCAWG repeats.** The flags stage reads the pilot's hg19 `genomicSuperDups` and `rmsk`, SHA-256-checked; a missing or different file stops the stage. `breakpoint_repeat_flag` is flagged on 115 rows and passes on 56 (it was 161 `not_assessed`). The final DNA tiers stay `not_assessed`, because PCAWG consensus calls carry no split-read counts.
 
-**8. Fail-safes.** The handoff export reads PCAWG inputs only through `pcawg_run_files`, which raises on a missing file. Leaving the DNA cases out takes an explicit `--exclude-pcawg`, recorded in the package. The PCAWG screen script raises on any missing input. A test fails while any committed PCAWG records/metrics copy exists outside `runs/pcawg_tcga_sv_screen_2026-11-13`.
+**8. Fail-safes.**
+- **Missing inputs.** The handoff export reads PCAWG inputs only through `pcawg_run_files`, which raises on a missing file, and the PCAWG screen script raises on any missing input.
+- **Duplicate copies.** `pcawg_scorer_copies` finds committed duplicates by content: a byte- or decompressed-identical copy, or any records/metrics file holding `pcawg_tcga_sv` records. A test fails while any exists.
 
 ## Classes and tiers
 
 | Class (shared-family rows) | MSK | TARGET SF | TARGET cons. | DepMap | TCGA+GTEx | PCAWG |
 |---|---|---|---|---|---|---|
-| clean_reconstitution | 0 → 0 | 602 → 605 | 819 → 822 | 9,567 → 9,597 | 24,728 → 24,914 | 0 → 0 |
+| clean_reconstitution | 0 → 0 | 602 → 644 | 819 → 861 | 9,567 → 9,597 | 24,728 → 24,914 | 0 → 0 |
 | ambiguous_junction_register | 0 → 0 | 65 → 65 | 95 → 95 | 1,802 → 1,821 | 9,449 → 9,467 | 0 → 0 |
-| gap_or_deletion | 0 → 0 | 21 → 21 | 116 → 116 | 243 → 274 | 809 → 809 | 4 → 4 |
+| gap_or_deletion | 0 → 0 | 21 → 21 | 116 → 116 | 243 → 274 | 809 → 809 | 4 → 5 |
 | tandem_duplication_or_insertion | 2 → 2 | 94 → 94 | 211 → 211 | 317 → 319 | 1,286 → 1,286 | 1 → 1 |
 | out_of_frame | 2 → 1 | 60 → 35 | 103 → 52 | 585 → 253 | 4,010 → 3,277 | 7 → 7 |
 | frame_convention_dependent | 0 → 1 | 0 → 25 | 0 → 52 | 0 → 480 | 0 → 733 | 0 → 0 |
 | splice_site_unresolved | 3 → 1 | 0 → 0 | 26 → 3 | 1,177 → 208 | 20 → 19 | 4 → 4 |
-| not_split_on_both | 66 → 68 | 2,008 → 2,010 | 6,436 → 6,460 | 20,904 → 21,785 | 46,911 → 47,290 | 145 → 148 |
-| no_transcript_model | 17 → 17 | 6,004 → 5,999 | 6,543 → 6,538 | 6,715 → 6,652 | 47,751 → 47,205 | 8,311 → 8,277 |
+| not_split_on_both | 66 → 68 | 2,008 → 2,010 | 6,436 → 6,460 | 20,904 → 21,785 | 46,911 → 47,290 | 145 → 154 |
+| no_transcript_model | 17 → 17 | 6,004 → 5,960 | 6,543 → 6,499 | 6,715 → 6,652 | 47,751 → 47,205 | 8,311 → 8,270 |
 
-No row left a translated class in any cohort. The pilot's strict junctions (5, all TCGA+GTEx) can only lose that status: the fixes only add shared-family calls to samples, so the burden flag can only rise.
+No row left a translated class in any cohort.
 
 | Sequence tier (records) | Before | After |
 |---|---:|---:|
 | likely_intact | 2,178 | 2,227 |
 | uncertain | 584 | 589 |
 | likely_broken | 147 | 147 |
-| not_assessed | 125 | 89 |
+| not_assessed | 125 | 91 |
 
-- **Baseline records.** Re-building all 56,216 rows of the pilot's `combined_candidates` with this branch gives the same 3,034 record IDs. 113 rows are now the explicit selenoprotein reason.
-- **Tier moves.** 37 records move `not_assessed → likely_intact` (fix 5, UniProt). 18 new records come from recovered rows: 12 likely_intact, 5 uncertain, 1 not_assessed. Every one of those rows fails the strict flag test.
-- **PCAWG.** Sequence tiers (4 likely_broken, 1 uncertain, 11 not_assessed over 16 rows) and final tiers are unchanged.
+- **Baseline records.** Re-building all 56,216 rows of the pilot's `combined_candidates` with this branch (RECORDS_VERSION 4) gives the same 3,034 record IDs. 113 rows are the explicit selenoprotein reason.
+- **Tier moves.** 37 records move `not_assessed → likely_intact` (fix 5).
+- **New records.** 20 come from recovered rows: 12 likely_intact, 5 uncertain, and 3 not_assessed (the NME1-NME2 read-through has no reviewed UniProt entry). None of their rows passes the strict flag test. Sequence tiers are plausibility only; the flags decide "convincing".
+- **PCAWG.** Final tiers are 17 `not_assessed`. Sequence tiers: 4 likely_broken, 2 uncertain, 11 not_assessed.
 
 ## Named cases
 
-FLI1::ERG, STAT5B::STAT5A, GPC4::GPC3, GPC3::GPC4, LPO::MPO, PIM3::ULK1 and MAP3K3::STRADA have the same class counts in every cohort. Only their RNA mechanism label changed, to `splice_mediated`. Three named rows changed, all through fix 2:
+FLI1::ERG, STAT5B::STAT5A, GPC4::GPC3, GPC3::GPC4, LPO::MPO, PIM3::ULK1 and MAP3K3::STRADA have the same class counts in every cohort. Only their RNA mechanism label changed, to `splice_mediated`. Every named case's class and alternative class are identical to the reviewed PR head.
 
-- **GPC6::GPC5:** one DepMap row and one TCGA+GTEx row, `out_of_frame → frame_convention_dependent`. Under the alternative convention each is a 413-residue deletion.
+Three named rows changed against the pre-fix baseline, all through fix 2; none is clean under either convention:
+
+- **GPC6::GPC5:** one DepMap row and one TCGA+GTEx row go `out_of_frame → frame_convention_dependent`. Under the alternative convention each is a 413-residue deletion.
 - **HCK::LYN:** one MSK row, the same move. Under the alternative convention it is a 4-residue deletion.
 
-None is clean under either convention. MAP3K3::STRADA now has an assessed repeat flag (pass); its final tier is still `not_assessed`.
+MAP3K3::STRADA now has an assessed repeat flag (pass); its final tier is still `not_assessed`.
 
 ## Not done
 
-- **The duplicate PCAWG copy is not on `main`.** It lives in open PR #160 (`runs/domain_stability_plm_2026-11-13/inputs/`). This PR re-runs PCAWG, so that copy is now stale. The new test fails on the #160 tree; #160 must read through `pcawg_run_files` and drop its copy.
-- **The positional locus check ignores chromosomes.** It is still used for every row with one in-locus site. Only named-site rows are protected, which is how HIF3A::EPAS1 surfaced. Fixing it would change existing calls, so it is left for a separate change.
-- **Flags and sequence scoring were re-run only for the affected rows.** Flags ran on the samples containing recovered rows (whole samples, so burden is complete); sequence scoring ran on the recovered and rescored records. The full pilot flag pass and sequence step were not re-run.
+- **The duplicate PCAWG copy is not on `main`.** It lives in open PR #160 (`runs/domain_stability_plm_2026-11-13/inputs/`), and is now stale because this PR re-runs PCAWG. The test fails on the #160 tree; #160 must read through `pcawg_run_files` and drop its copy.
+- **The positional locus check ignores chromosomes.** It is still used for rows with one in-locus site; only named-site rows are protected. Fixing it would change existing calls, so it is left for a separate change.
+- **Flags and sequence scoring were re-run only for the affected rows.** Flags ran on the samples containing recovered rows (whole samples, so burden is complete); sequence scoring ran on recovered and rescored records. The full pilot flag pass and sequence step were not re-run.
 - **`frame_convention_dependent` rows get no sequence record or tier.** The frame is not called for them.
