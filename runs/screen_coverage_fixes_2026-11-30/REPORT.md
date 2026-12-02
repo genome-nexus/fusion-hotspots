@@ -47,6 +47,38 @@ Two false-clean / silent-suppression paths found by the round-2 review are fixed
 
 **Headline still holds:** no convincing clean domain-completing fusion in any cohort.
 
+## Review round 4
+
+Code fixes in `20d9d75`; every regression test fails on `ef9bc23` and passes now.
+
+| Finding | Fix | Regression test |
+|---|---|---|
+| 1. PCAWG aggregates counted rejected Pfam labels as shared-family results | One predicate, `known_family()` (a Pfam label not from a rejected transcript), for every PCAWG aggregate: the screen summary's family rows and gene-pair events, the ambiguous-breakpoint counts, donor burden and the kinase table. Rejected labels are reported separately. The open-table screen summary likewise excludes rejected rows. | `test_r4_rejected_pfam_labels_are_not_shared_family_aggregates`; on the committed output, `test_r4_committed_pcawg_summary_excludes_rejected_pfam_labels` |
+| 2. An alias rejected on gene ID kept its read support | Gene-ID, strand and malformed-strand rejections take one path (`_alias_problem`): the call is voided, read support blanked and the row kept as `not_assessed` with the rejection reason, even when unshared rows are omitted. | `test_r4_gene_id_rejected_alias_is_not_assessed_with_no_read_support` |
+| 3. A malformed reported strand skipped the alias check | A strand that is not ASCII `+` or `-` (U+2212, `bogus`, `+/-`) marks the row `not_assessed` and is counted. It is not a hard failure, because one bad cell should not abort a multi-hour screen, and the row is never passed. A blank strand is still allowed: the gene ID has been checked. | `test_r4_malformed_reported_strand_is_not_assessed_never_clean` (control: `test_r4_ascii_strands_and_blank_still_behave`) |
+| Optional: a passthrough column could overwrite a voided value | `screen_cohort()` raises if a passthrough column collides with a screen column. Neither production caller collides. | `test_r4_passthrough_cannot_overwrite_a_screen_column` |
+| PLM narrative cited a stale manifest commit | The PLM REPORT cites the manifest's `code_commit` (`f207107b…`). | `test_plm_report_cites_the_manifest_code_commit` |
+
+**PCAWG aggregates, before → after** (`runs/pcawg_tcga_sv_screen_2026-11-13`):
+
+| Measure | Before | After |
+|---|---:|---:|
+| Annotated shared-family rows | 1,247 | 1,158 |
+| Gene-pair events with a shared family | 694 | 660 |
+| Rows with a rejected transcript's Pfam label (now reported separately) | counted in the above | 89 |
+| Shared-family rows lost to ambiguous breakpoints | 63 (16 SVs) | 47 (16 SVs); 16 rejected reported separately |
+| Shared kinase-family rows | 29 | 29 (none rejected) |
+
+**Re-runs.** PCAWG only, all stages. Every row-level PCAWG output (screen, flags, breakend audit, records, metrics) is content-identical, so only `summary.json` and `REPORT.md` change, and the PLM run's input hashes still match. No candidate row, tier or class moved.
+
+**Why the RNA tables and MSK were not re-screened** (`runs/.coverage_fixes_work/replay_aliases.py`, log `logs/r4_replay_aliases.log`):
+- **Finding 2** only changes rows whose alias was rejected on gene ID. Replaying every committed run's unresolved retired symbols offline from its own cache reproduces each run's unresolved set exactly (MSK 1, TARGET SF 10, TARGET cons. 10, DepMap 5, TCGA+GTEx 15), with no network call. **All are "no transcript under either symbol"; 0 are gene-ID rejections.**
+- **Finding 3:** every strand value in the four normalized RNA inputs is ASCII `+`, `-` or blank (blank: 10, 10, 0 and 8 rows).
+- **Summary exclusion** only affects rejected rows. Committed strand rejections are 0, and gene-ID rejections are 0 as above.
+- **Passthrough:** `OPEN_PASSTHROUGH_COLUMNS` and the PCAWG `EXTRA` columns share no name with the screen columns.
+
+**Headline still holds:** no convincing clean domain-completing fusion in any cohort. No named case moved: FLI1::ERG, STAT5B::STAT5A, the glypicans, LPO::MPO, PIM3::ULK1, MAP3K3::STRADA, ISY1::ISY1-RAB43, CHURC1::CHURC1-FNTB.
+
 ## Review round 3
 
 Three code fixes in `a72522f`, each with a regression test that fails on `9000e5f`:

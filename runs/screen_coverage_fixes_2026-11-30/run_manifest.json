@@ -103,5 +103,14 @@
     },
     "rna_outputs": "byte-identical to round 2 (round-2 copies in runs/.coverage_fixes_work/after_r2)",
     "pcawg_screen": "content-identical; flags/burden changed (see REPORT.md)"
+  },
+  "review_round_4": {
+    "code_commit": "20d9d75",
+    "rerun": [
+      "pcawg_tcga_sv (screen, flags, sequence, report): row-level outputs content-identical; summary.json and REPORT.md updated"
+    ],
+    "not_rerun": {
+      "open RNA tables and msk_impact_50k_2026": "0 gene-ID alias rejections (offline replay, runs/.coverage_fixes_work/replay_aliases.py); strand values ASCII +/- or blank; no passthrough collision"
+    }
   }
 }
