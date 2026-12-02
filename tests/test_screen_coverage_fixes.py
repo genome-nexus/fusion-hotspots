@@ -771,7 +771,7 @@ def test_f3_alias_strand_must_match_the_row_strand():
     assert by_sample["S1"]["reconstitution_class"] == CLEAN_RECONSTITUTION
     assert by_sample["S2"]["reconstitution_class"] == NO_TRANSCRIPT_MODEL
     assert "alias identity not verified" in by_sample["S2"]["class_reason"]
-    assert summary["alias_strand_mismatch_rows"] == 1
+    assert summary["transcript_rejected_rows"] == 1
 
 
 def _script(name: str, monkeypatch):
@@ -900,7 +900,7 @@ def test_r2_rejected_alias_clears_the_alternative_convention_call_too():
     )
     rows, summary = _screen(row, source=source)
     (out,) = rows
-    assert summary["alias_strand_mismatch_rows"] == 1
+    assert summary["transcript_rejected_rows"] == 1
     assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
     assert "alias identity not verified" in out["class_reason"]
     assert out["alternative_convention_class"] == NO_TRANSCRIPT_MODEL
@@ -1122,7 +1122,7 @@ def test_r4_gene_id_rejected_alias_is_not_assessed_with_no_read_support():
         for column in READ_SUPPORT_COLUMNS:
             assert out[column] is None, column
         assert summary["family_rows"] == 0
-        assert summary["alias_strand_mismatch_rows"] == 1
+        assert summary["transcript_rejected_rows"] == 1
 
 
 @pytest.mark.parametrize("strand", ["−", "bogus", "+/-"])
@@ -1144,7 +1144,7 @@ def test_r4_malformed_reported_strand_is_not_assessed_never_clean(strand):
     assert "is not '+' or '-'" in out["class_reason"]
     for column in READ_SUPPORT_COLUMNS:
         assert out[column] is None, column
-    assert summary["alias_strand_mismatch_rows"] == 1
+    assert summary["transcript_rejected_rows"] == 1
     assert summary["family_rows"] == 0
 
 
@@ -1167,3 +1167,188 @@ def test_r4_passthrough_cannot_overwrite_a_screen_column():
         screen_cohort(
             pd.DataFrame([row]), source, cohort="demo", passthrough_columns=("tumor_split_reads",)
         )
+
+
+# --- review round 5 (Codex) -----------------------------------------------------------
+
+COVERAGE_RUN = Path(__file__).parents[1] / "runs" / "screen_coverage_fixes_2026-11-30"
+
+
+def test_r5_aggregates_are_tallied_after_a_caller_rejects_the_row():
+    """Round 5, finding 1: mechanism/assignment summaries count only validated rows.
+
+    PCAWG validates identity/strand per row; the summaries were computed before it.
+    """
+    from cfh.mapping.junction_event import void_junction_call
+
+    def reject(row: dict) -> None:
+        if row["sample_id"] == "S2":
+            void_junction_call(row, "BBB: canonical gene ID ENSG_X disagrees with ENSG_Y")
+
+    frame = pd.DataFrame(
+        [
+            _row("AAA", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST),
+            _row("AAA", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST, Sample_Id="S2"),
+        ]
+    )
+    rows, summary = screen_cohort(frame, _source(), cohort="demo", finalize_row=reject)
+    accepted, rejected = rows
+    assert rejected["annotation_problem"] and rejected["pfam_family"] == FAMILY
+    assert summary["family_rows"] == 1
+    assert summary["events_with_a_shared_family"] == 1
+    assert summary["mechanism_counts"] == {accepted["junction_mechanism"]: 1}
+    assert sum(summary["breakpoint_assignment_counts"].values()) == 2  # one row, two partners
+    assert summary["class_counts"] == {CLEAN_RECONSTITUTION: 1, NO_TRANSCRIPT_MODEL: 1}
+    assert summary["transcript_rejected_rows"] == 1
+
+
+def test_r5_committed_pcawg_mechanism_and_assignment_summaries_are_validated():
+    """Round 5, finding 1, committed output: was 1,247 rows (920 splice) and 2,494 breakends."""
+    with gzip.open(PCAWG_SCREEN / "domain_screen.tsv.gz", "rt") as handle:
+        rows = list(csv.DictReader(handle, delimiter="\t"))
+    screen = json.loads((PCAWG_SCREEN / "summary.json").read_text())["screen"]
+    known = [r for r in rows if r["pfam_family"] and not r["annotation_problem"]]
+    mechanisms: dict[str, int] = {}
+    assignments: dict[str, int] = {}
+    for r in known:
+        mechanisms[r["junction_mechanism"]] = mechanisms.get(r["junction_mechanism"], 0) + 1
+        for side in ("five_prime", "three_prime"):
+            value = r[f"{side}_breakpoint_assignment"]
+            assignments[value] = assignments.get(value, 0) + 1
+    assert screen["mechanism_counts"] == mechanisms
+    assert screen["breakpoint_assignment_counts"] == assignments
+    assert sum(screen["mechanism_counts"].values()) == screen["family_rows"] == len(known)
+    assert sum(screen["breakpoint_assignment_counts"].values()) == 2 * len(known)
+
+
+def test_r5_before_after_counts_validated_family_rows_and_labels_retained_rows():
+    """Round 5, finding 1: the 'shared-family rows' table admitted every class but one."""
+    spec = importlib.util.spec_from_file_location(
+        "screen_coverage_before_after",
+        Path(__file__).parents[1] / "scripts" / "screen_coverage_before_after.py",
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    rows = [
+        {
+            "reconstitution_class": "not_split_on_both",
+            "pfam_family": "PF1",
+            "annotation_problem": "",
+        },
+        {
+            "reconstitution_class": NO_TRANSCRIPT_MODEL,
+            "pfam_family": "PF1",
+            "annotation_problem": "X",
+        },
+        {"reconstitution_class": NO_TRANSCRIPT_MODEL, "pfam_family": "", "annotation_problem": ""},
+        {"reconstitution_class": "no_shared_family", "pfam_family": "", "annotation_problem": ""},
+    ]
+    assert len(module.retained(rows)) == 3
+    assert module.validated_family_rows(rows) == 1
+    tables = (COVERAGE_RUN / "report_tables.md").read_text()
+    assert "## Class counts (shared-family rows)" not in tables
+    assert "validated shared-family rows" in tables
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"annotation_problem": "X: canonical exon strand mismatch"},  # rejected, label kept
+        {"pfam_family": ""},  # blank label (the gene-ID case)
+        {"pfam_family": "", "annotation_problem": "Open_strand_5p is '−' (malformed)"},
+    ],
+)
+def test_r5_rejected_or_unlabelled_rows_are_not_sample_burden(extra):
+    """Round 5, finding 2: open-table sample burden counts only validated family rows."""
+    from cfh.cohort.artefact_flags import sample_call_counts
+
+    def call(three: str, **more) -> dict:
+        return {
+            "cohort": "TARGET",
+            "sample_id": "S1",
+            "five_prime_gene": "AAA",
+            "three_prime_gene": three,
+            "five_prime_breakpoint": 1,
+            "three_prime_breakpoint": 2,
+            "reconstitution_class": NO_TRANSCRIPT_MODEL if more else "not_split_on_both",
+            "pfam_family": "PF1",
+            "annotation_problem": "",
+            **more,
+        }
+
+    assert sample_call_counts([call("BBB"), call("CCC", **extra)]) == {("TARGET", "S1"): 1}
+
+
+@pytest.mark.parametrize("strand", ["−", "bogus", "+/-", "1"])
+def test_r5_malformed_strand_on_a_directly_resolved_symbol_is_never_clean(strand):
+    """Round 5, finding 3: strand is validated at ingestion for every row, not only aliases."""
+    for column in ("Open_strand_5p", "Open_strand_3p"):
+        row = _row(
+            "AAA",
+            AAA_EXON1_LAST,
+            "BBB",
+            BBB_EXON2_FIRST,
+            Junction_Evidence=JUNCTION_EVIDENCE_RNA,
+            Tumor_Variant_Count=7,
+            **{column: strand},
+        )
+        for keep in (True, False):
+            rows, summary = screen_cohort(
+                pd.DataFrame([row]), _source(), cohort="demo", keep_unshared_rows=keep
+            )
+            (out,) = rows
+            assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+            assert out["alternative_convention_class"] == NO_TRANSCRIPT_MODEL
+            assert column in out["annotation_problem"]
+            for read_column in READ_SUPPORT_COLUMNS:
+                assert out[read_column] is None, read_column
+            assert summary["transcript_rejected_rows"] == 1
+            assert summary["family_rows"] == 0
+
+
+def test_r5_ascii_and_blank_strands_on_direct_symbols_still_screen():
+    rows, summary = _screen(
+        _row("AAA", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST, Open_strand_5p="+"),
+        _row("AAA", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST, Open_strand_5p=" ", Sample_Id="S2"),
+        _row("AAA", AAA_EXON1_LAST, "BBB", BBB_EXON2_FIRST, Sample_Id="S3"),
+    )
+    assert [r["reconstitution_class"] for r in rows] == [CLEAN_RECONSTITUTION] * 3
+    assert summary["transcript_rejected_rows"] == 0
+
+
+def test_r5_missing_transcript_model_is_not_assessed_not_no_shared_family():
+    """Round 5, finding 4: MARCH6 and MARCHF6 both 404 -> not_assessed, never a negative."""
+    source = _source({"BBB": "BBB"})  # neither MARCH6 nor MARCHF6 is served
+    row = _row(
+        "MARCH6",
+        AAA_EXON1_LAST,
+        "BBB",
+        BBB_EXON2_FIRST,
+        Junction_Evidence=JUNCTION_EVIDENCE_RNA,
+        Tumor_Variant_Count=7,
+    )
+    kept, kept_summary = screen_cohort(pd.DataFrame([row]), source, cohort="demo")
+    (out,) = kept
+    assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+    assert out["alternative_convention_class"] == NO_TRANSCRIPT_MODEL
+    assert "not_assessed" in out["class_reason"]
+    assert not out.get("annotation_problem")  # missing, not rejected
+    for column in READ_SUPPORT_COLUMNS:
+        assert out[column] is None, column
+    omitted, summary = screen_cohort(
+        pd.DataFrame([row]), _source({"BBB": "BBB"}), cohort="demo", keep_unshared_rows=False
+    )
+    assert omitted == []
+    for result in (kept_summary, summary):
+        assert result["class_counts"] == {NO_TRANSCRIPT_MODEL: 1}
+        assert result["missing_model_rows"] == 1
+        assert result["transcript_rejected_rows"] == 0
+        assert result["family_rows"] == 0
+
+
+def test_r5_committed_coverage_report_counts_blank_strand_rows_not_cells():
+    """Round 5, finding 5: 10/10/0/8 were blank strand CELLS; the rows are 5/5/0/4."""
+    report = (COVERAGE_RUN / "REPORT.md").read_text()
+    assert "blank: 10, 10, 0 and 8 rows" not in report
+    assert "5, 5, 0 and 4 rows" in report

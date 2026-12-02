@@ -27,6 +27,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from cfh.mapping.junction_event import known_family
+
 csv.field_size_limit(sys.maxsize)
 ABSENT = "(absent: no shared family)"
 AMBIGUOUS = "ambiguous genomic breakpoints"
@@ -39,8 +41,19 @@ def read_rows(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle, delimiter="\t"))
 
 
-def shared(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+def retained(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Every exported row the screen does not call no_shared_family.
+
+    This is NOT the shared-family set: it includes not_assessed rows (missing or
+    rejected transcript models). The transition tables compare this retained set;
+    :func:`validated_family_rows` counts the measured shared-family rows.
+    """
     return [row for row in rows if row.get("reconstitution_class") != "no_shared_family"]
+
+
+def validated_family_rows(rows: list[dict[str, str]]) -> int:
+    """Rows with a measured shared-family label (the screen's known_family predicate)."""
+    return sum(known_family(row) for row in rows)
 
 
 def _key(row: dict[str, str], blank_five: bool, blank_three: bool) -> tuple[str, ...]:
@@ -295,13 +308,15 @@ def main() -> None:
     result: dict[str, Any] = {}
     for spec in args.cohort:
         name, before_path, after_path = spec.split("=")
-        before = shared(read_rows(Path(before_path)))
-        after = shared(read_rows(Path(after_path)))
+        before = retained(read_rows(Path(before_path)))
+        after = retained(read_rows(Path(after_path)))
         counts, changed = transitions(before, after)
         moved = {f"{a} -> {b}": n for (a, b), n in sorted(counts.items()) if a != b}
         result[name] = {
             "before_rows": len(before),
             "after_rows": len(after),
+            "validated_family_rows_before": validated_family_rows(before),
+            "validated_family_rows_after": validated_family_rows(after),
             "class_counts_before": dict(
                 sorted(Counter(r["reconstitution_class"] for r in before).items())
             ),

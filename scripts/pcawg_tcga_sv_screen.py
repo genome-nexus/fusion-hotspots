@@ -50,7 +50,7 @@ from cfh.domain_function.run import (
 from cfh.domain_function.uniprot import UniProtClient
 from cfh.ingestion.pcawg_sv import pair_genes, read_archive, read_gencode, sample_index
 from cfh.mapping.junction_domain_classifier import RECONSTITUTION_CLASSES
-from cfh.mapping.junction_event import void_junction_call
+from cfh.mapping.junction_event import known_family, void_junction_call
 from cfh.mapping.transcript_models import TranscriptModelSource
 
 csv.field_size_limit(sys.maxsize)
@@ -342,32 +342,18 @@ def screen() -> None:
     log(f"{len(pairs)} sense gene pairs; {dict(counts)}")
     source = PcawgTranscripts("GRCh37", cache_dir=CACHE)
     rows, result = screen_cohort(
-        pd.DataFrame(pairs), source, cohort=COHORT, passthrough_columns=EXTRA, progress=log
+        pd.DataFrame(pairs),
+        source,
+        cohort=COHORT,
+        passthrough_columns=EXTRA,
+        progress=log,
+        # Identity/strand validation runs on each row BEFORE the screen tallies
+        # it, so every summary aggregate (classes, families, mechanisms,
+        # breakpoint assignments) counts the validated row.
+        finalize_row=lambda row: finalize_pcawg_row(row, source),
     )
-    for row in rows:
-        row["cohort"] = COHORT
-        row["patient_id"] = row["icgc_donor_id"]
-        row["cancer_type"] = row["dcc_project_code"].removesuffix("-US")
-        # The shared-family helper labels a missing canonical as 'no_shared_family'.
-        # Keep absence of annotation distinct from a negative domain screen.
-        row["pre_annotation_class"] = row["reconstitution_class"]
-        row["pre_annotation_reason"] = row["class_reason"]
-        problem = annotation_problem(row, source)
-        row["annotation_problem"] = problem or ""
-        if problem:
-            # Void both conventions, not just the primary class (pre_annotation_*
-            # keeps what the screen said for traceability).
-            void_junction_call(row, problem)
-            row["assessment_status"] = "not_assessed"
-        else:
-            row["assessment_status"] = (
-                "not_assessed"
-                if row["reconstitution_class"] == "no_transcript_model"
-                else "assessed"
-            )
-        row["model_outcome_category"] = model_outcome_category(row)
     write_rows(OUT / "domain_screen.tsv.gz", rows)
-    counts_by_class = Counter(row["reconstitution_class"] for row in rows)
+    counts_by_class = Counter(result["class_counts"])
     result["class_counts"] = {
         cls: counts_by_class[cls] for cls in ("no_shared_family", *RECONSTITUTION_CLASSES)
     }
@@ -381,9 +367,23 @@ def screen() -> None:
     log(f"screen complete: {result['class_counts']}")
 
 
-def known_family(row: dict[str, Any]) -> bool:
-    """A measured shared-family label: present and not from a rejected transcript."""
-    return bool(row.get("pfam_family")) and not row.get("annotation_problem")
+def finalize_pcawg_row(row: dict[str, Any], source: TranscriptModelSource) -> None:
+    """Annotate one screened row and void it if its canonical model is rejected."""
+    row["cohort"] = COHORT
+    row["patient_id"] = row["icgc_donor_id"]
+    row["cancer_type"] = row["dcc_project_code"].removesuffix("-US")
+    # What the screen said before the identity check, for traceability.
+    row["pre_annotation_class"] = row["reconstitution_class"]
+    row["pre_annotation_reason"] = row["class_reason"]
+    problem = row.get("annotation_problem") or annotation_problem(row, source)
+    row["annotation_problem"] = problem or ""
+    if problem:
+        # Void both conventions, not just the primary class.
+        void_junction_call(row, problem)
+    row["assessment_status"] = (
+        "not_assessed" if row["reconstitution_class"] == "no_transcript_model" else "assessed"
+    )
+    row["model_outcome_category"] = model_outcome_category(row)
 
 
 def shared_family_aggregates(rows: list[dict[str, Any]]) -> dict[str, int]:

@@ -341,7 +341,7 @@ def tables(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str, A
         [d[c]["5_aliases"]["input_rows_with_alias_resolved_partner"] for c in cohorts],
     )
     out += line(
-        "5. shared-family rows with an alias-resolved partner",
+        "5. retained rows with an alias-resolved partner",
         [d[c]["5_aliases"]["after_rows_with_a_retired_symbol_partner"] for c in cohorts],
     )
     out += line(
@@ -349,7 +349,12 @@ def tables(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str, A
         [d[c]["5_aliases"]["events_with_unresolved_retired_symbol"] for c in cohorts],
     )
 
-    out += "\n## Class counts (shared-family rows), before → after\n\n" + head
+    out += (
+        "\n## Class counts (all retained rows: every class but no_shared_family), "
+        "before → after\n\nRetained rows include not_assessed rows (no_transcript_model: "
+        "missing, ambiguous or rejected transcript models), so this is not the shared-family "
+        "set; the validated shared-family rows are counted on the last line.\n\n" + head
+    )
     classes = sorted(
         {
             k
@@ -370,6 +375,14 @@ def tables(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str, A
     out += line(
         "rows",
         [f"{comparison[c]['before_rows']:,} → {comparison[c]['after_rows']:,}" for c in cohorts],
+    )
+    out += line(
+        "validated shared-family rows (Pfam family, transcript not rejected)",
+        [
+            f"{comparison[c]['validated_family_rows_before']:,} → "
+            f"{comparison[c]['validated_family_rows_after']:,}"
+            for c in cohorts
+        ],
     )
 
     out += "\n## Every class transition\n\n| Cohort | Transition | Rows |\n|---|---|---:|\n"

@@ -42,6 +42,7 @@ import pandas as pd
 
 from cfh.cohort.auto_config import PfamDescriptionSource, select_key_domain
 from cfh.genes.registry import load_gene_config
+from cfh.ingestion.open_fusion_sv_adapter import reported_strand_problem
 from cfh.mapping.domain_reconstitution import pfam_hit_for_interval
 from cfh.mapping.genome_nexus_source import CanonicalTranscript
 from cfh.mapping.junction_event import (
@@ -52,8 +53,10 @@ from cfh.mapping.junction_event import (
     MODE_KEY_DOMAIN,
     NO_SHARED_FAMILY,
     READ_SUPPORT_COLUMNS,
+    REJECTION_COLUMN,
     SEQUENCE_CONTEXT_COLUMNS,
     assess_event,
+    known_family,
     read_support_columns,
     void_junction_call,
 )
@@ -80,6 +83,7 @@ SCREEN_COLUMNS = (
     "five_prime_breakpoint_assignment",
     "three_prime_breakpoint_assignment",
     *COVERAGE_COLUMNS,
+    REJECTION_COLUMN,
 )
 
 ASSIGNED_POSITIONAL = "positional"
@@ -283,6 +287,7 @@ def screen_cohort(
     progress: Callable[[str], None] | None = None,
     passthrough_columns: Sequence[str] = (),
     keep_unshared_rows: bool = True,
+    finalize_row: Callable[[dict[str, Any]], None] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Screen ``raw_rows`` (see ``sv_parser``); returns ``(rows, summary)``.
 
@@ -290,7 +295,15 @@ def screen_cohort(
     family (see :func:`key_domain_family`). ``passthrough_columns`` are copied
     from each input row onto its output rows. With ``keep_unshared_rows``
     false, ``no_shared_family`` rows are counted in the summary but not
-    returned, which bounds memory on very large tables.
+    returned, which bounds memory on very large tables; rows with no transcript
+    model for a partner are likewise counted (as ``no_transcript_model``, never
+    the negative ``no_shared_family``) but not returned. Rejected rows are always
+    returned.
+
+    ``finalize_row`` is called on every output row, after the screen's own
+    identity checks and before the row is counted, so a caller's validation (the
+    PCAWG gene-ID/strand check) can void it. Every summary aggregate is tallied
+    from the finalized row, so none is computed before validation.
     """
     if mode not in (MODE_ANY_DOMAIN, MODE_KEY_DOMAIN):
         raise ValueError(f"unknown screen mode {mode!r}")
@@ -313,10 +326,7 @@ def screen_cohort(
         raise ValueError(f"passthrough_columns collide with screen columns: {sorted(clash)}")
 
     rows: list[dict[str, Any]] = []
-    rejected: set[int] = set()
-    class_counts: Counter[str] = Counter()
-    assignment_counts: Counter[str] = Counter()
-    snap_counts: Counter[str] = Counter()
+    tally = ScreenTally()
     # assess_event is a pure function of these inputs; recurrent junctions (the
     # same readthrough or paralogue join in many samples) are assessed once.
     assessed: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
@@ -380,81 +390,60 @@ def screen_cohort(
             )
         calls = copy.deepcopy(assessed[memo_key])
         locus_note = "; ".join(error for error in (five_error, three_error) if error)
-        alias_problem = _alias_problem(
+        # Every rejection (malformed strand on any row; alias gene ID or strand)
+        # takes the same path: both conventions voided, read support blanked.
+        rejection = reported_strand_problem(row) or _alias_problem(
             row,
             source,
             ((five_gene, five, "Open_strand_5p"), (three_gene, three, "Open_strand_3p")),
         )
+        # No transcript for a partner: not_assessed, never evidence of no shared family.
+        missing_model = None
+        if not rejection and (five.transcript is None or three.transcript is None):
+            absent = five if five.transcript is None else three
+            missing_model = absent.note or f"no transcript model for {absent.gene}"
         for call in calls:
-            if alias_problem:
-                # Both conventions: the transcript is not the reported gene. A
-                # gene-ID rejection arrives as a no_shared_family row (no
-                # transcript); it becomes not_assessed too, and is kept.
-                void_junction_call(call, alias_problem)
-                snap_counts["alias_rejected_rows"] += 1
-            class_counts[call["reconstitution_class"]] += 1
-            if call["reconstitution_class"] != NO_SHARED_FAMILY and not alias_problem:
-                for assignment in (five_assignment, three_assignment):
-                    assignment_counts[assignment] += 1
-                if call.get("splice_site_snap") not in (None, "none"):
-                    snap_counts["snapped_rows"] += 1
-                if call.get("five_prime_splice_snap_nt") or call.get("three_prime_splice_snap_nt"):
-                    snap_counts["snapped_rows_default"] += 1
-                if call.get("alternative_convention_five_prime_splice_snap_nt") or call.get(
-                    "alternative_convention_three_prime_splice_snap_nt"
-                ):
-                    snap_counts["snapped_rows_alternative"] += 1
-            if not keep_unshared_rows and call["reconstitution_class"] == NO_SHARED_FAMILY:
-                continue
-            if locus_note and not alias_problem:  # the rejection is the reason
+            if rejection:
+                void_junction_call(call, rejection)
+            elif missing_model:
+                void_junction_call(call, missing_model, rejection=False)
+            elif locus_note:
                 call["no_product_reason"] = locus_note
                 if call["reconstitution_class"] != NO_SHARED_FAMILY:
                     call["class_reason"] = locus_note
-            if alias_problem:
-                rejected.add(len(rows))
-            rows.append(
-                {
-                    "sample_id": _clean(row.get("Sample_Id")),
-                    "patient_id": event.Patient_id,
-                    "fusion_name": f"{five_gene}::{three_gene}",
-                    "five_prime_gene": five_gene,
-                    "three_prime_gene": three_gene,
-                    "five_prime_breakpoint": five_breakpoint,
-                    "three_prime_breakpoint": three_breakpoint,
-                    "five_prime_chromosome": five_chromosome,
-                    "three_prime_chromosome": three_chromosome,
-                    **call,
-                    # A rejected transcript leaves no measured evidence for the row.
-                    **(
-                        dict.fromkeys(READ_SUPPORT_COLUMNS)
-                        if alias_problem
-                        else read_support_columns(row)
-                    ),
-                    "source_annotation": annotation,
-                    "five_prime_breakpoint_assignment": five_assignment,
-                    "three_prime_breakpoint_assignment": three_assignment,
-                    **{column: _clean(row.get(column)) for column in passthrough_columns},
-                }
-            )
+            voided = bool(rejection or missing_model)
+            out = {
+                "sample_id": _clean(row.get("Sample_Id")),
+                "patient_id": event.Patient_id,
+                "fusion_name": f"{five_gene}::{three_gene}",
+                "five_prime_gene": five_gene,
+                "three_prime_gene": three_gene,
+                "five_prime_breakpoint": five_breakpoint,
+                "three_prime_breakpoint": three_breakpoint,
+                "five_prime_chromosome": five_chromosome,
+                "three_prime_chromosome": three_chromosome,
+                **{key: value for key, value in call.items() if key != REJECTION_COLUMN},
+                # A voided row leaves no measured evidence for the junction.
+                **(dict.fromkeys(READ_SUPPORT_COLUMNS) if voided else read_support_columns(row)),
+                "source_annotation": annotation,
+                "five_prime_breakpoint_assignment": five_assignment,
+                "three_prime_breakpoint_assignment": three_assignment,
+                **{column: _clean(row.get(column)) for column in passthrough_columns},
+            }
+            if rejection:
+                # Last, so a caller's own columns keep their order.
+                out[REJECTION_COLUMN] = rejection
+            if finalize_row is not None:
+                finalize_row(out)
+            tally.add(out, missing_model=bool(missing_model))
+            if not keep_unshared_rows and not out.get(REJECTION_COLUMN):
+                if out["reconstitution_class"] == NO_SHARED_FAMILY or missing_model:
+                    continue
+            rows.append(out)
         if progress is not None and index % 200 == 0:
             progress(f"screened {index}/{len(pairs)} fusions")
 
-    # Rejected rows are counted in class_counts (not_assessed) but are never a
-    # shared-family result: their Pfam label is the rejected transcript's.
-    summary = summarize_screen(
-        [row for index, row in enumerate(rows) if index not in rejected],
-        screened_events=len(pairs),
-        mode=mode,
-        class_counts=class_counts,
-    )
-    # Per partner breakpoint of every shared-family row.
-    summary["breakpoint_assignment_counts"] = dict(sorted(assignment_counts.items()))
-    # Shared-family rows with a snap under either convention, and under each.
-    summary["splice_site_snapped_rows"] = snap_counts["snapped_rows"]
-    summary["splice_site_snapped_rows_default"] = snap_counts["snapped_rows_default"]
-    summary["splice_site_snapped_rows_alternative"] = snap_counts["snapped_rows_alternative"]
-    # Rows whose alias-resolved partner was rejected (gene ID, strand, malformed strand).
-    summary["alias_strand_mismatch_rows"] = snap_counts["alias_rejected_rows"]
+    summary = tally.summary(screened_events=len(pairs), mode=mode)
     summary["splice_snap_max_nt"] = SPLICE_SNAP_MAX_NT
     # Retired symbols neither of whose names resolves: listed, never silent.
     summary["unresolved_retired_symbols"] = dict(sorted(source.unresolved_aliases.items()))
@@ -465,6 +454,69 @@ def screen_cohort(
     return rows, summary
 
 
+class ScreenTally:
+    """Every screen aggregate, tallied from each row's FINAL (validated) state.
+
+    Class counts cover every row, retained or not. Shared-family aggregates
+    (family rows, events, mechanisms, breakpoint assignments, splice snaps) cover
+    only :func:`~cfh.mapping.junction_event.known_family` rows, so a rejected or
+    model-less row is never counted as a measured shared-family result.
+    """
+
+    def __init__(self) -> None:
+        self.class_counts: Counter[str] = Counter()
+        self.mechanisms: Counter[str] = Counter()
+        self.assignments: Counter[str] = Counter()
+        self.snaps: Counter[str] = Counter()
+        self.events: set[tuple[Any, ...]] = set()
+        self.family_rows = 0
+        self.rejected_rows = 0
+        self.missing_model_rows = 0
+
+    def add(self, row: dict[str, Any], *, missing_model: bool = False) -> None:
+        self.class_counts[row["reconstitution_class"]] += 1
+        if row.get(REJECTION_COLUMN):
+            self.rejected_rows += 1
+        elif missing_model:
+            self.missing_model_rows += 1
+        if not known_family(row):
+            return
+        self.family_rows += 1
+        self.events.add((row["sample_id"], row["five_prime_gene"], row["three_prime_gene"]))
+        self.mechanisms[str(row["junction_mechanism"])] += 1
+        for side in ("five_prime", "three_prime"):
+            self.assignments[str(row.get(f"{side}_breakpoint_assignment"))] += 1
+        if row.get("splice_site_snap") not in (None, "none"):
+            self.snaps["either"] += 1
+        if row.get("five_prime_splice_snap_nt") or row.get("three_prime_splice_snap_nt"):
+            self.snaps["default"] += 1
+        if row.get("alternative_convention_five_prime_splice_snap_nt") or row.get(
+            "alternative_convention_three_prime_splice_snap_nt"
+        ):
+            self.snaps["alternative"] += 1
+
+    def summary(self, *, screened_events: int, mode: str) -> dict[str, Any]:
+        return {
+            "mode": mode,
+            "screened_fusion_events": screened_events,
+            "events_with_a_shared_family": len(self.events),
+            "family_rows": self.family_rows,
+            "class_counts": dict(sorted(self.class_counts.items())),
+            "mechanism_counts": dict(sorted(self.mechanisms.items())),
+            # Per partner breakpoint of every shared-family row.
+            "breakpoint_assignment_counts": dict(sorted(self.assignments.items())),
+            # Shared-family rows with a snap under either convention, and under each.
+            "splice_site_snapped_rows": self.snaps["either"],
+            "splice_site_snapped_rows_default": self.snaps["default"],
+            "splice_site_snapped_rows_alternative": self.snaps["alternative"],
+            # Rows voided because a transcript is not the reported gene, or the
+            # row's reported strand is malformed (all kinds; was alias_strand_mismatch_rows).
+            "transcript_rejected_rows": self.rejected_rows,
+            # Rows with no transcript model for a partner (not_assessed).
+            "missing_model_rows": self.missing_model_rows,
+        }
+
+
 def summarize_screen(
     rows: Iterable[dict[str, Any]],
     *,
@@ -472,36 +524,18 @@ def summarize_screen(
     mode: str,
     class_counts: Counter[str] | None = None,
 ) -> dict[str, Any]:
-    """Counts by class; ``no_shared_family`` rows are counted but not listed.
+    """Counts by class plus the shared-family aggregates of :class:`ScreenTally`.
 
     ``class_counts`` overrides the counts taken from ``rows``, for a screen
-    that did not retain its ``no_shared_family`` rows.
+    that did not retain all of its rows.
     """
-    rows = list(rows)
-    classified = [row for row in rows if row["reconstitution_class"] != NO_SHARED_FAMILY]
-    return {
-        "mode": mode,
-        "screened_fusion_events": screened_events,
-        "events_with_a_shared_family": len(
-            {
-                (row["sample_id"], row["five_prime_gene"], row["three_prime_gene"])
-                for row in classified
-            }
-        ),
-        "family_rows": len(classified),
-        "class_counts": dict(
-            sorted(
-                (
-                    class_counts
-                    if class_counts is not None
-                    else Counter(row["reconstitution_class"] for row in rows)
-                ).items()
-            )
-        ),
-        "mechanism_counts": dict(
-            sorted(Counter(str(row["junction_mechanism"]) for row in classified).items())
-        ),
-    }
+    tally = ScreenTally()
+    for row in rows:
+        tally.add(row)
+    summary = tally.summary(screened_events=screened_events, mode=mode)
+    if class_counts is not None:
+        summary["class_counts"] = dict(sorted(class_counts.items()))
+    return summary
 
 
 def write_screen_outputs(

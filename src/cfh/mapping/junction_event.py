@@ -137,8 +137,35 @@ KEPT_ON_VOID = frozenset(
 """Columns that say which transcripts and evidence were looked at, not what was found."""
 
 
-def void_junction_call(call: MutableMapping[str, Any], reason: str) -> None:
-    """Reject a call in place: ``no_transcript_model`` under BOTH conventions.
+REJECTION_COLUMN = "annotation_problem"
+"""Why a row's transcript was rejected as not the reported gene (blank when not).
+
+Set by :func:`void_junction_call` for a rejection; read by :func:`known_family`.
+A missing model (no transcript at all) is not a rejection and leaves it blank."""
+
+
+def known_family(row: Mapping[str, Any]) -> bool:
+    """A measured shared-family result: a Pfam label from transcripts that were accepted.
+
+    The one predicate for every aggregate that counts shared-family rows, events,
+    mechanisms, breakpoint assignments, snaps or sample/donor burden. A row whose
+    transcript was rejected keeps its Pfam label for traceability, but that label
+    is the rejected transcript's and is never counted; a row with no model has no
+    label. A shared-cluster-exon isoform row is counted: both transcripts were
+    accepted and the family is shared, only the product is one gene's isoform.
+    """
+    return bool(row.get("pfam_family")) and not row.get(REJECTION_COLUMN)
+
+
+def void_junction_call(
+    call: MutableMapping[str, Any], reason: str, *, rejection: bool = True
+) -> None:
+    """Void a call in place: ``no_transcript_model`` under BOTH conventions.
+
+    With ``rejection`` (the default), the transcripts turned out not to be the
+    reported genes and ``reason`` is recorded in :data:`REJECTION_COLUMN`; without
+    it, no model exists for a partner (a missing model is not_assessed, never the
+    negative ``no_shared_family``).
 
     Used when the transcripts turn out not to be the reported genes (wrong
     strand, wrong gene ID). Both classes become ``no_transcript_model`` with
@@ -163,6 +190,8 @@ def void_junction_call(call: MutableMapping[str, Any], reason: str) -> None:
     call["alternative_convention_class"] = NO_TRANSCRIPT_MODEL
     call["alternative_convention_class_reason"] = f"alternative convention: {reason}"
     call["junction_mechanism"] = MECHANISM_NONE
+    if rejection:
+        call[REJECTION_COLUMN] = reason
 
 
 def junction_call_columns(

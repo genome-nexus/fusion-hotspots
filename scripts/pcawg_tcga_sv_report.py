@@ -7,6 +7,8 @@ from collections import Counter
 
 from pcawg_tcga_sv_screen import NONTRIVIAL, OUT, read_rows, save_summary, write_rows
 
+from cfh.mapping.junction_event import known_family
+
 ETS = ("ERG", "FLI1", "ETV1", "ETV4", "ETV5", "GABPA", "ETS1", "ETS2", "FEV")
 KINASE = {"PF00069", "PF07714"}
 
@@ -100,7 +102,7 @@ def main() -> None:
     candidates = read_rows(OUT / "nontrivial_candidates.tsv")
     ets_screen = [r for r in screen if {r["five_prime_gene"], r["three_prime_gene"]} & set(ETS)]
     # A rejected transcript's Pfam label is not a shared kinase family.
-    kinases = [r for r in screen if r["pfam_family"] in KINASE and not r["annotation_problem"]]
+    kinases = [r for r in screen if r["pfam_family"] in KINASE and known_family(r)]
     write_rows(OUT / "ets_sense_pairs.tsv", ets_screen)
     write_rows(OUT / "kinase_shared_family.tsv", kinases)
     ets_audit = []

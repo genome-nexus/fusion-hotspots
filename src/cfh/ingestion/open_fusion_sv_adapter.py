@@ -26,12 +26,39 @@ The ``Open_*`` columns carry the table's own fields through the screen.
 from __future__ import annotations
 
 import csv
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
 from cfh.ingestion.open_fusion_tables import SCHEMA
 from cfh.mapping.junction_event import JUNCTION_EVIDENCE_RNA
+
+STRAND_COLUMNS = ("Open_strand_5p", "Open_strand_3p")
+VALID_STRANDS = frozenset({"+", "-"})
+
+
+def reported_strand_problem(row: Mapping[str, Any]) -> str | None:
+    """Why a row's reported partner strand cannot be used, or ``None``.
+
+    Applied to EVERY screened row, whether the partner resolves directly or
+    through an alias. A strand cell must be blank or exactly ASCII ``+`` / ``-``;
+    anything else (a Unicode minus, ``bogus``, ``+/-``) means the row is not as
+    the table describes it, so the row is not assessed rather than screened.
+    """
+    for column in STRAND_COLUMNS:
+        value = row.get(column)
+        if value is None or (isinstance(value, float) and value != value):
+            continue
+        text = str(value).strip()
+        if text and text not in VALID_STRANDS:
+            return (
+                f"{column} is {text!r}, which is not '+' or '-' "
+                "(reported strand malformed; not assessed)"
+            )
+    return None
+
 
 OPEN_PASSTHROUGH_COLUMNS = (
     "Open_source_table",

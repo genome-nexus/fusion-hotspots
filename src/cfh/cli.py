@@ -382,7 +382,10 @@ def analyze(
     "--omit-unshared-rows",
     is_flag=True,
     default=False,
-    help="Count no_shared_family rows in the summary but leave them out of the TSV.",
+    help=(
+        "Count no_shared_family rows, and rows with no transcript model for a partner,"
+        " in the summary but leave them out of the TSV (rejected rows are kept)."
+    ),
 )
 def domain_screen(
     archive: Path,

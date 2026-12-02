@@ -73,7 +73,7 @@ Code fixes in `20d9d75`; every regression test fails on `ef9bc23` and passes now
 
 **Why the RNA tables and MSK were not re-screened** (`runs/.coverage_fixes_work/replay_aliases.py`, log `logs/r4_replay_aliases.log`):
 - **Finding 2** only changes rows whose alias was rejected on gene ID. Replaying every committed run's unresolved retired symbols offline from its own cache reproduces each run's unresolved set exactly (MSK 1, TARGET SF 10, TARGET cons. 10, DepMap 5, TCGA+GTEx 15), with no network call. **All are "no transcript under either symbol"; 0 are gene-ID rejections.**
-- **Finding 3:** every strand value in the four normalized RNA inputs is ASCII `+`, `-` or blank (blank: 10, 10, 0 and 8 rows).
+- **Finding 3:** every strand value in the four normalized RNA inputs is ASCII `+`, `-` or blank (blank in 5, 5, 0 and 4 rows, both strands blank in each; 10, 10, 0 and 8 cells).
 - **Summary exclusion** only affects rejected rows. Committed strand rejections are 0, and gene-ID rejections are 0 as above.
 - **Passthrough:** `OPEN_PASSTHROUGH_COLUMNS` and the PCAWG `EXTRA` columns share no name with the screen columns.
 
