@@ -72,5 +72,21 @@
     "rebuild_baseline": "build_records over runs/domain_screen_pilot_2026-11-10/combined_candidates.tsv.gz with this branch; record IDs compared with runs/domain_function_seq_2026-11-11/chimera_records.json.gz",
     "assemble": "python -I scripts/screen_coverage_report.py"
   },
-  "review_round_1": "round-0 outputs (PR head 96f9b65) kept for comparison; report_tables.md has the round-1 section. The first round-1 PCAWG/TARGET runs at bf0bc03 were stopped when CHURC1-FNTB::CHURC1 showed the guard needed the symmetric case; all outputs here are from 6c5e0d0."
+  "review_round_1": "round-0 outputs (PR head 96f9b65) kept for comparison; report_tables.md has the round-1 section. The first round-1 PCAWG/TARGET runs at bf0bc03 were stopped when CHURC1-FNTB::CHURC1 showed the guard needed the symmetric case; all outputs here are from 6c5e0d0.",
+  "review_round_2": {
+    "code_commit": "e396d51",
+    "rerun": [
+      "pcawg_tcga_sv (screen, flags, sequence, report)",
+      "target_starfusion",
+      "target_consolidated",
+      "depmap_22q2",
+      "tcga_gtex"
+    ],
+    "not_rerun": {
+      "msk_impact_50k_2026": "no named-site rows (the shared-exon guard never runs) and alias_strand_mismatch_rows = 0"
+    },
+    "rna_outputs": "all four domain_screen.tsv and summaries byte-identical to round 1 (round-1 copies kept in runs/.coverage_fixes_work/after_r1)",
+    "pcawg_compare": "cmp_dna regenerated against the re-run PCAWG output; round-1 copy in runs/.coverage_fixes_work/cmp_dna_r1",
+    "plm": "runs/domain_stability_plm_2026-11-13 PCAWG rows re-scored (score --pcawg-only, analyze)"
+  }
 }

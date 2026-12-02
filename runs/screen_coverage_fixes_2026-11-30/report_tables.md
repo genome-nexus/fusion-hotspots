@@ -5,10 +5,10 @@
 | 1. ambiguous-breakpoint rows before | 2 | 3,728 | 3,970 | 202 | 35,623 | 807 |
 | 1. ambiguous-breakpoint rows after | 2 | 0 | 0 | 0 | 2 | 47 |
 | 1. rows resolved by named site | 0 | 3,728 | 3,970 | 202 | 35,621 | 796 |
-| 1. … named-site rows now not_assessed: shared cluster exon | 0 | 3,678 | 3,920 | 139 | 35,071 | 709 |
+| 1. … named-site rows now not_assessed: shared cluster exon | 0 | 3,678 | 3,920 | 139 | 35,071 | 708 |
 | 1. … named-site rows now no_transcript_model | 0 | 6 | 6 | 0 | 3 | 77 |
 | 1. … named-site rows now not_split_on_both | 0 | 2 | 2 | 42 | 365 | 9 |
-| 1. … named-site rows now clean_reconstitution | 0 | 42 | 42 | 21 | 182 | 0 |
+| 1. … named-site rows now clean_reconstitution | 0 | 42 | 42 | 21 | 182 | 1 |
 | 1. partner breakpoints whose names contradict positions | 0 | 0 | 0 | 0 | 2 | 637 |
 | 2. out_of_frame rows in frame under alt. convention (before) | 1 | 25 | 52 | 476 | 733 | 0 |
 | 2. frame_convention_dependent (after) | 1 | 25 | 52 | 480 | 733 | 0 |
@@ -28,10 +28,10 @@
 | Measure | msk_impact_50k_2026 | target_starfusion | target_consolidated | depmap_22q2 | tcga_gtex | pcawg_tcga_sv |
 |---|---:|---:|---:|---:|---:|---:|
 | ambiguous_junction_register | 0 → 0 | 65 → 65 | 95 → 95 | 1,802 → 1,821 | 9,449 → 9,467 | 0 → 0 |
-| clean_reconstitution | 0 → 0 | 602 → 644 | 819 → 861 | 9,567 → 9,597 | 24,728 → 24,914 | 0 → 0 |
+| clean_reconstitution | 0 → 0 | 602 → 644 | 819 → 861 | 9,567 → 9,597 | 24,728 → 24,914 | 0 → 1 |
 | frame_convention_dependent | 0 → 1 | 0 → 25 | 0 → 52 | 0 → 480 | 0 → 733 | 0 → 0 |
 | gap_or_deletion | 0 → 0 | 21 → 21 | 116 → 116 | 243 → 274 | 809 → 809 | 4 → 5 |
-| no_transcript_model | 17 → 17 | 6,004 → 5,960 | 6,543 → 6,499 | 6,715 → 6,652 | 47,751 → 47,205 | 8,311 → 8,270 |
+| no_transcript_model | 17 → 17 | 6,004 → 5,960 | 6,543 → 6,499 | 6,715 → 6,652 | 47,751 → 47,205 | 8,311 → 8,269 |
 | not_split_on_both | 66 → 68 | 2,008 → 2,010 | 6,436 → 6,460 | 20,904 → 21,785 | 46,911 → 47,290 | 145 → 154 |
 | out_of_frame | 2 → 1 | 60 → 35 | 103 → 52 | 585 → 253 | 4,010 → 3,277 | 7 → 7 |
 | premature_stop_at_junction | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 4 → 4 | 0 → 0 |
@@ -75,6 +75,7 @@
 | pcawg_tcga_sv | no_transcript_model -> (absent after) | 34 |
 | pcawg_tcga_sv | no_transcript_model -> not_split_on_both | 9 |
 | pcawg_tcga_sv | (absent: no shared family) -> no_transcript_model | 3 |
+| pcawg_tcga_sv | no_transcript_model -> clean_reconstitution | 1 |
 | pcawg_tcga_sv | no_transcript_model -> gap_or_deletion | 1 |
 
 ## Artefact flags on recovered translated rows (pilot strict test)
@@ -109,8 +110,9 @@ Rescored baseline records: {'not_assessed -> likely_intact': 37, 'uncertain -> u
 | depmap_22q2 | mid_exon_dna → splice_mediated | 29,463 | 29,515 |
 | tcga_gtex | rows snapped (either convention) | 1 | 5 |
 | tcga_gtex | mid_exon_dna → splice_mediated | 82,248 | 83,852 |
+| pcawg_tcga_sv | class clean_reconstitution | 0 | 1 |
 | pcawg_tcga_sv | class gap_or_deletion | 4 | 5 |
-| pcawg_tcga_sv | class no_transcript_model | 8,277 | 8,270 |
+| pcawg_tcga_sv | class no_transcript_model | 8,277 | 8,269 |
 | pcawg_tcga_sv | class not_split_on_both | 148 | 154 |
 | target_consolidated | recovered rows: rows | 54 | 93 |
 | target_starfusion | recovered rows: rows | 27 | 66 |

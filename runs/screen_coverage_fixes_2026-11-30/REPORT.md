@@ -5,13 +5,14 @@ fusion.
 
 - **RNA tables.** Every row the fixes newly put in a translated class, or in one under the alternative coordinate convention, was run through the pilot's artefact flags and strict test, judged on the spans and junction sequence of the convention being judged. **0 of 1,654 such rows are strict and clean** in any of the four open RNA tables.
 - **MSK-IMPACT** has no clean row before or after.
-- **PCAWG** still has 0 clean rows. All 17 of its non-trivial rows (16 before; the new row is described below) stay `not_assessed`.
+- **PCAWG** has 1 clean row after review round 2, CHURC1::CHURC1-FNTB, which is not a two-gene candidate (below). All 18 of its non-trivial rows (16 before; ISY1::ISY1-RAB43 and CHURC1::CHURC1-FNTB are new) stay `not_assessed`.
 
 Every newly clean row is a known artefact pattern, not a candidate:
 
 - **HIF3A::EPAS1 (202 rows) and EPAS1::HIF3A (1).** HIF3A::EPAS1 is a single chr19→chr2 junction. 161 of its 202 rows come from normal samples (normal-recurrence flagged), it is a 97% parental match over the 100-nt junction window (paralog-sequence flagged), and most rows have 2 split reads.
 - **NME1-NME2::NME1 (84 rows: 3 junctions, the same TARGET samples reported by both TARGET tables).** These are read-through, carry 1–4 split reads, and are paralog-flagged (2 rows `not_assessed`).
 - **Septin pairs (12 clean rows), recovered through the alias fix.** All paralog-flagged.
+- **PCAWG CHURC1::CHURC1-FNTB (1 row, DO43210).** Both breakpoints lie in the intron that CHURC1 and the CHURC1-FNTB read-through share (a 4.7 kb tandem duplication), so the Churchill domain is CHURC1's own on both sides. It is paralog-, repeat- and genomic-similarity-flagged; final DNA tier `not_assessed`.
 
 BEFORE comes from three places:
 
@@ -19,15 +20,40 @@ BEFORE comes from three places:
 - **MSK-IMPACT:** re-run at `origin/main` on the re-downloaded archive. It reproduces the pilot's 90 rows and class counts exactly.
 - **PCAWG:** re-run at `origin/main`. It matches #161 except for one Genome Nexus annotation row (482 → 481).
 
-AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1. Full tables, including a section comparing this run with the reviewed PR head `96f9b65`, are in `report_tables.md`. Per-row changes are in `changed_rows/`; commands, input hashes and caches are in `run_manifest.json`.
+AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1; PCAWG and the four open RNA tables were re-run at `e396d51` after review round 2 (see **Review round 2** below). Full tables, including a section comparing this run with the reviewed PR head `96f9b65`, are in `report_tables.md`. Per-row changes are in `changed_rows/`; commands, input hashes and caches are in `run_manifest.json`.
+
+## Review round 2
+
+Two false-clean / silent-suppression paths found by the round-2 review are fixed in `e396d51`:
+
+1. **Isoform guard too aggressive.** A product was suppressed as one partner's isoform when a kept coding piece merely overlapped the other gene's coding exons (as little as one base). It is now suppressed only when every kept coding base lies inside the other gene's coding exons, in both directions and under both conventions. Test: `test_r2_one_base_overlap_is_not_a_shared_exon_in_either_direction` (1 shared base, 74 kept bases outside).
+2. **Rejected transcript kept an alternative-convention call.** A transcript rejected on gene ID or strand cleared only the default class. `void_junction_call` now sets both classes to `no_transcript_model` with the rejection reason and blanks every other result column of both conventions, on the open-table alias path and the PCAWG annotation check. Tests: `test_r2_rejected_alias_clears_the_alternative_convention_call_too` and, on the committed output, `test_r2_committed_pcawg_rejected_transcripts_have_no_clean_call_under_either_convention`.
+
+**Re-runs.** PCAWG (screen, flags, sequence, report) and all four open RNA tables were re-run at `e396d51`. MSK-IMPACT was not: it has no named-site rows (the only rows the guard examines) and no transcript rejections (`alias_strand_mismatch_rows` = 0).
+
+| Cohort | Rows changed vs round 1 | Recovered by fix 1 | Clean removed by fix 2 |
+|---|---:|---|---|
+| MSK-IMPACT | not re-run (cannot be affected) | — | — |
+| TARGET SF | 0 (byte-identical output) | none | none |
+| TARGET cons. | 0 (byte-identical output) | none | none |
+| DepMap | 0 (byte-identical output) | none | none |
+| TCGA+GTEx | 0 (byte-identical output) | none | none |
+| PCAWG | 1 class change; 10 rows' alternative call voided | CHURC1::CHURC1-FNTB / PF06573 → **clean_reconstitution** (both conventions) | C2orf48::RRM2 / PF00268, C10orf113::NEBL / PF00880 (alternative clean → `no_transcript_model`) |
+
+- **RNA tables.** Every isoform suppression there has every kept coding base inside the other gene's coding exons, so none is recovered; the downstream flag and sequence passes are therefore unchanged.
+- **PCAWG fix 2.** All 7,283 rows with an `annotation_problem` (481 identity/strand mismatches, 6,802 missing canonical mappings) now have alternative class `no_transcript_model`; before, only rows that had an alternative call carried one. Besides the two clean rows, 8 rows lose an alternative `not_split_on_both` (CEA::CEACAM5 ×4, F11R::PVRL4, SEPT4::C17orf47, C10orf113::NEBL / PF14604, CCDC7::C10orf68). Voided rows also get `junction_mechanism = no_credible_product`, which moves PCAWG's mechanism-relabel count (755 → 719, plus 9 `splice_mediated → no_credible_product`). `pre_annotation_class` still records what the screen said before the check (`clean_reconstitution` for the two rows), for traceability only.
+- **PCAWG fix 1.** CHURC1::CHURC1-FNTB was suppressed because CHURC1 exon 1 overlaps CHURC1-FNTB exon 1, but 78 of its 120 kept CHURC1 coding bases lie outside CHURC1-FNTB's exon. It is not a candidate: both breaks are in the intron the two genes share, the Churchill domain comes from CHURC1 on both sides, and it is paralog-, repeat- and genomic-similarity-flagged. Sequence tier `uncertain`; PLM `not_bottom_decile`; final DNA tier `not_assessed`.
+- **Downstream.** The PLM run (`runs/domain_stability_plm_2026-11-13`) reads the PCAWG records by hash, so its PCAWG rows were re-scored; the 3,040 earlier rows are identical.
+
+**Headline still holds:** no convincing clean domain-completing fusion in any cohort.
 
 ## What each fix recovered
 
 | Fix | MSK | TARGET SF | TARGET cons. | DepMap | TCGA+GTEx | PCAWG |
 |---|---:|---:|---:|---:|---:|---:|
 | 1. ambiguous-breakpoint rows, before → after | 2 → 2 | 3,728 → 0 | 3,970 → 0 | 202 → 0 | 35,623 → 2 | 807 → 47 |
-| 1. … resolved by gene name, now a real call | 0 | 44 | 44 | 63 | 547 | 10 |
-| 1. … resolved, but the product is one partner's own isoform (counted not_assessed) | 0 | 3,678 | 3,920 | 139 | 35,071 | 709 |
+| 1. … resolved by gene name, now a real call | 0 | 44 | 44 | 63 | 547 | 11 |
+| 1. … resolved, but the product is one partner's own isoform (counted not_assessed) | 0 | 3,678 | 3,920 | 139 | 35,071 | 708 |
 | 2. out_of_frame but in frame under the other convention → `frame_convention_dependent` | 1 | 25 | 52 | 476 (+4 via fix 3) | 733 | 0 |
 | 3. rows snapped ≤3 nt onto a splice site: default / alternative / either | 2 / 2 / 2 | 0 / 0 / 0 | 25 / 16 / 25 | 986 / 926 / 1,009 | 1 / 5 / 5 | 0 |
 | 4. RNA `mid_exon_dna` → `splice_mediated` (label only) | — | 2,766 | 5,509 | 29,515 | 83,852 | — |
@@ -39,10 +65,10 @@ AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1. Full t
 - **Scale.** 44,332 rows were "ambiguous genomic breakpoints" before (the investigation estimated ~48,408; I could not reproduce that definition). 44,317 are now assigned from the partner the row names, provided the named position lies in that gene's own locus and the other position in the other partner's.
 - **One partner's own isoform.** A product is a single gene's isoform only if both of these hold:
   - the partners are on the same chromosome (from the row's sites) and the same strand;
-  - either every kept 3' coding piece overlaps a coding exon of the 5' transcript, or every kept 5' coding piece overlaps one of the 3' transcript's.
+  - either every kept 3' coding base lies in a coding exon of the 5' transcript, or every kept 5' coding base lies in one of the 3' transcript's. Overlap is not enough (review round 2): a kept piece with any coding base outside the other gene's coding exons makes a two-gene product.
 
-  Only the coding sequence that survives the junction is compared. The check runs on both coordinate conventions. An overlap with an unknown chromosome is `not_assessed`, never passed. 43,517 named-site products are such isoforms (protocadherin and UGT1A shared constant exons; read-throughs such as CHURC1-FNTB::CHURC1).
-- **Real calls:** 287 clean, 420 `not_split_on_both`, 1 gap, plus 92 other `no_transcript_model` reasons. The clean rows are the artefact-prone HIF3A::EPAS1, EPAS1::HIF3A and NME1-NME2::NME1 rows above. HIF3A::EPAS1 had been "ambiguous" only because the positional check ignores chromosomes: HIF3A's chr19 coordinate falls inside EPAS1's chr2 locus.
+  Only the coding sequence that survives the junction is compared. The check runs on both coordinate conventions. An overlap with an unknown chromosome is `not_assessed`, never passed. 43,516 named-site products are such isoforms (protocadherin and UGT1A shared constant exons; read-throughs such as CHURC1-FNTB::CHURC1).
+- **Real calls:** 288 clean (including PCAWG CHURC1::CHURC1-FNTB), 420 `not_split_on_both`, 1 gap, plus 92 other `no_transcript_model` reasons. The clean rows are the artefact-prone HIF3A::EPAS1, EPAS1::HIF3A and NME1-NME2::NME1 rows above. HIF3A::EPAS1 had been "ambiguous" only because the positional check ignores chromosomes: HIF3A's chr19 coordinate falls inside EPAS1's chr2 locus.
 - **PCAWG ISY1::ISY1-RAB43.** The new PCAWG row joins ISY1 exons 1–10 to ISY1-RAB43's last two exons, skipping ISY1 exon 11 and reading into RAB43. The path leaves both genes' exons, so it is a two-segment product, not an isoform. It is not a candidate: the Isy1 domain comes from ISY1 on both sides, it is a gap call, and its final tier is `not_assessed`.
 - **Not assigned (counted):** 2 rows without gene names, and partner breakpoints whose names contradict their positions.
 
@@ -79,7 +105,7 @@ AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1. Full t
 
 | Class (shared-family rows) | MSK | TARGET SF | TARGET cons. | DepMap | TCGA+GTEx | PCAWG |
 |---|---|---|---|---|---|---|
-| clean_reconstitution | 0 → 0 | 602 → 644 | 819 → 861 | 9,567 → 9,597 | 24,728 → 24,914 | 0 → 0 |
+| clean_reconstitution | 0 → 0 | 602 → 644 | 819 → 861 | 9,567 → 9,597 | 24,728 → 24,914 | 0 → 1 |
 | ambiguous_junction_register | 0 → 0 | 65 → 65 | 95 → 95 | 1,802 → 1,821 | 9,449 → 9,467 | 0 → 0 |
 | gap_or_deletion | 0 → 0 | 21 → 21 | 116 → 116 | 243 → 274 | 809 → 809 | 4 → 5 |
 | tandem_duplication_or_insertion | 2 → 2 | 94 → 94 | 211 → 211 | 317 → 319 | 1,286 → 1,286 | 1 → 1 |
@@ -87,7 +113,7 @@ AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1. Full t
 | frame_convention_dependent | 0 → 1 | 0 → 25 | 0 → 52 | 0 → 480 | 0 → 733 | 0 → 0 |
 | splice_site_unresolved | 3 → 1 | 0 → 0 | 26 → 3 | 1,177 → 208 | 20 → 19 | 4 → 4 |
 | not_split_on_both | 66 → 68 | 2,008 → 2,010 | 6,436 → 6,460 | 20,904 → 21,785 | 46,911 → 47,290 | 145 → 154 |
-| no_transcript_model | 17 → 17 | 6,004 → 5,960 | 6,543 → 6,499 | 6,715 → 6,652 | 47,751 → 47,205 | 8,311 → 8,270 |
+| no_transcript_model | 17 → 17 | 6,004 → 5,960 | 6,543 → 6,499 | 6,715 → 6,652 | 47,751 → 47,205 | 8,311 → 8,269 |
 
 No row left a translated class in any cohort.
 
@@ -101,7 +127,7 @@ No row left a translated class in any cohort.
 - **Baseline records.** Re-building all 56,216 rows of the pilot's `combined_candidates` with this branch (RECORDS_VERSION 4) gives the same 3,034 record IDs. 113 rows are the explicit selenoprotein reason.
 - **Tier moves.** 37 records move `not_assessed → likely_intact` (fix 5).
 - **New records.** 20 come from recovered rows: 12 likely_intact, 5 uncertain, and 3 not_assessed (the NME1-NME2 read-through has no reviewed UniProt entry). None of their rows passes the strict flag test. Sequence tiers are plausibility only; the flags decide "convincing".
-- **PCAWG.** Final tiers are 17 `not_assessed`. Sequence tiers: 4 likely_broken, 2 uncertain, 11 not_assessed.
+- **PCAWG.** Final tiers are 18 `not_assessed`. Sequence tiers: 4 likely_broken, 3 uncertain, 11 not_assessed.
 
 ## Named cases
 
@@ -112,7 +138,7 @@ Three named rows changed against the pre-fix baseline, all through fix 2; none i
 - **GPC6::GPC5:** one DepMap row and one TCGA+GTEx row go `out_of_frame → frame_convention_dependent`. Under the alternative convention each is a 413-residue deletion.
 - **HCK::LYN:** one MSK row, the same move. Under the alternative convention it is a 4-residue deletion.
 
-MAP3K3::STRADA now has an assessed repeat flag (pass); its final tier is still `not_assessed`.
+MAP3K3::STRADA now has an assessed repeat flag (pass); its final tier is still `not_assessed`. Review round 2 changed none of the named cases, nor ISY1::ISY1-RAB43, in any cohort.
 
 ## Not done
 

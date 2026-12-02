@@ -253,8 +253,9 @@
     "after_rows": 8441,
     "before_rows": 8472,
     "class_counts_after": {
+      "clean_reconstitution": 1,
       "gap_or_deletion": 5,
-      "no_transcript_model": 8270,
+      "no_transcript_model": 8269,
       "not_split_on_both": 154,
       "out_of_frame": 7,
       "splice_site_unresolved": 4,
@@ -271,6 +272,7 @@
     "class_transitions": {
       "(absent: no shared family) -> no_transcript_model": 3,
       "no_transcript_model -> (absent after)": 34,
+      "no_transcript_model -> clean_reconstitution": 1,
       "no_transcript_model -> gap_or_deletion": 1,
       "no_transcript_model -> not_split_on_both": 9
     },
@@ -280,15 +282,17 @@
         "after_rows_with_a_named_site_breakpoint": 796,
         "before_ambiguous_breakpoint_rows": 807,
         "named_site_rows_by_class": {
+          "clean_reconstitution": 1,
           "gap_or_deletion": 1,
-          "no_transcript_model": 786,
+          "no_transcript_model": 785,
           "not_split_on_both": 9
         },
         "named_site_rows_by_outcome": {
+          "clean_reconstitution": 1,
           "gap_or_deletion": 1,
           "no_shared_family": 225,
           "no_transcript_model": 77,
-          "not_assessed: shared cluster exon": 709,
+          "not_assessed: shared cluster exon": 708,
           "not_split_on_both": 9
         },
         "partner_breakpoint_assignments": {
@@ -317,16 +321,17 @@
         "after_rna_rows_splice_mediated": 0,
         "before_mid_exon_dna": 2,
         "mechanism_moves": {
-          "no_credible_product -> splice_mediated": 755
+          "no_credible_product -> splice_mediated": 719,
+          "splice_mediated -> no_credible_product": 9
         },
         "mechanism_moves_with_class_change": {
-          "no_credible_product -> splice_mediated": 10
+          "no_credible_product -> splice_mediated": 11
         },
         "mechanism_paired_rows": {
-          "duplicate_key_rows": 561,
+          "duplicate_key_rows": 559,
           "unique_key_rows": 7877
         },
-        "mechanism_unpaired_rows": 0
+        "mechanism_unpaired_rows": 2
       },
       "5_aliases": {
         "after_rows_with_a_retired_symbol_partner": 5,
@@ -360,7 +365,7 @@
         }
       }
     },
-    "unchanged_rows": 8428
+    "unchanged_rows": 8427
   },
   "target_consolidated": {
     "after_rows": 14349,
