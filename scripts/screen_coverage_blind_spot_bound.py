@@ -8,11 +8,16 @@ on any network call. Writes, per cohort:
 - ``missing_model``: events with a partner that has no transcript model (what
   the round-5 fix moves from ``no_shared_family`` to ``no_transcript_model``);
 - ``blind_spot``: for events whose retired symbol resolves under neither name,
-  whether the two genes could share a Pfam family. The partner's Pfam set comes
-  from the run's cache; the retired gene's from any other local Genome Nexus
-  cache (Pfam is a protein property, build-independent). An event is "cannot
-  share" when the partner has no Pfam domain or no overlap with the cached set,
-  "shares" on an overlap, and otherwise counts in the upper bound.
+  whether the two genes could share a Pfam family. The partner's Pfam set is
+  the run's own parsed model, i.e. what the screen itself compares (a partner
+  with no parsed domain is a ``no_shared_family`` call in the screen whatever
+  the retired gene carries). The retired gene's set comes from any other local
+  Genome Nexus cache (Pfam is a protein property, build-independent), and only
+  from a well-formed record (:func:`pfam_record`). An absent, malformed,
+  incomplete or empty record is unknown, and the search continues in the next
+  cache. An event is "cannot share" when the partner has no parsed Pfam domain,
+  or when the retired gene's known set does not overlap it; "shares" on an
+  overlap; otherwise it counts in the upper bound.
 
 The inputs are not committed (normalized tables of hundreds of MB; caches of
 tens of thousands of payloads). They are pinned instead: the tables by the
@@ -87,16 +92,54 @@ def digest(directory: Path) -> dict[str, Any]:
     return {"files": len(lines), "sha256": hashlib.sha256(joined).hexdigest()}
 
 
-def cross_cache_pfam(*names: str) -> tuple[set[str] | None, str | None]:
+def pfam_record(payload: Any) -> tuple[str, set[str] | None]:
+    """``(state, Pfam set)`` of one cached canonical-transcript payload.
+
+    Only a well-formed record is evidence: a dict whose ``pfamDomains`` is a
+    non-empty list in which every entry carries a ``pfamDomainId``. That is
+    ``("known", accessions)``. Every other state gives ``None`` (unknown):
+
+    - ``not_a_record``: the payload is not a JSON object;
+    - ``missing_pfam_field``: no ``pfamDomains`` key;
+    - ``pfam_field_not_a_list``;
+    - ``incomplete_entry``: any entry without an accession (e.g. ``[{}]``);
+    - ``empty_list``: ``pfamDomains: []``. This is NOT read as "confirmed no
+      domains". It cannot be established that Genome Nexus means that (no cached
+      payload has an explicit empty list; missing keys and ``[{}]`` do occur).
+    """
+    if not isinstance(payload, dict):
+        return "not_a_record", None
+    if "pfamDomains" not in payload:
+        return "missing_pfam_field", None
+    domains = payload["pfamDomains"]
+    if not isinstance(domains, list):
+        return "pfam_field_not_a_list", None
+    if not domains:
+        return "empty_list", None
+    accessions = [d.get("pfamDomainId") if isinstance(d, dict) else None for d in domains]
+    if not all(isinstance(a, str) and a for a in accessions):
+        return "incomplete_entry", None
+    return "known", set(accessions)
+
+
+def cross_cache_pfam(*names: str) -> tuple[set[str] | None, str | None, list[str]]:
+    """The retired gene's Pfam set from the first well-formed record in any cache.
+
+    An absent file or an unknown-state record does not stop the search; every
+    record examined and rejected is listed (``path: state``) for the audit.
+    Returns ``(None, None, examined)`` when no cache holds a well-formed record.
+    """
+    examined = []
     for directory in CROSS_CACHES:
         for name in names:
             path = directory / f"{name.upper()}.json"
-            if path.exists():
-                payload = json.loads(path.read_text())
-                domains = payload.get("pfamDomains") or []
-                found = {d["pfamDomainId"] for d in domains if d.get("pfamDomainId")}
-                return found, f"{directory}/{path.name}"
-    return None, None
+            if not path.exists():
+                continue
+            state, found = pfam_record(json.loads(path.read_text()))
+            if found is not None:
+                return found, f"{directory}/{path.name}", examined
+            examined.append(f"{directory}/{path.name}: {state}")
+    return None, None, examined
 
 
 def replay(cohort: str) -> dict[str, Any]:
@@ -131,7 +174,7 @@ def replay(cohort: str) -> dict[str, Any]:
             verdict = "could_share: partner has no model"
         else:
             partner_pfam = {d.pfam_id for d in partner_model.pfam_domains}
-            pfam, _ = retired_pfam[retired]
+            pfam = retired_pfam[retired][0]
             if not partner_pfam:
                 verdict = "cannot_share: partner has no Pfam domain"
             elif pfam is None:
@@ -169,8 +212,12 @@ def replay(cohort: str) -> dict[str, Any]:
             "upper_bound_other_symbols": upper(verdicts) - immunoglobulin,
             "by_symbol": {gene: dict(sorted(c.items())) for gene, c in sorted(by_symbol.items())},
             "retired_pfam_source": {
-                gene: {"pfam": sorted(pfam) if pfam is not None else None, "from": where}
-                for gene, (pfam, where) in sorted(retired_pfam.items())
+                gene: {
+                    "pfam": sorted(pfam) if pfam is not None else None,
+                    "from": where,
+                    "unusable_records": examined,
+                }
+                for gene, (pfam, where, examined) in sorted(retired_pfam.items())
             },
         },
     }

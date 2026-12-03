@@ -1548,3 +1548,65 @@ def test_r6_committed_pcawg_rejected_rows_carry_no_sv_support():
     assert rejected
     assert not any(r["pe_support"] or r["caller_support"] for r in rejected)
     assert all(r["pe_support"] for r in rows if not r["annotation_problem"])
+
+
+# --- review round 7 (Codex) -----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("payload", "state", "pfam"),
+    [
+        (
+            {"pfamDomains": [{"pfamDomainId": "PF1"}, {"pfamDomainId": "PF2"}]},
+            "known",
+            {"PF1", "PF2"},
+        ),
+        ({"geneId": "ENSG1"}, "missing_pfam_field", None),
+        ({"pfamDomains": [{}]}, "incomplete_entry", None),
+        ({"pfamDomains": [{"pfamDomainId": "PF1"}, {}]}, "incomplete_entry", None),
+        ({"pfamDomains": []}, "empty_list", None),
+        ({"pfamDomains": {"pfamDomainId": "PF1"}}, "pfam_field_not_a_list", None),
+        ([], "not_a_record", None),
+    ],
+)
+def test_r7_only_a_well_formed_pfam_record_is_evidence(monkeypatch, payload, state, pfam):
+    """Round 7: an incomplete or empty record was read as 'no Pfam' (cannot share)."""
+    bound = _script("screen_coverage_blind_spot_bound", monkeypatch)
+    assert bound.pfam_record(payload) == (state, pfam)
+
+
+def test_r7_cross_cache_lookup_skips_unknown_records(monkeypatch, tmp_path):
+    """Round 7: DPCR1 = {'pfamDomains': [{}]} returned set() and stopped the search."""
+    bound = _script("screen_coverage_blind_spot_bound", monkeypatch)
+    first, second = tmp_path / "a", tmp_path / "b"
+    first.mkdir()
+    second.mkdir()
+    monkeypatch.setattr(bound, "CROSS_CACHES", (first, second))
+    # Absent everywhere -> unknown.
+    assert bound.cross_cache_pfam("DPCR1", "MUCL3")[0] is None
+    # Incomplete in the first cache, absent elsewhere -> unknown, not set().
+    (first / "DPCR1.json").write_text(json.dumps({"pfamDomains": [{}]}))
+    pfam, where, examined = bound.cross_cache_pfam("DPCR1", "MUCL3")
+    assert pfam is None and where is None
+    assert examined == [f"{first}/DPCR1.json: incomplete_entry"]
+    # Empty list and omitted field are unknown too; the search keeps going.
+    (first / "MUCL3.json").write_text(json.dumps({"pfamDomains": []}))
+    (second / "DPCR1.json").write_text(json.dumps({"geneId": "ENSG1"}))
+    (second / "MUCL3.json").write_text(json.dumps({"pfamDomains": [{"pfamDomainId": "PF9"}]}))
+    pfam, where, examined = bound.cross_cache_pfam("DPCR1", "MUCL3")
+    assert pfam == {"PF9"} and where == f"{second}/MUCL3.json"
+    assert [line.rsplit(": ", 1)[1] for line in examined] == [
+        "incomplete_entry",
+        "empty_list",
+        "missing_pfam_field",
+    ]
+
+
+def test_r7_committed_bound_never_cites_an_unusable_record():
+    bound = json.loads((COVERAGE_RUN / "blind_spot_bound.json").read_text())
+    for cohort, result in bound.items():
+        if cohort == "cross_caches":
+            continue
+        for gene, source in result["blind_spot"]["retired_pfam_source"].items():
+            assert source["pfam"] is None or source["pfam"], (cohort, gene)
+            assert "unusable_records" in source
