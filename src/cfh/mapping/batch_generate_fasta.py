@@ -24,16 +24,19 @@ from cfh.mapping.junction_translation import predict_junction
 from cfh.mapping.transcript_models import TranscriptModelSource
 
 
-def extract_partner_breakpoint(source_text: str) -> tuple[int, int] | None:
-  """Extracts the genomic breakpoints for both genes from the annotation string.
+def extract_breakpoints(source_text: str) -> tuple[int, int] | None:
+  """Extracts the two genomic breakpoints from the HGVS rearrangement string.
 
+  Note: Coordinates in the annotation are ordered by chromosome, not 5'/3' role.
   Example string:
     ABCC1 (NM_004996) - BRAF (NM_004333) rearrangement:
     t(7,16)(q34,p13.11)(chr7:g.140493152::chr16:g.16116105) | Protein Fusion:
     in frame
   """
-  # Look for chrX:g.12345::chrY:g.67890 style coordinates
-  pattern = r"chr\d+:g\.(\d+)::chr\d+:g\.(\d+)"
+  pattern = (
+      r"chr(?:[1-9]|1\d|2[0-2]|[XYM]):g\.(\d+)"
+      r"::chr(?:[1-9]|1\d|2[0-2]|[XYM]):g\.(\d+)"
+  )
   match = re.search(pattern, source_text)
   if match:
     return int(match.group(1)), int(match.group(2))
@@ -70,14 +73,20 @@ def batch_process_gene_report(
 
     # Attempt to parse partner coordinate from the source annotation text
     source_text = str(row.get("source_annotation_text", ""))
-    parsed_breaks = extract_partner_breakpoint(source_text)
+    parsed_breaks = extract_breakpoints(source_text)
 
     # Fallback to coordinate mapping if we have it, or use standard lookups
     partner_break = None
     if parsed_breaks:
       bp1, bp2 = parsed_breaks
-      # Figure out which coordinate belongs to the partner
-      partner_break = bp2 if role == "five_prime" else bp1
+      # Coordinates are listed in chromosome order, not 5'/3' order.
+      # Pick whichever coordinate does not belong to target_gene.
+      if bp1 == target_break and bp2 != target_break:
+        partner_break = bp2
+      elif bp2 == target_break and bp1 != target_break:
+        partner_break = bp1
+      elif bp1 == target_break and bp2 == target_break:
+        partner_break = bp1
     else:
       # Fallback: For BRAF-SND1, we know the GRCh37 coordinate!
       if target_gene == "BRAF" and partner == "SND1":
