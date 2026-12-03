@@ -47,6 +47,11 @@ Two false-clean / silent-suppression paths found by the round-2 review are fixed
 
 **Headline still holds:** no convincing clean domain-completing fusion in any cohort.
 
+## Review round 8
+
+`03c80d7`: an accession counts only if it is `PF` + 5 digits (all 75,990 accessions in the local caches are; 0 are not), and a zero-byte or invalid-JSON cache file is listed as `unreadable` and skipped. Either way the record is unknown and the lookup continues. Tests: `test_r8_a_non_pfam_accession_is_not_evidence`, `test_r8_unusable_first_cache_record_falls_through_to_a_valid_one`.
+Regenerated `blind_spot_bound.json` is byte-identical: no number changed.
+
 ## Review round 7
 
 Code fix in `2455dd6`. Every regression test below fails at `e015520` and passes now.
