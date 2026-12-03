@@ -13,6 +13,7 @@ from __future__ import annotations
 import csv
 import gzip
 import json
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -605,10 +606,11 @@ def main() -> None:
         "5' gene upstream, no protein-coding gene on that strand in between, gene bodies <= "
         "200,000 nt apart. `partner_sv_flag`: another SV in the same tumour sample (PCAWG: one "
         "aliquot per donor) touching both genes — `reciprocal` (opposite 5'/3' order), "
-        "`same_order`, or `other` (not a sense join). A rejected event (a rejected or missing "
-        "transcript, or screen rows that disagree on identity) has every flag `not_assessed` "
-        "in the exported rows, and the counts below exclude it (audit line below each "
-        "table).\n"
+        "`same_order`, or `other` (not a sense join). An event with a rejected transcript, "
+        "screen rows that disagree on identity, or a missing transcript (an end the screen "
+        "could not place on a transcript model) has every flag `not_assessed` in the exported "
+        "rows, with the cause in `qc_exclusion_reason`, and the counts below exclude it "
+        "(audit line below each table).\n"
     )
     for c, name in COHORTS.items():
         q = summaries[c]["qc"]
@@ -645,7 +647,8 @@ def main() -> None:
             + "\n"
         )
         add(
-            f"Audit: {q['rejected_events_not_counted']} events with a rejected or missing "
+            f"Audit: {q['rejected_events_not_counted']} rejected events and "
+            f"{q['missing_transcript_events_not_counted']} further events with a missing "
             "transcript are not counted.\n"
         )
     known = ("EML4::ALK", "KIAA1549::BRAF", "CCDC6::RET", "EWSR1::FLI1", "TMPRSS2::ERG")
@@ -756,6 +759,7 @@ def main() -> None:
 
 BEFORE = RUN / "before_additions_d07f95f"
 ROUND2 = RUN / "before_review_round2_f0c2308"
+ROUND3 = "7395365cdc31b37aa47385af7cd4759645a03b1b"
 NAMED_UNCERTAINTY = ("FLI1::ERG", "HCK::LYN", "STAT5B::STAT5A", "CDKN2B::CDKN2A")
 
 
@@ -1126,9 +1130,16 @@ def additions(summaries: dict[str, Any], events: dict[str, list[dict[str, str]]]
     add(
         "Fix: each site is now placed on a gene by position, using the screen's own "
         "per-gene breakpoint (assigned by transcript locus) and otherwise the GENCODE gene "
-        "body. The screen's 5'/3' assignment is not changed. All "
-        f"{audit['after_class_of_those_events'].get('sense_sense', 0)} events are now "
-        "`sense_sense`. It was a convention difference, so the class is renamed "
+        "body. The screen's 5'/3' assignment is not changed. With the fix (outputs at "
+        f"`{audit['site_order_result_commit'][:7]}`) all "
+        f"{audit['after_class_of_those_events'].get('sense_sense', 0)} events are "
+        "`sense_sense`. Review round 3 later voided the QC of events with a missing "
+        "transcript, which covers "
+        + str(sum(audit["of_those_events_qc_now_void"].values()))
+        + " of them; their exported class is now blank and their flag `not_assessed` "
+        "(whole-cohort export now: flag "
+        + counts(audit["orientation_flag_exported_now"])
+        + "). It was a convention difference, so the class is renamed "
         "`sense_join_opposite_to_named_order`; no MSK event has it now. Transitions, before "
         "→ after: "
         + counts(audit["transitions"])
@@ -1174,15 +1185,16 @@ def additions(summaries: dict[str, Any], events: dict[str, list[dict[str, str]]]
     for base, label in (
         (BEFORE, "before these additions (d07f95f)"),
         (ROUND2, "at the review-round-2 base (f0c2308)"),
+        (ROUND3, "at the review-round-3 base (7395365)"),
     ):
         add(
-            f"All numeric leaves of `{base}/<cohort>.summary.json` ({label}) compared with the "
+            f"All numeric leaves of `{where(base)}` ({label}) compared with the "
             "current summaries: every leaf whose value differs, or that no longer exists (`—`):\n"
         )
         body = []
         added: dict[str, list[str]] = {}
         for c, name in COHORTS.items():
-            then = json.loads((base / f"{c}.summary.json").read_text())
+            then = summary_at(base, c)
             old, new = leaves(then), leaves(summaries[c])
             for path in sorted(old):
                 if old[path] != new.get(path):
@@ -1224,11 +1236,193 @@ def additions(summaries: dict[str, Any], events: dict[str, list[dict[str, str]]]
         "`domain_survival.all_retained_products_as_before.*` is a rename, not a removal: the "
         "same values are now `products.retained_any_domain_in_model_before_nmd.*` and "
         "`domain_survival.modelled_before_nmd_not_survival_evidence.*`, so that no "
-        "before-NMD count reads as domain survival.\n"
+        "before-NMD count reads as domain survival. Likewise "
+        "`products.family_rows_spliced_basis.no product predicted by the screen` is renamed "
+        "`...not_assessed: the screen had no transcript model, so it made no prediction` "
+        "(review round 3): every row in that bucket had the screen class "
+        "`no_transcript_model`, so the screen made no prediction there; the count ("
+        + ", ".join(
+            f"{name} "
+            + str(
+                summary_at(ROUND3, c)["products"]["family_rows_spliced_basis"][
+                    "no product predicted by the screen"
+                ]
+            )
+            for c, name in COHORTS.items()
+        )
+        + " at 7395365) is unchanged.\n"
     )
 
-    # ---------------------------------------------------------------- F. review round 2
+    # ---------------------------------------------------------------- F. review rounds
     review_round2(summaries, add)
+    review_round3(add)
+
+
+def where(base: Path | str) -> str:
+    if isinstance(base, Path):
+        return f"{base}/<cohort>.summary.json"
+    return f"{RUN}/<cohort>.summary.json as committed at {base[:7]}"
+
+
+def summary_at(base: Path | str, cohort: str) -> Any:
+    """A cohort summary from a snapshot directory, or committed at a git commit."""
+    if isinstance(base, Path):
+        return json.loads((base / f"{cohort}.summary.json").read_text())
+    blob = subprocess.run(
+        ["git", "show", f"{base}:{RUN}/{cohort}.summary.json"], capture_output=True, check=True
+    ).stdout
+    return json.loads(blob)
+
+
+def review_round3(add: Any) -> None:
+    audit = json.loads((RUN / "review_round3_changes.summary.json").read_text())
+    add(f"## Review round 3 corrections (base {audit['base_commit'][:7]})\n")
+    add(
+        "Computed by `scripts/intron_splice_model.py --stage review-audit --review-round "
+        "round3` (`review_round3_changes.summary.json`) from the outputs committed at "
+        f"`{audit['base_commit'][:7]}` and the current ones.\n"
+    )
+    add(
+        "**1. An unavailable screen prediction is not a domain absence.** The sequence layer "
+        "now says `no_chimeric_domain` only for a measured screen class (out of frame, not "
+        "split on both, premature stop at the junction) on a product the screen built; a "
+        "class that means the screen could not predict (`no_transcript_model`, "
+        "`splice_site_unresolved`, `frame_convention_dependent`) is `not_assessed`. "
+        "`spliced_tier` mirrors that status for these rows (no record was ever scored), so "
+        "no HEURISTIC tier changed. Rows moved, by screen class:\n"
+    )
+    body = []
+    for c, name in COHORTS.items():
+        a = audit["cohorts"][c]
+        for k, v in a["sequence_spliced_status_by_screen_class"].items():
+            body.append([name, k, v])
+        s = a["sequence_summary_before_after"]["spliced_status"]
+        body.append(
+            [name, "spliced status totals", f"{counts(s['before'])} -> {counts(s['after'])}"]
+        )
+        m = a["sequence_layer_metrics_vs_review_base"]["rows_changed_by_column"]
+        body.append([name, "sequence-layer metrics columns changed", counts(m) or "none"])
+    add(table(["Cohort", "change", "rows"], body) + "\n")
+    add(
+        "The corrected spliced-versus-retained cross-tab is in *Follow-up additions, C*. "
+        "Events and family rows: `screen_predicts_product` is now blank (not `False`) when "
+        "no screen row predicted and a row had no transcript model, and "
+        "`spliced_product_basis` says so:\n"
+    )
+    body = []
+    for c, name in COHORTS.items():
+        a = audit["cohorts"][c]
+        body.append(
+            [
+                name,
+                counts(
+                    {
+                        k.replace("-> ", "-> blank").rstrip(): v
+                        for k, v in a["event_transitions"]
+                        .get("screen_predicts_product", {})
+                        .items()
+                    }
+                ),
+                sum(a["family_row_transitions"].get("spliced_product_basis", {}).values()),
+            ]
+        )
+    add(table(["Cohort", "events: screen_predicts_product", "family rows relabelled"], body) + "\n")
+    add(
+        "**2. A missing transcript voids QC like a rejection** (the documented rule). "
+        "Events with an end whose region is `no_transcript_model` now export every QC flag "
+        "`not_assessed` and are excluded from the QC totals:\n"
+    )
+    body = []
+    for c, name in COHORTS.items():
+        a = audit["cohorts"][c]
+        q = a["qc_on_missing_transcript_events"]
+        for flag in ("orientation_flag", "readthrough_flag", "partner_sv_flag"):
+            body.append(
+                [
+                    name,
+                    a["missing_transcript_events"],
+                    flag,
+                    f"{q[flag]['pass_before']} pass, {q[flag]['flagged_before']} flagged, "
+                    f"{q[flag]['not_assessed_before']} not_assessed",
+                    f"{q[flag]['pass_after']} pass, {q[flag]['flagged_after']} flagged",
+                ]
+            )
+        body.append(
+            [name, "", "all three `pass` before", a["events_with_three_passes_before_voided"], "0"]
+        )
+    add(table(["Cohort", "missing-transcript events", "flag", "before", "after"], body) + "\n")
+    add(
+        "**3. A possible stop anywhere in the translated sequence blocks a rescue or NMD "
+        "call.** The cryptic-acceptor rescue now scans the kept 5' CDS prefix, the inserted "
+        "intron and the 3' side up to its CDS for a codon that could be a stop (a base "
+        "outside ACGT), and the spliced NMD call does the same over the fused CDS. The audit "
+        "also found two places where a rescue candidate the check does not model was "
+        "called negative or skipped: an acceptor in a non-coding exon before the CDS, and an "
+        "acceptor past a non-final coding exon (the product would need an exon that is not "
+        "modelled). Both are now `not_assessed`:\n"
+    )
+    body = []
+    for c, name in COHORTS.items():
+        a = audit["cohorts"][c]
+        for transition, n in a["rescue_transitions"].items():
+            body.append(
+                [
+                    name,
+                    transition,
+                    n,
+                    sum(a["family_row_transitions"].get("cryptic_acceptor_rescue", {}).values()),
+                    counts(a["rescue_unassessed_kinds"]),
+                ]
+            )
+        body.append(
+            [
+                name,
+                "retained / splice-site / product-breakpoint status changes",
+                sum(a["retained_status_transitions"].values())
+                + sum(a["splice_site_status_transitions"].values())
+                + sum(sum(v.values()) for v in a["product_breakpoint_status_transitions"].values()),
+                "",
+                "",
+            ]
+        )
+    add(table(["Cohort", "change", "events", "family rows", "why (events)"], body) + "\n")
+    add("**Did any candidate, tier, flag or named case move?**\n")
+    for c, name in COHORTS.items():
+        a = audit["cohorts"][c]
+        add(
+            f"- {name}: QC flags moved only on the missing-transcript events of item 2 "
+            "(to `not_assessed`); rescue calls only as in item 3; sequence-layer metrics "
+            "unchanged; screen classes, HEURISTIC tiers and candidates untouched. Named cases "
+            "that moved: "
+            + (
+                "; ".join(
+                    f"{m['fusion']} `{m['sample'][:13]}` "
+                    + ", ".join(
+                        f"{k} {v[0] or 'blank'} -> {v[1] or 'blank'}"
+                        for k, v in m["changes"].items()
+                    )
+                    for m in a["named_case_changes"]
+                )
+                or "none"
+            )
+            + "."
+        )
+    add("")
+    body = []
+    for c, name in COHORTS.items():
+        a = audit["cohorts"][c]
+        for table_name, d in a["columns_vs_review_base"].items():
+            body.append(
+                [
+                    name,
+                    table_name,
+                    f"{d['columns_before']} -> {d['columns_after']}",
+                    ", ".join(f"{k} {v}" for k, v in d["rows_changed_by_column"].items()) or "none",
+                    ", ".join(d["columns_removed"]) or "none",
+                ]
+            )
+    add("**Column-level changes against 7395365:**\n")
+    add(table(["Cohort", "table", "columns", "rows changed per column", "removed"], body) + "\n")
 
 
 def review_round2(summaries: dict[str, Any], add: Any) -> None:
@@ -1398,8 +1592,8 @@ def review_round2(summaries: dict[str, Any], add: Any) -> None:
             f"- {name}: sequence-layer tiers and metrics unchanged "
             f"(metrics columns changed: {metrics or 'none'}; sequence-layer columns changed: "
             f"{seq or 'none'}, the product breakpoint statuses of item 5). Screen classes, "
-            "tiers and candidates are untouched (identity check). QC flags changed only on "
-            "rejected events (item 1). Named cases that moved: "
+            "tiers and candidates are untouched (identity check). In this round QC flags "
+            "changed only on rejected events (item 1). Named cases that moved: "
             + (
                 "; ".join(
                     f"{m['fusion']} `{m['sample'][:13]}` "
