@@ -64,7 +64,7 @@ CROSS_CACHES = (
     WORK / "cache/GRCh37" / CANONICAL / "GRCh37",
     WORK / "cache/GRCh38" / CANONICAL / "GRCh38",
 )
-PFAM_ACCESSION = re.compile(r"PF\d{5}")
+PFAM_ACCESSION = re.compile(r"PF[0-9]{5}")
 """A Pfam family accession (every accession in the local caches has this form)."""
 IMMUNOGLOBULIN_LOCI = {"IGH@", "IGL@", "IGK@"}
 
@@ -106,7 +106,7 @@ def pfam_record(payload: Any) -> tuple[str, set[str] | None]:
     - ``missing_pfam_field``: no ``pfamDomains`` key;
     - ``pfam_field_not_a_list``;
     - ``incomplete_entry``: any entry without an accession (e.g. ``[{}]``);
-    - ``invalid_accession``: any accession not of the form ``PF`` + 5 digits
+    - ``invalid_accession``: any accession not of the form ``PF`` + 5 ASCII digits
       (:data:`PFAM_ACCESSION`; e.g. ``" "``);
     - ``empty_list``: ``pfamDomains: []``. This is NOT read as "confirmed no
       domains". It cannot be established that Genome Nexus means that (no cached
@@ -122,7 +122,7 @@ def pfam_record(payload: Any) -> tuple[str, set[str] | None]:
     if not domains:
         return "empty_list", None
     accessions = [d.get("pfamDomainId") if isinstance(d, dict) else None for d in domains]
-    if not all(a for a in accessions):
+    if any(a is None for a in accessions):
         return "incomplete_entry", None
     if not all(isinstance(a, str) and PFAM_ACCESSION.fullmatch(a) for a in accessions):
         return "invalid_accession", None
@@ -146,7 +146,7 @@ def cross_cache_pfam(*names: str) -> tuple[set[str] | None, str | None, list[str
                 continue
             try:
                 payload = json.loads(path.read_text())
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            except (OSError, ValueError, RecursionError):
                 examined.append(f"{directory}/{path.name}: unreadable")
                 continue
             state, found = pfam_record(payload)

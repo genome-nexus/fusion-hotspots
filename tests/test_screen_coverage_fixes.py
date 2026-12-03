@@ -1615,7 +1615,9 @@ def test_r7_committed_bound_never_cites_an_unusable_record():
 # --- review round 8 (Codex) -----------------------------------------------------------
 
 
-@pytest.mark.parametrize("accession", [" ", "Kinase", "PF1", "pf00041", "PF000410", "PB00041"])
+@pytest.mark.parametrize(
+    "accession", [" ", "Kinase", "PF1", "pf00041", "PF000410", "PB00041", "PF０００４１", ""]
+)
 def test_r8_a_non_pfam_accession_is_not_evidence(monkeypatch, accession):
     """Round 8: any non-empty string counted as an accession."""
     bound = _script("screen_coverage_blind_spot_bound", monkeypatch)
@@ -1630,6 +1632,8 @@ def test_r8_a_non_pfam_accession_is_not_evidence(monkeypatch, accession):
         (json.dumps({"pfamDomains": [{"pfamDomainId": "Kinase"}]}), "invalid_accession"),
         ("", "unreadable"),
         ("{not json", "unreadable"),
+        pytest.param("1" * 5000, "unreadable", id="integer-conversion-limit"),
+        pytest.param("[" * 20000 + "]" * 20000, "unreadable", id="recursion-limit"),
     ],
 )
 def test_r8_unusable_first_cache_record_falls_through_to_a_valid_one(
