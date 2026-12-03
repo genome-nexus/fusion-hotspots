@@ -25,6 +25,7 @@ Rules every column follows:
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from cfh.mapping.breakpoint_context import (
@@ -58,6 +59,28 @@ from cfh.mapping.transcript_models import (
     TranscriptModelSource,
     source_annotated_transcripts,
 )
+
+PROBLEM_MISSING = "missing"
+PROBLEM_REJECTED = "rejected"
+
+
+@dataclass(frozen=True)
+class EndInput:
+    """What a cohort knows about one end beyond the screen row.
+
+    ``problem`` is the end's own transcript problem (``problem_kind``
+    :data:`PROBLEM_MISSING` or :data:`PROBLEM_REJECTED`), from an identity and
+    strand check run on this end alone. ``breakpoint`` replaces a blank screen
+    breakpoint with the source's own coordinate for the gene's site, recorded
+    as ``breakpoint_source``; ``breakpoint_problem`` says why there is none.
+    """
+
+    problem: str | None = None
+    problem_kind: str | None = None
+    breakpoint: int | None = None
+    breakpoint_source: str = "screen"
+    breakpoint_problem: str | None = None
+
 
 OUT_OF_SCOPE_REASON = (
     "outside scope: the screen predicts a spliced product only for events whose "
@@ -119,13 +142,28 @@ class EventContext:
         return resolved, None
 
     def locate(
-        self, row: Mapping[str, Any], side: str
+        self, row: Mapping[str, Any], side: str, end: EndInput | None = None
     ) -> tuple[EndLocation, ResolvedTranscript | None]:
-        """Location of one end (``side`` is ``five_prime`` or ``three_prime``)."""
+        """Location of one end (``side`` is ``five_prime`` or ``three_prime``).
+
+        Without ``end``, a row the screen rejected voids both ends. With it, the
+        end's own identity check decides: a missing transcript is
+        ``no_transcript_model``, a rejected one ``not_assessed``, and an end that
+        passed is located even when the partner's transcript failed.
+        """
         gene = row.get(f"{side}_gene") or ""
         screen_transcript = row.get(f"{side}_ensembl_transcript") or ""
+        if end is not None and end.problem:
+            if end.problem_kind == PROBLEM_MISSING:
+                return not_located(REGION_NO_TRANSCRIPT_MODEL, end.problem), None
+            return (
+                not_located(
+                    REGION_NOT_ASSESSED, f"transcript rejected: {end.problem}", screen_transcript
+                ),
+                None,
+            )
         rejection = row.get(REJECTION_COLUMN)
-        if rejection:
+        if end is None and rejection:
             return (
                 not_located(
                     REGION_NOT_ASSESSED, f"transcript rejected: {rejection}", screen_transcript
@@ -136,12 +174,14 @@ class EventContext:
         if problem is not None:
             return problem, None
         assert resolved is not None and resolved.transcript is not None
-        position = _position(row.get(f"{side}_breakpoint"))
+        raw = end.breakpoint if end is not None and end.breakpoint is not None else None
+        position = _position(raw if raw is not None else row.get(f"{side}_breakpoint"))
         if position is None:
             return (
                 not_located(
                     REGION_NOT_ASSESSED,
-                    f"no usable {side.replace('_', ' ')} breakpoint "
+                    (end.breakpoint_problem if end is not None else None)
+                    or f"no usable {side.replace('_', ' ')} breakpoint "
                     f"({row.get(f'{side}_breakpoint')!r})",
                     resolved.transcript_id,
                 ),
@@ -249,7 +289,11 @@ ALTERNATIVE_RETAINED_COLUMNS = (
 
 
 def event_columns(
-    context: EventContext, rows: Sequence[Mapping[str, Any]], *, build_products: bool
+    context: EventContext,
+    rows: Sequence[Mapping[str, Any]],
+    *,
+    build_products: bool,
+    ends: Mapping[str, EndInput] | None = None,
 ) -> dict[str, Any]:
     """New columns for one event, from its screen rows (all of one event).
 
@@ -261,12 +305,30 @@ def event_columns(
     rejection = next((r.get(REJECTION_COLUMN) for r in rows if r.get(REJECTION_COLUMN)), None)
     if rejection:
         first[REJECTION_COLUMN] = rejection
-    five_location, five = context.locate(first, "five_prime")
-    three_location, three = context.locate(first, "three_prime")
-    columns: dict[str, Any] = {
-        **five_location.columns("five_prime"),
-        **three_location.columns("three_prime"),
-    }
+    ends = ends or {}
+    five_location, five = context.locate(first, "five_prime", ends.get("five_prime"))
+    three_location, three = context.locate(first, "three_prime", ends.get("three_prime"))
+    columns: dict[str, Any] = {}
+    for side, location in (("five_prime", five_location), ("three_prime", three_location)):
+        end = ends.get(side)
+        located = location.location_status == "assessed"
+        columns.update(location.columns(side))
+        columns[f"{side}_location_breakpoint"] = (
+            (
+                end.breakpoint
+                if end and end.breakpoint is not None
+                else first.get(f"{side}_breakpoint")
+            )
+            if located
+            else None
+        )
+        columns[f"{side}_location_breakpoint_source"] = (
+            (end.breakpoint_source if end else "screen") if located else None
+        )
+    if rejection:
+        # Products are event-level: a rejected transcript voids them even when
+        # one end could be located on its own.
+        five = three = None
     if build_products or rejection:
         default, alternative, evidence = context.products(first, five, three)
     else:

@@ -49,12 +49,16 @@ from cfh.cohort.fusion_qc import (
     readthrough,
 )
 from cfh.cohort.intron_splice_model import (
+    PROBLEM_MISSING,
+    PROBLEM_REJECTED,
+    EndInput,
     EventContext,
     event_columns,
     family_retained_status,
     in_product_scope,
     spliced_product_basis,
 )
+from cfh.mapping.breakpoint_context import parse_strand, valid_gene_id
 from cfh.mapping.domain_intron_census import domain_boundaries
 from cfh.mapping.genome_nexus_source import parse_canonical_transcript
 from cfh.mapping.genomic_windows import GenomicWindowSource
@@ -296,7 +300,7 @@ def _msk_strand(genes: GeneAnnotation, symbol: str) -> str | None:
 
 def msk_qc(
     rows: dict[tuple, list[dict[str, str]]], genes: GeneAnnotation
-) -> tuple[dict[tuple, dict[str, Any]], dict[str, Any]]:
+) -> tuple[dict[tuple, dict[str, Any]], dict[str, Any], dict[tuple, dict[str, EndInput]]]:
     sv_rows, _ = msk_archive_tables()
     by_sample: dict[str, list[tuple[str, dict[str, str]]]] = defaultdict(list)
     linked: dict[str, dict[str, list[LinkedSv]]] = defaultdict(lambda: defaultdict(list))
@@ -317,27 +321,12 @@ def msk_qc(
         # usually re-reports the same SV, which is not a second junction.
         linked[sv["Sample_Id"]][pair_key(a, b)].append(LinkedSv(sv_id, five))
     result = {}
+    msk_ends: dict[tuple, dict[str, EndInput]] = {}
     matches: Counter[str] = Counter()
     for key, event in rows.items():
         row = event[0]
         five, three = row["five_prime_gene"], row["three_prime_gene"]
-        candidates = []
-        for sv_id, sv in by_sample.get(row["sample_id"], []):
-            sites = {
-                ("1", sv["Site1_Hugo_Symbol"], sv["Site1_Position"]),
-                ("2", sv["Site2_Hugo_Symbol"], sv["Site2_Position"]),
-            }
-            names = {s[1] for s in sites}
-            positions = {s[2] for s in sites}
-            if (
-                names == {five, three}
-                and {
-                    row["five_prime_breakpoint"],
-                    row["three_prime_breakpoint"],
-                }
-                <= positions
-            ):
-                candidates.append((sv_id, sv))
+        candidates = msk_candidates(row, by_sample)
         if len(candidates) != 1:
             matches["unmatched" if not candidates else "multiple"] += 1
             orient = Flag(
@@ -373,7 +362,99 @@ def msk_qc(
             else Flag(FLAG_NOT_ASSESSED, "event not matched to one raw SV row")
         )
         result[key] = qc_columns(orient, through, partner)
-    return result, {"raw_sv_rows": len(sv_rows), "event_to_raw_sv_match": dict(matches)}
+        msk_ends[key] = {
+            side: msk_end(row, side, candidates[0][1] if len(candidates) == 1 else None)
+            for side in ("five_prime", "three_prime")
+        }
+    return (
+        result,
+        {"raw_sv_rows": len(sv_rows), "event_to_raw_sv_match": dict(matches)},
+        msk_ends,
+    )
+
+
+def msk_candidates(
+    row: Mapping[str, str], by_sample: Mapping[str, list[tuple[str, dict[str, str]]]]
+) -> list[tuple[str, dict[str, str]]]:
+    """Raw SV rows of the sample naming both genes, narrowed by the screen's positions."""
+    five, three = row["five_prime_gene"], row["three_prime_gene"]
+    named = [
+        (sv_id, sv)
+        for sv_id, sv in by_sample.get(row["sample_id"], [])
+        if {sv["Site1_Hugo_Symbol"], sv["Site2_Hugo_Symbol"]} == {five, three}
+    ]
+    known = {row["five_prime_breakpoint"], row["three_prime_breakpoint"]} - {""}
+    return [
+        (sv_id, sv) for sv_id, sv in named if known <= {sv["Site1_Position"], sv["Site2_Position"]}
+    ]
+
+
+def msk_end(row: Mapping[str, str], side: str, sv: Mapping[str, str] | None) -> EndInput:
+    """A blank screen breakpoint is taken from the raw site naming this gene."""
+    if row[f"{side}_breakpoint"]:
+        return EndInput()
+    if sv is None:
+        return EndInput(breakpoint_problem="screen breakpoint blank; no unique raw SV row")
+    gene = row[f"{side}_gene"]
+    sites = [s for s in ("1", "2") if sv[f"Site{s}_Hugo_Symbol"] == gene]
+    if len(sites) != 1 or not sv[f"Site{sites[0]}_Position"].isdigit():
+        return EndInput(breakpoint_problem="screen breakpoint blank; raw site ambiguous")
+    return EndInput(
+        breakpoint=int(sv[f"Site{sites[0]}_Position"]), breakpoint_source="msk_raw_sv_site"
+    )
+
+
+def pcawg_end(
+    row: Mapping[str, str], side: str, source: TranscriptModelSource, genes: GeneAnnotation
+) -> EndInput:
+    """The screen's identity and strand check on one end alone, and its coordinate."""
+    label = "five" if side == "five_prime" else "three"
+    gene = row[f"{side}_gene"]
+    problem: str | None = None
+    kind: str | None = None
+    transcript = source.canonical(gene)
+    expected = valid_gene_id(row[f"{label}_gene_id"])
+    expected_strand = parse_strand(row[f"{label}_gene_strand"])
+    if transcript is None:
+        problem, kind = f"no canonical transcript mapping for {gene}", PROBLEM_MISSING
+    elif expected is None or expected_strand is None:
+        problem, kind = f"{gene}: malformed GENCODE gene ID or strand", PROBLEM_REJECTED
+    else:
+        directory = source._canonical_cache_dir
+        symbol = source.current_symbol(gene)
+        payload = (
+            json.loads((directory / f"{symbol.upper()}.json").read_text()) if directory else {}
+        )
+        observed = str(payload.get("geneId") or "").split(".")[0]
+        if observed != expected:
+            problem = f"{gene}: canonical gene ID {observed or 'missing'} disagrees with {expected}"
+            kind = PROBLEM_REJECTED
+        elif {e.strand for e in transcript.exons} != {expected_strand}:
+            problem = f"{gene}: canonical exon strand missing or inconsistent with breakend gene"
+            kind = PROBLEM_REJECTED
+    if row[f"{side}_breakpoint"]:
+        return EndInput(problem, kind)
+    # The screen found no breakpoint inside the canonical transcript's locus;
+    # the BEDPE site this gene was paired on still has a coordinate.
+    annotated, _ = genes.gene(gene, row[f"{label}_gene_id"] or None)
+    sites = [
+        s
+        for s in ("1", "2")
+        if annotated is not None
+        and row[f"chrom{s}"] == annotated.chromosome
+        and row[f"end{s}"].isdigit()
+        and annotated.start <= int(row[f"end{s}"]) <= annotated.end
+        and (row[f"strand{s}"] == annotated.strand) == (side == "five_prime")
+    ]
+    if len(sites) != 1:
+        return EndInput(
+            problem,
+            kind,
+            breakpoint_problem=f"screen breakpoint blank; {len(sites)} BEDPE sites fit {gene}",
+        )
+    return EndInput(
+        problem, kind, breakpoint=int(row[f"end{sites[0]}"]), breakpoint_source="pcawg_bedpe_site"
+    )
 
 
 # --------------------------------------------------------------------------- events
@@ -395,21 +476,28 @@ def events_stage(cohort: str, workers: int) -> None:
     windows = GenomicWindowSource(BUILD, WINDOW_CACHE)
     context = EventContext(source, windows, BUILD)
     genes = annotation()
+    # Resolve every gene once, serially, so the transcript caches are filled in order.
+    source.prefetch_canonical(
+        sorted({r["five_prime_gene"] for r in rows} | {r["three_prime_gene"] for r in rows})
+    )
+    ends: dict[tuple, dict[str, EndInput]]
     if cohort == "pcawg_tcga_sv":
         qc, qc_meta = pcawg_qc(grouped, genes), {}
+        ends = {
+            key: {side: pcawg_end(event[0], side, source, genes) for side in SIDES}
+            for key, event in grouped.items()
+        }
+        qc_meta["per_end_check_vs_screen"] = per_end_agreement(grouped, ends)
     else:
-        qc, qc_meta = msk_qc(grouped, genes)
+        qc, qc_meta, ends = msk_qc(grouped, genes)
     log("QC flags done")
 
     def assess(item: tuple[tuple, list[dict[str, str]]]) -> tuple[tuple, dict[str, Any]]:
         key, event = item
         scope = in_product_scope(event)
-        return key, {"product_scope": scope, **event_columns(context, event, build_products=scope)}
+        columns = event_columns(context, event, build_products=scope, ends=ends[key])
+        return key, {"product_scope": scope, **columns}
 
-    # Resolve every gene once, serially, so the transcript caches are filled in order.
-    source.prefetch_canonical(
-        sorted({r["five_prime_gene"] for r in rows} | {r["three_prime_gene"] for r in rows})
-    )
     computed: dict[tuple, dict[str, Any]] = {}
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for index, (key, columns) in enumerate(pool.map(assess, grouped.items()), 1):
@@ -477,6 +565,30 @@ def events_stage(cohort: str, workers: int) -> None:
     log(f"{cohort} done: {json.dumps(summary['locations']['by_region'])}")
 
 
+SIDES = ("five_prime", "three_prime")
+
+
+def per_end_agreement(
+    grouped: Mapping[tuple, list[dict[str, str]]], ends: Mapping[tuple, Mapping[str, EndInput]]
+) -> dict[str, int]:
+    """The per-end check must agree with the screen's row-level verdict."""
+    counts: Counter[str] = Counter()
+    for key, event in grouped.items():
+        screen_rejected = bool(event[0][REJECTION_COLUMN])
+        failed = [side for side in SIDES if ends[key][side].problem]
+        if screen_rejected and failed:
+            counts["both_reject"] += 1
+        elif not screen_rejected and not failed:
+            counts["both_accept"] += 1
+        elif screen_rejected:
+            counts["screen_rejects_ends_pass"] += 1
+        else:
+            counts["screen_accepts_an_end_fails"] += 1
+    if counts["screen_rejects_ends_pass"] or counts["screen_accepts_an_end_fails"]:
+        raise ValueError(f"per-end identity check disagrees with the screen: {dict(counts)}")
+    return dict(counts)
+
+
 def verify_family_rows(
     screen: list[dict[str, str]], family_rows: list[dict[str, Any]]
 ) -> dict[str, Any]:
@@ -531,11 +643,15 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
     def reason_kind(end: Mapping[str, Any]) -> str:
         reason = end["location_reason"] or ""
         if reason.startswith("transcript rejected"):
-            return "transcript_rejected"
-        if "no usable" in reason:
-            return "no_breakpoint"
+            return "transcript_rejected_identity_or_strand"
+        if reason.startswith("no canonical transcript mapping"):
+            return "no_canonical_transcript"
+        if "not protein coding" in reason:
+            return "canonical_transcript_not_protein_coding"
+        if "breakpoint" in reason:
+            return "no_breakpoint_coordinate"
         if end["region"] == "no_transcript_model":
-            return "no_transcript_model"
+            return "no_transcript_model_other"
         return "other"
 
     scope = [e for e in events if e["product_scope"] and not e[REJECTION_COLUMN]]
@@ -549,6 +665,13 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
             "located_ends": len(located),
             "unlocated_ends": len(unlocated),
             "unlocated_by_reason": _count((reason_kind(e) for e in unlocated)),
+            "unlocated_by_region": _count((e["region"] for e in unlocated)),
+            "located_by_breakpoint_source": _count(
+                (e["location_breakpoint_source"] for e in located)
+            ),
+            "located_ends_on_events_with_a_rejected_or_missing_partner": sum(
+                bool(e[REJECTION_COLUMN]) for e in located
+            ),
             "by_region": _count((e["region"] for e in ends)),
             "located_by_region_and_side": {
                 side: _count((e["region"] for e in located if e["side"] == side))
