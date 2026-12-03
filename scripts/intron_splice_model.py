@@ -984,6 +984,23 @@ TIER_COLUMNS = (
 )
 
 
+def _natural(item: str) -> list[Any]:
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", item)]
+
+
+def canonical_feature_lists(metric: dict[str, Any]) -> None:
+    """Sort the ``;``-joined UniProt feature lists (``key_*``) of one metrics row.
+
+    The sequence layer orders key features by (start, end, type) only, so features
+    at the same residue (e.g. two ligands of one binding site) come out in set order,
+    which varies between runs. Sorting the items here makes the written files
+    reproducible; no count, rule or tier depends on the order.
+    """
+    for column, value in metric.items():
+        if column.startswith("key_") and isinstance(value, str) and ";" in value:
+            metric[column] = ";".join(sorted(value.split(";"), key=_natural))
+
+
 def sequence_stage(cohort: str) -> None:
     """The PR #155 sequence layer on spliced and retained-intron products (validated rows)."""
     events = {e["event_key"]: e for e in read_rows(require(OUT / f"{cohort}.events.tsv.gz"))}
@@ -1077,6 +1094,8 @@ def sequence_stage(cohort: str) -> None:
     metrics = assess_all(
         ordered, hmms, entries, structures, progress=log, structure_problems=structure_problems
     )
+    for metric in metrics:
+        canonical_feature_lists(metric)
     by_id = {m["record_id"]: m for m in metrics}
     for entry in built:
         for product in ("spliced", "retained"):

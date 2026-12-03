@@ -536,8 +536,9 @@ def main() -> None:
         "`orientation_flag`: from the breakend directions (PCAWG BEDPE strands; MSK "
         "`Connection_Type` read with the Delly convention, `3to5` = site 1 keeps its lower "
         "side, site 2 its higher side) and GENCODE v19 gene strands, a join is `sense_sense`, "
-        "`five_to_five`, `three_to_three`, or `sense_sense_reversed_partners` (a sense join "
-        "whose 5' gene is the screen's 3' partner: it makes the opposite fusion). Strands must be "
+        "`five_to_five`, `three_to_three`, or `sense_join_opposite_to_named_order` (a sense "
+        "join whose 5' gene is the screen's 3' partner; MSK sites are paired with genes by "
+        "position, see *Follow-up additions, D*). Strands must be "
         "exactly ASCII `+`/`-`. `readthrough_flag`: an annotated read-through gene (every "
         "GENCODE v19 transcript tagged `readthrough_transcript`), or same chromosome and strand, "
         "5' gene upstream, no protein-coding gene on that strand in between, gene bodies <= "
@@ -584,14 +585,6 @@ def main() -> None:
             f"Audit: {q['rejected_events_not_counted']} events with a rejected or missing "
             "transcript are not counted.\n"
         )
-    pcawg_reversed = summaries["pcawg_tcga_sv"]["qc"]["orientation_class"].get(
-        "sense_sense_reversed_partners", 0
-    )
-    tmprss2_reversed = sum(
-        e["orientation_class"] == "sense_sense_reversed_partners"
-        for e in events["msk_impact_50k_2026"]
-        if e["fusion_name"] == "TMPRSS2::ERG"
-    )
     known = ("EML4::ALK", "KIAA1549::BRAF", "CCDC6::RET", "EWSR1::FLI1", "TMPRSS2::ERG")
     msk = events["msk_impact_50k_2026"]
     add(
@@ -601,14 +594,10 @@ def main() -> None:
             f" of {sum(e['fusion_name'] == name for e in msk)} sense-sense"
             for name in known
         )
-        + f". Of the other TMPRSS2::ERG events, {tmprss2_reversed} are "
-        "`sense_sense_reversed_partners`: their breakend directions give ERG::TMPRSS2, i.e. the "
-        "reciprocal junction of the rearrangement, which MSK labels with the same gene pair. "
-        "In PCAWG the screened pairs were built as sense "
-        "pairs, so this re-derivation is a consistency check; "
-        f"{pcawg_reversed}"
-        " events disagree and are flagged.\n"
+        + ". In PCAWG the screened pairs were built as sense pairs, so this re-derivation is a "
+        "consistency check.\n"
     )
+    additions(summaries, events, add)
 
     # ------------------------------------------------------------------ named cases
     add("## Named cases\n")
@@ -676,8 +665,14 @@ def main() -> None:
         "- Retained products and splice evidence are built only for events the screen built a "
         "product for (a shared Pfam family); other events are located and flagged only.\n"
         "- The retained product assumes the whole junction intron is kept and every other "
-        "intron is spliced normally; partial retention, other cryptic exons and NMD are not "
-        "modelled.\n"
+        "intron is spliced normally; partial retention and other cryptic exons are not "
+        "modelled. NMD is the 50 nt rule on the modelled exon structure only (no 3' UTR "
+        "sequence, no EJC-independent NMD, no reinitiation).\n"
+        "- Breakpoint resolution uses only what the sources give: no MSK end and no PCAWG end "
+        "has an interval, so no end is `interval_within_single_intron` here.\n"
+        "- The sequence layer's tier rules were written for two-parent chimeras; for a "
+        "retained-intron protein `U7_junction_outside_hit` fires by construction when the "
+        "domain ends before the junction.\n"
         "- MaxEntScan scores are for annotated-like sites; scoring chimeric sequence is "
         "unvalidated, the 3.0 cut-off is a reporting threshold, and the cryptic scan covers "
         "only 100 nt either side of the junction (plus a broken 3' coding exon).\n"
@@ -689,6 +684,445 @@ def main() -> None:
     )
     (RUN / "REPORT.md").write_text("\n".join(out) + "\n")
     print(f"wrote {RUN / 'REPORT.md'}")
+
+
+BEFORE = RUN / "before_additions_d07f95f"
+NAMED_UNCERTAINTY = ("FLI1::ERG", "HCK::LYN", "STAT5B::STAT5A", "CDKN2B::CDKN2A")
+
+
+def leaves(value: Any, path: str = "") -> dict[str, Any]:
+    """Every numeric leaf of a JSON value, keyed by its dotted path."""
+    if isinstance(value, dict):
+        found: dict[str, Any] = {}
+        for key, item in value.items():
+            found.update(leaves(item, f"{path}.{key}" if path else str(key)))
+        return found
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return {path: value}
+    return {}
+
+
+def counts(mapping: dict[str, int]) -> str:
+    return ", ".join(f"{k or '(blank)'} {v}" for k, v in sorted(mapping.items())) or "none"
+
+
+def additions(summaries: dict[str, Any], events: dict[str, list[dict[str, str]]], add: Any) -> None:
+    sequence = {
+        c: json.loads((RUN / f"{c}.sequence_layer.summary.json").read_text()) for c in COHORTS
+    }
+    seq_rows = {c: rows(RUN / f"{c}.sequence_layer.tsv.gz") for c in COHORTS}
+    audit = json.loads((RUN / "msk_orientation_audit.summary.json").read_text())
+    before = {c: json.loads((BEFORE / f"{c}.summary.json").read_text()) for c in COHORTS}
+
+    add("## Follow-up additions: NMD, breakpoint uncertainty, sequence layer, MSK orientation\n")
+    add(
+        "Added after the first review round. As above, no pre-existing class, tier or flag "
+        "changes: the new values are new columns (`spliced_nmd_*`, `retained_nmd_*`, "
+        "`*_breakpoint_resolution*`, `spliced_breakpoint_status`, `retained_breakpoint_status`) "
+        "and new files (`*.sequence_layer*.tsv.gz`, `*.sequence_layer.summary.json`, "
+        "`msk_orientation_audit.*`). The one changed QC column, this PR's own "
+        "`orientation_class`/`orientation_flag` for MSK, is described in D. The summaries "
+        f"before these additions are committed in `{BEFORE}` (from commit d07f95f).\n"
+    )
+
+    # ---------------------------------------------------------------- A. NMD
+    rule = summaries["pcawg_tcga_sv"]["nmd"]["rule"]
+    add("### A. Nonsense-mediated decay\n")
+    add(
+        f"Rule: NMD is predicted when the {rule}. Distance = bases from the last base of the "
+        "stop codon to the last base before the last exon-exon junction, along the predicted "
+        "mRNA from c.1; the junctions are placed from each transcript's exon structure "
+        "(`cfh.mapping.nmd`). For the retained product the 5' exon, the kept intron and the 3' "
+        "exon form one exon. A product with no junction after the stop is `no`. A product whose "
+        "stop or last junction cannot be placed is `not_assessed` (reasons below). NMD-predicted "
+        "products stay in the output (`*_nmd_predicted=yes`, `*_nmd_label=likely_not_translated`) "
+        "and are never counted as surviving-domain evidence. The spliced product is re-predicted "
+        "with the screen's own parameters and used only when it reproduces the screen's "
+        "transcripts, mechanism and junction coordinates.\n"
+    )
+    body = []
+    for c, name in COHORTS.items():
+        for product in ("spliced", "retained"):
+            n = summaries[c]["nmd"][product]
+            body.append(
+                [
+                    name,
+                    product,
+                    n["products"],
+                    n["status"].get("assessed", 0),
+                    n["nmd_predicted_at_50_nt"].get("yes", 0),
+                    n["nmd_predicted_at_50_nt"].get("no", 0),
+                    n["nmd_predicted_at_55_nt"].get("yes", 0),
+                    n["nmd_predicted_at_55_nt"].get("no", 0),
+                    n["status"].get("not_assessed", 0),
+                ]
+            )
+    add(
+        table(
+            [
+                "Cohort",
+                "product",
+                "products",
+                "assessed",
+                "NMD yes (50 nt)",
+                "no (50 nt)",
+                "NMD yes (55 nt)",
+                "no (55 nt)",
+                "not_assessed",
+            ],
+            body,
+        )
+        + "\n"
+    )
+    add("Why products are `not_assessed` for NMD:\n")
+    body = []
+    for c, name in COHORTS.items():
+        for product in ("spliced", "retained"):
+            for reason, n in summaries[c]["nmd"][product]["not_assessed_reasons"].items():
+                body.append([name, product, reason, n])
+    add(table(["Cohort", "product", "reason", "products"], body) + "\n")
+    add(
+        "Retained products in which a parent domain survives, before and after excluding "
+        "NMD-predicted (and NMD-not-assessed) products, and also requiring a determined "
+        "retained-product breakpoint (B):\n"
+    )
+    body = []
+    for c, name in COHORTS.items():
+        d = summaries[c]["domain_survival"]
+        for key, label in (
+            ("any_domain_survives", "any domain survives"),
+            ("whole_domain_kept", "whole domain survives"),
+        ):
+            body.append(
+                [
+                    name,
+                    label,
+                    d["all_retained_products_as_before"][key],
+                    d["excluding_nmd_predicted_and_nmd_not_assessed"][key],
+                    d["also_requiring_a_determined_breakpoint"][key],
+                ]
+            )
+    add(
+        table(
+            [
+                "Cohort",
+                "count",
+                "all retained products (before)",
+                "excluding NMD-predicted",
+                "and a determined breakpoint",
+            ],
+            body,
+        )
+        + "\n"
+    )
+
+    # ---------------------------------------------------------------- B. uncertainty
+    src = summaries["pcawg_tcga_sv"]["qc_inputs"]["breakpoint_interval_source"]
+    raw_types = summaries["msk_impact_50k_2026"]["qc_inputs"]["raw_breakpoint_type_values"]
+    msk_cols = summaries["msk_impact_50k_2026"]["qc_inputs"]["raw_sv_columns"]
+    add("### B. Breakpoint uncertainty\n")
+    add(
+        "Each end is `determined_precise_call` (the source reports a precise call), "
+        "`interval_within_single_intron` (a source interval wholly inside one intron, clear of "
+        "the 6 nt donor / 20 nt acceptor windows), `interval_crosses_exon_or_splice_site`, "
+        "`no_interval_available` (never assumed precise) or `not_assessed` (no located "
+        "transcript). The spliced product is determined when every end is precise or within "
+        "a single intron; the retained product only when every end is precise (its sequence "
+        "depends on the exact base).\n"
+    )
+    add(
+        "Sources. **MSK**: `data_sv` has the columns "
+        + ", ".join(f"`{col}`" for col in msk_cols)
+        + "; none gives a breakpoint range or confidence interval. `Breakpoint_Type` values "
+        "over all raw rows: "
+        + counts(raw_types)
+        + " (the screen reads `IMPPRECISE` as `IMPRECISE`; the other values are unrecognised "
+        "and give `no_interval_available`). **PCAWG**: the open consensus release "
+        f"(`{src['archive']}`, sha256 `{src['archive_sha256']}`) holds "
+        + counts(src["members_by_kind"])
+        + " members and **no VCF**; every BEDPE has the header `"
+        + next(iter(src["bedpe_headers"])).replace("\t", " ")
+        + f"`, and {src['bedpe_rows_with_single_base_breakends']} of {src['bedpe_rows']} rows "
+        "have single-base breakends. There is no CIPOS/CIEND or equivalent and no precision "
+        "field, so every located PCAWG end is `no_interval_available` and no PCAWG product is "
+        "determined.\n"
+    )
+    body = []
+    for c, name in COHORTS.items():
+        for reason, n in summaries[c]["breakpoint_resolution"]["end_reasons"].items():
+            body.append([name, reason, n])
+    add(table(["Cohort", "end resolution: reason", "ends"], body) + "\n")
+    body = []
+    for c, name in COHORTS.items():
+        b = summaries[c]["breakpoint_resolution"]
+        body.append(
+            [
+                name,
+                counts(b["spliced_product_events"]),
+                counts(b["retained_product_events"]),
+                b["rejected_events_not_counted"],
+            ]
+        )
+    add(
+        table(
+            [
+                "Cohort",
+                "spliced product",
+                "retained product",
+                "events with a rejected transcript (not counted)",
+            ],
+            body,
+        )
+        + "\n"
+    )
+    add(
+        "Named MSK cases (every event of these fusions, with or without a screen product). "
+        "The product columns give the breakpoint status of a product that exists; an event "
+        "with no product says so:\n"
+    )
+    body = []
+    for name in NAMED_UNCERTAINTY:
+        for e in events["msk_impact_50k_2026"]:
+            if e["fusion_name"] != name:
+                continue
+            scoped = e["product_scope"] == "True"
+            body.append(
+                [
+                    name,
+                    e["sample_id"],
+                    "yes" if scoped else "no",
+                    e["five_prime_breakpoint_resolution"],
+                    e["three_prime_breakpoint_resolution"],
+                    e["spliced_breakpoint_status"]
+                    if e["screen_predicts_product"] == "True"
+                    else "no spliced product",
+                    e["retained_breakpoint_status"]
+                    if e["retained_status"] == "assessed"
+                    else f"no retained product ({e['retained_status']})",
+                    e["spliced_nmd_predicted"] or e["spliced_nmd_status"] or "—",
+                    e["retained_nmd_predicted"] or e["retained_nmd_status"] or "—",
+                ]
+            )
+    add(
+        table(
+            [
+                "Fusion",
+                "sample",
+                "in product scope (shared family)",
+                "5' end",
+                "3' end",
+                "spliced product",
+                "retained product",
+                "spliced NMD",
+                "retained NMD",
+            ],
+            body,
+        )
+        + "\n"
+    )
+
+    # ---------------------------------------------------------------- C. sequence layer
+    add("### C. Sequence-layer scoring of retained-intron proteins\n")
+    pf = sequence["pcawg_tcga_sv"]["pfam_release"]
+    add(
+        "The PR #155 sequence layer (`cfh.domain_function`: Pfam/HMMER bit score against the "
+        "family's gathering threshold and the parents, UniProt key-residue retention, "
+        "SCHEMA-like contacts on AlphaFold models, the HEURISTIC tier) is run unchanged on a "
+        "record built for each retained-intron protein (`cfh.cohort.retained_sequence`): the "
+        "5' parent's copy of the family, cut at the stop, with no 3' partner residue. A "
+        "family with no copy starting within the kept 5' residues is `domain_absent`; a "
+        "missing protein, a selenoprotein or a 5' prefix that does not match the parent's "
+        "translation is `not_assessed`. The spliced product is scored by the same code from "
+        "the screen's chimeric record. Databases: Pfam "
+        f"{pf['pfam_version']} ({pf['pfam_release_date'][:10]}), InterPro "
+        f"{pf['interpro_version']}, UniProt {sequence['pcawg_tcga_sv']['uniprot_release']}, "
+        f"AlphaFold DB v{', '.join(sequence['pcawg_tcga_sv']['afdb_model_versions'])}.\n"
+    )
+    body = []
+    for c, name in COHORTS.items():
+        q = sequence[c]
+        body.append(
+            [
+                name,
+                q["validated_event_family_pairs"],
+                q["rejected_family_rows_not_counted"],
+                counts(q["retained_status"]),
+                counts(q["spliced_status"]),
+                ", ".join(q["uniprot_genes_without_entry"]) or "none",
+            ]
+        )
+    add(
+        table(
+            [
+                "Cohort",
+                "event x family pairs",
+                "rejected rows (not counted)",
+                "retained record",
+                "spliced record",
+                "genes without a UniProt entry",
+            ],
+            body,
+        )
+        + "\n"
+    )
+    add("Retained-product tier, NMD-predicted and not separately:\n")
+    body = []
+    for c, name in COHORTS.items():
+        by = sequence[c]["retained_tier_by_nmd"]
+        for nmd in ("no", "yes", "not_assessed"):
+            if by.get(nmd):
+                body.append([name, nmd, counts(by[nmd]), sum(by[nmd].values())])
+    add(table(["Cohort", "retained NMD predicted", "tier", "records"], body) + "\n")
+    add("Rules that fired on retained records, and how many tiers rest on U7 alone:\n")
+    body = []
+    for c, name in COHORTS.items():
+        u7_only = sum(r["retained_tier_rules"] == "U7_junction_outside_hit" for r in seq_rows[c])
+        body.append([name, counts(sequence[c]["retained_tier_rules_fired"]), u7_only])
+    add(table(["Cohort", "rules fired", "uncertain on U7 alone"], body) + "\n")
+    add(
+        "`U7_junction_outside_hit` fires by construction when the retained domain ends before "
+        "the junction (the domain is whole and simply does not reach it), so an `uncertain` "
+        "resting on U7 alone is not evidence of damage.\n"
+    )
+    add("Spliced tier against retained tier for the same event and family:\n")
+    body = []
+    for c, name in COHORTS.items():
+        for pair, n in sorted(sequence[c]["spliced_vs_retained"].items()):
+            spliced, retained = pair.split(" | ")
+            body.append([name, spliced, retained, n])
+    add(table(["Cohort", "spliced tier", "retained tier", "pairs"], body) + "\n")
+    scored = {"likely_intact", "likely_broken", "uncertain"}
+    disagree = [
+        (COHORTS[c], r)
+        for c in COHORTS
+        for r in seq_rows[c]
+        if r["spliced_tier"] in scored
+        and r["retained_tier"] in scored
+        and r["spliced_tier"] != r["retained_tier"]
+    ]
+    add(f"Events where both products are scored and the tiers disagree ({len(disagree)}):\n")
+    add(
+        table(
+            [
+                "Cohort",
+                "fusion",
+                "sample",
+                "family",
+                "spliced tier (rules)",
+                "retained tier (rules)",
+                "retained NMD",
+            ],
+            [
+                [
+                    name,
+                    r["fusion_name"],
+                    r["sample_id"],
+                    r["pfam_family"],
+                    f"{r['spliced_tier']} ({r['spliced_tier_rules']})",
+                    f"{r['retained_tier']} ({r['retained_tier_rules']})",
+                    r["retained_nmd_predicted"] or "—",
+                ]
+                for name, r in disagree
+            ],
+        )
+        + "\n"
+    )
+    cross = sequence["pcawg_tcga_sv"]["pcawg_committed_spliced_tier_cross_check"]
+    add(
+        "Check: the spliced records recomputed here match the committed PCAWG sequence-layer "
+        f"run: {cross['same_record_id']} of {cross['committed_records']} record IDs and "
+        f"{cross['same_tier']} of {cross['committed_records']} tiers identical.\n"
+    )
+
+    # ---------------------------------------------------------------- D. orientation
+    add('### D. The MSK "reversed partners" count\n')
+    add(
+        f"Before this addition the MSK QC flagged {audit['events_before_flagged_reversed']} "
+        "events as `sense_sense_reversed_partners`: a join that is sense on both genes but "
+        "whose upstream (5') gene is the screen's 3' partner. That was an artifact of how "
+        "the classifier paired genes with sites, not a disagreement in the data. In `data_sv` "
+        "`Site1_Hugo_Symbol`/`Site2_Hugo_Symbol` are often listed in the order the fusion is "
+        "named, while `Site1/2_Position`, `Site*_Description` and `Connection_Type` stay in "
+        "the caller's order. Over all raw rows: "
+        + counts(audit["raw_sv_symbol_layout"])
+        + ". The old classifier paired each symbol with the same-numbered site; only "
+        "`3to5`/`5to3` joins are sensitive to this, because their two sites keep different "
+        f"sides. All {audit['of_which_symbols_swapped_relative_to_site_coordinates']} flagged "
+        "events have their symbols swapped relative to their site coordinates (SV class and "
+        "connection: "
+        + counts(audit["sv_class_and_connection"])
+        + "). The earlier audit's 10 records (cited in the brief) were rows whose free "
+        "text contradicts the structured gene order, a different question, so the two "
+        "counts do not conflict.\n"
+    )
+    add(
+        "Fix: each site is now placed on a gene by position, using the screen's own "
+        "per-gene breakpoint (assigned by transcript locus) and otherwise the GENCODE gene "
+        "body. The screen's 5'/3' assignment is not changed. All "
+        f"{audit['after_class_of_those_events'].get('sense_sense', 0)} events are now "
+        "`sense_sense`. It was a convention difference, so the class is renamed "
+        "`sense_join_opposite_to_named_order`; no MSK event has it now. Transitions, before "
+        "→ after: "
+        + counts(audit["transitions"])
+        + ". The events that become `not_assessed` are those whose sites cannot be placed "
+        "on the two genes by position.\n"
+    )
+    add(
+        table(
+            ["Rank", "gene", "flagged events"],
+            [[i + 1, g, n] for i, (g, n) in enumerate(audit["top_genes"])],
+        )
+        + "\n"
+    )
+    top = {g for g, _ in audit["top_genes"]}
+    add(
+        "FGFR2: "
+        + f"{audit['events_with_gene']['FGFR2']} events, "
+        + ("in" if "FGFR2" in top else "not in")
+        + " the top 15. ETV6: "
+        + f"{audit['events_with_gene']['ETV6']} events, "
+        + ("in" if "ETV6" in top else "not in")
+        + " the top 15. Top fusions: "
+        + ", ".join(f"{f} {n}" for f, n in audit["top_fusions"])
+        + ".\n"
+    )
+    add(
+        table(
+            ["MSK orientation", "before", "after"],
+            [
+                [
+                    k,
+                    audit["orientation_flag_before"].get(k, 0),
+                    audit["orientation_flag_after"].get(k, 0),
+                ]
+                for k in ("pass", "flagged", "not_assessed")
+            ],
+        )
+        + "\n"
+    )
+
+    # ---------------------------------------------------------------- E. before / after
+    add("### E. Every summary number that changed\n")
+    add(
+        f"All numeric leaves of `{BEFORE}/<cohort>.summary.json` compared with the current "
+        "summaries. Every leaf that existed before and has a different value now, or no "
+        "longer exists (`—`):\n"
+    )
+    body = []
+    added: dict[str, int] = {}
+    for c, name in COHORTS.items():
+        old, new = leaves(before[c]), leaves(summaries[c])
+        for path in sorted(old):
+            if old[path] != new.get(path):
+                body.append([name, f"`{path}`", old[path], new.get(path, "—")])
+        added[name] = len(set(new) - set(old))
+    add(table(["Cohort", "summary path", "before", "after"], body) + "\n")
+    add(
+        "Leaves that are new (no before value; all of them are the NMD, breakpoint-resolution, "
+        "domain-survival and source-scan counts tabulated in A and B): "
+        + ", ".join(f"{name} {n}" for name, n in added.items())
+        + ". No other summary number changed.\n"
+    )
 
 
 def words(text: str) -> str:
