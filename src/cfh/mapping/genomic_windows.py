@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -141,7 +142,8 @@ class GenomicWindowSource:
             self.failures.append(reason)
             return Window(None, reason)
         path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_suffix(".tmp")
+        # A unique temporary name: two threads may fetch the same window.
+        temporary = path.with_name(f"{path.stem}.{uuid.uuid4().hex}.tmp")
         temporary.write_text(
             json.dumps(
                 {
