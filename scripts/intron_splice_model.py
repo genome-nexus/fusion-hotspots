@@ -110,6 +110,16 @@ CACHES = {
     "msk_impact_50k_2026": WORK / "cache_msk_GRCh37",
 }
 WINDOW_CACHE = WORK / "cache_windows"
+PCAWG_CONSENSUS = INPUTS / "pcawg_consensus_sv_tcga_open.tgz"
+PCAWG_CONSENSUS_SHA256 = "3be5502baa2726142137ac83c234623ca215fb356b8645c63933ee516e5c94f6"
+PCAWG_CONSENSUS_URL = (
+    "https://object.genomeinformatics.org/icgc25k-open/PCAWG/consensus_sv/"
+    "final_consensus_sv_bedpe_passonly.tcga.public.tgz"
+)
+PCAWG_PRECISION_NOTE = (
+    "the PCAWG open consensus SV release gives single-base BEDPE breakends with no "
+    "confidence interval (no CIPOS/CIEND or equivalent) and no precision field"
+)
 BUILD = "GRCh37"
 RNA_SCREENS = {
     name: Path(f"runs/screen_coverage_fixes_2026-11-30/{name}.domain_screen.tsv.gz")
@@ -542,7 +552,9 @@ def events_stage(cohort: str, workers: int) -> None:
     log(f"{cohort}: {len(rows)} screen rows, {len(grouped)} events")
     source = TranscriptModelSource(BUILD, cache_dir=CACHES[cohort])
     windows = GenomicWindowSource(BUILD, WINDOW_CACHE)
-    context = EventContext(source, windows, BUILD)
+    context = EventContext(
+        source, windows, BUILD, PCAWG_PRECISION_NOTE if cohort == "pcawg_tcga_sv" else ""
+    )
     genes = annotation()
     # Resolve every gene once, serially, so the transcript caches are filled in order.
     source.prefetch_canonical(
@@ -557,6 +569,7 @@ def events_stage(cohort: str, workers: int) -> None:
             for key, event in grouped.items()
         }
         qc_meta["per_end_check_vs_screen"] = per_end_agreement(grouped, ends)
+        qc_meta["breakpoint_interval_source"] = pcawg_interval_source()
     else:
         qc, qc_meta, ends = msk_qc(grouped, genes)
     contested = [key for key, event in grouped.items() if contested_identity(event)]
@@ -644,6 +657,53 @@ def events_stage(cohort: str, workers: int) -> None:
 
 
 SIDES = ("five_prime", "three_prime")
+
+
+def pcawg_interval_source() -> dict[str, Any]:
+    """What the open consensus archive offers for breakpoint uncertainty (checked, not assumed)."""
+    require(PCAWG_CONSENSUS, PCAWG_CONSENSUS_SHA256)
+    kinds: Counter[str] = Counter()
+    headers: Counter[str] = Counter()
+    rows = single_base = 0
+    with tarfile.open(PCAWG_CONSENSUS, "r:gz") as archive:
+        for member in archive.getmembers():
+            if not member.isfile():
+                continue
+            name = member.name
+            kinds[
+                "bedpe.gz"
+                if name.endswith(".bedpe.gz")
+                else "md5"
+                if name.endswith(".md5")
+                else "vcf"
+                if ".vcf" in name
+                else "other"
+            ] += 1
+            if not name.endswith(".bedpe.gz"):
+                continue
+            stream = archive.extractfile(member)
+            assert stream is not None
+            with gzip.open(stream, "rt") as handle:
+                reader = csv.DictReader(handle, delimiter="\t")
+                headers["\t".join(reader.fieldnames or ())] += 1
+                for row in reader:
+                    rows += 1
+                    single_base += (
+                        int(row["end1"]) - int(row["start1"]) == 1
+                        and int(row["end2"]) - int(row["start2"]) == 1
+                    )
+    columns = {c for header in headers for c in header.split("\t")}
+    return {
+        "archive": PCAWG_CONSENSUS_URL,
+        "archive_sha256": PCAWG_CONSENSUS_SHA256,
+        "members_by_kind": dict(kinds),
+        "bedpe_headers": dict(headers),
+        "bedpe_rows": rows,
+        "bedpe_rows_with_single_base_breakends": single_base,
+        "interval_or_precision_columns": sorted(
+            c for c in columns if any(k in c.lower() for k in ("ci", "precis", "conf", "interval"))
+        ),
+    }
 
 
 def per_end_agreement(
@@ -1207,6 +1267,8 @@ def manifest_stage() -> None:
         "msk_archive": MSK_ARCHIVE,
         **{f"gencode_v19_{name}": path for name, (path, _) in GENCODE.items()},
         "maxentpy_source_archive": INPUTS / "maxentpy_b5e69aa.tar.gz",
+        "pcawg_consensus_sv_open_archive": PCAWG_CONSENSUS,
+        "pcawg_committed_sequence_tiers": PCAWG_COMMITTED_TIERS,
         **{f"rna_screen_{name}": path for name, path in RNA_SCREENS.items()},
     }
     manifest = {
@@ -1226,6 +1288,10 @@ def manifest_stage() -> None:
                 "http://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/"
                 "wgEncodeGencodeTagV19.txt.gz, downloaded 2026-12-03"
             ),
+            "pcawg_consensus_sv_open_archive": (
+                f"{PCAWG_CONSENSUS_URL} (the archive the PCAWG screen read; scanned for "
+                "breakpoint-interval fields)"
+            ),
             "maxentpy_source_archive": (
                 "https://github.com/kepbod/maxentpy commit "
                 "b5e69aadd745fcd9ee65c9dd0ff21b902a63a825 (MIT); its maxent/ directory holds "
@@ -1237,6 +1303,7 @@ def manifest_stage() -> None:
             "transcripts_msk": str(CACHES["msk_impact_50k_2026"]),
             "transcripts_rna_GRCh38": str(WORK / "cache_rna_GRCh38"),
             "ensembl_windows": str(WINDOW_CACHE / "ensembl_region" / BUILD),
+            "sequence_layer": str(SEQUENCE_CACHE),
             "note": (
                 "transcript caches are build-stamped copies of the caches the committed "
                 "screens used; window cache holds only validated windows"
@@ -1254,6 +1321,9 @@ def manifest_stage() -> None:
             "uv run python scripts/intron_splice_model.py --stage events --cohort "
             "msk_impact_50k_2026",
             "uv run python scripts/intron_splice_model.py --stage events --cohort pcawg_tcga_sv",
+            "uv run python scripts/intron_splice_model.py --stage sequence --cohort "
+            "msk_impact_50k_2026",
+            "uv run python scripts/intron_splice_model.py --stage sequence --cohort pcawg_tcga_sv",
             "uv run python scripts/intron_splice_model.py --stage census --extra-genes FEV",
             "uv run python scripts/intron_splice_model.py --stage manifest",
             "uv run python scripts/intron_splice_model_report.py",
