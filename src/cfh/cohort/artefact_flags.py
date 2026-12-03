@@ -1262,7 +1262,9 @@ def annotate_rows(
 
     Rows of :data:`UNFLAGGED_CLASSES` (no transcript model, so no junction
     translation) and ``no_shared_family`` rows get ``not_applicable`` with the
-    reason; they still count toward a sample's shared-family burden.
+    reason. Sample burden (:func:`sample_call_counts`) counts only
+    ``known_family`` rows: a not-assessed row with an accepted shared family
+    (e.g. ambiguous breakpoints) counts, a rejected or unlabelled row does not.
     ``prefetch_workers`` threads fetch reference windows and CDS before the
     rows are flagged (each fetch is cached).
 

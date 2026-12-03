@@ -172,16 +172,28 @@ def _nt(row: dict[str, str], column: str) -> int:
         return 0
 
 
+def _named_site(row: dict[str, str]) -> bool:
+    return "named_site" in (
+        row.get("five_prime_breakpoint_assignment"),
+        row.get("three_prime_breakpoint_assignment"),
+    )
+
+
+def _assignments(rows: list[dict[str, str]]) -> Counter[str]:
+    return Counter(
+        assignment
+        for row in rows
+        for side in ("five_prime", "three_prime")
+        if (assignment := row.get(f"{side}_breakpoint_assignment"))
+    )
+
+
 def defect_counts(before: list[dict[str, str]], after: list[dict[str, str]]) -> dict[str, Any]:
-    named = [
-        row
-        for row in after
-        if "named_site"
-        in (
-            row.get("five_prime_breakpoint_assignment"),
-            row.get("three_prime_breakpoint_assignment"),
-        )
-    ]
+    # Breakpoint resolution is a result only on validated rows; a rejected
+    # transcript's assignment is reported apart, as a pre-validation audit count.
+    validated = [row for row in after if known_family(row)]
+    rejected = [row for row in after if row.get("annotation_problem")]
+    named = [row for row in validated if _named_site(row)]
     snapped = [row for row in after if row.get("splice_site_snap") not in (None, "", "none")]
     retired = [row for row in after if RETIRED in (row.get("transcript_notes") or "")]
     rna_splice = [
@@ -190,15 +202,7 @@ def defect_counts(before: list[dict[str, str]], after: list[dict[str, str]]) -> 
         if row.get("junction_evidence") == "rna_splice_junction"
         and row.get("junction_mechanism") == "splice_mediated"
     ]
-    assignments = Counter(
-        assignment
-        for row in after
-        for assignment in (
-            row.get("five_prime_breakpoint_assignment"),
-            row.get("three_prime_breakpoint_assignment"),
-        )
-        if assignment
-    )
+    assignments = _assignments(validated)
     return {
         "1_cluster": {
             "before_ambiguous_breakpoint_rows": sum(
@@ -212,6 +216,9 @@ def defect_counts(before: list[dict[str, str]], after: list[dict[str, str]]) -> 
                 Counter(row["reconstitution_class"] for row in named).most_common()
             ),
             "partner_breakpoint_assignments": dict(sorted(assignments.items())),
+            # Pre-validation audit: rows whose transcript was rejected.
+            "rejected_rows_with_a_named_site_breakpoint": sum(map(_named_site, rejected)),
+            "rejected_partner_breakpoint_assignments": dict(sorted(_assignments(rejected).items())),
         },
         "2_frame": {
             "before_out_of_frame_alt_in_frame": sum(

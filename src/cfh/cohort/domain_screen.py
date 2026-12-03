@@ -55,6 +55,7 @@ from cfh.mapping.junction_event import (
     READ_SUPPORT_COLUMNS,
     REJECTION_COLUMN,
     SEQUENCE_CONTEXT_COLUMNS,
+    SUPPORT_PASSTHROUGH_COLUMNS,
     assess_event,
     known_family,
     read_support_columns,
@@ -428,7 +429,14 @@ def screen_cohort(
                 "source_annotation": annotation,
                 "five_prime_breakpoint_assignment": five_assignment,
                 "three_prime_breakpoint_assignment": three_assignment,
-                **{column: _clean(row.get(column)) for column in passthrough_columns},
+                **{
+                    column: (
+                        None
+                        if voided and column in SUPPORT_PASSTHROUGH_COLUMNS
+                        else _clean(row.get(column))
+                    )
+                    for column in passthrough_columns
+                },
             }
             if rejection:
                 # Last, so a caller's own columns keep their order.

@@ -1352,3 +1352,199 @@ def test_r5_committed_coverage_report_counts_blank_strand_rows_not_cells():
     report = (COVERAGE_RUN / "REPORT.md").read_text()
     assert "blank: 10, 10, 0 and 8 rows" not in report
     assert "5, 5, 0 and 4 rows" in report
+
+
+# --- review round 6 (Codex) -----------------------------------------------------------
+
+SCRIPTS = Path(__file__).parents[1] / "scripts"
+
+
+def _script(name: str, monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    spec = importlib.util.spec_from_file_location(f"r6_{name}", SCRIPTS / f"{name}.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _named(cls: str, problem: str = "", three: str = "named_site") -> dict:
+    return {
+        "reconstitution_class": cls,
+        "pfam_family": "PF1",
+        "annotation_problem": problem,
+        "class_reason": problem,
+        "five_prime_breakpoint_assignment": "ambiguous_inconsistent_names",
+        "three_prime_breakpoint_assignment": three,
+    }
+
+
+def test_r6_named_site_resolution_counts_only_validated_rows(monkeypatch):
+    """Round 6, finding 1: 'rows resolved by named site' counted rejected rows (796 vs 760)."""
+    compare = _script("screen_coverage_before_after", monkeypatch)
+    after = [
+        _named("not_split_on_both"),
+        _named(NO_TRANSCRIPT_MODEL, problem="X: canonical gene ID ENSG1 disagrees with ENSG2"),
+    ]
+    cluster = compare.defect_counts([], after)["1_cluster"]
+    assert cluster["after_rows_with_a_named_site_breakpoint"] == 1
+    assert cluster["partner_breakpoint_assignments"] == {
+        "ambiguous_inconsistent_names": 1,
+        "named_site": 1,
+    }
+    assert cluster["rejected_rows_with_a_named_site_breakpoint"] == 1
+    assert cluster["rejected_partner_breakpoint_assignments"]["ambiguous_inconsistent_names"] == 1
+    report = _script("screen_coverage_report", monkeypatch)
+    assert report.cluster_breakdown(after) == {"not_split_on_both": 1}
+
+
+def test_r6_committed_report_publishes_validated_breakpoint_resolution():
+    """Round 6, finding 1, committed output: PCAWG 796 -> 760 resolved, 637 -> 47 contradictions."""
+    with gzip.open(PCAWG_SCREEN / "domain_screen.tsv.gz", "rt") as handle:
+        rows = [r for r in csv.DictReader(handle, delimiter="\t")]
+    retained = [r for r in rows if r["reconstitution_class"] != "no_shared_family"]
+    known = [r for r in retained if r["pfam_family"] and not r["annotation_problem"]]
+    sides = ("five_prime_breakpoint_assignment", "three_prime_breakpoint_assignment")
+    named = sum("named_site" in (r[s] for s in sides) for r in known)
+    contradictions = sum(r[s] == "ambiguous_inconsistent_names" for r in known for s in sides)
+    tables = (COVERAGE_RUN / "report_tables.md").read_text()
+    resolved = next(x for x in tables.splitlines() if "rows resolved by named site" in x)
+    contradict = next(x for x in tables.splitlines() if "names contradict positions" in x)
+    assert "validated" in resolved and resolved.rstrip(" |").endswith(f"{named:,}")
+    assert "validated" in contradict and contradict.rstrip(" |").endswith(f"{contradictions:,}")
+    assert "pre-validation audit" in tables
+
+
+def _changed(cls: str, problem: str = "", before: str = "not_split_on_both") -> dict:
+    return {
+        "sample_id": "S1",
+        "five_prime_gene": "AAA",
+        "three_prime_gene": "BBB",
+        "pfam_family": "PF1",
+        "five_prime_breakpoint": "100",
+        "three_prime_breakpoint": "200",
+        "reconstitution_class": cls,
+        "alternative_convention_class": cls,
+        "annotation_problem": problem,
+        "before_class": before,
+    }
+
+
+def test_r6_rejected_duplicate_is_never_an_assessed_recovered_row(monkeypatch):
+    """Round 6, finding 2: a rejected duplicate inherited the clean row's recovery reason."""
+    flags = _script("screen_coverage_flag_new_rows", monkeypatch)
+    clean = _changed(CLEAN_RECONSTITUTION)
+    rejected = _changed(NO_TRANSCRIPT_MODEL, problem="BBB: strand mismatch")
+    screen = [{k: v for k, v in row.items() if k != "before_class"} for row in (clean, rejected)]
+    selected = flags.select_rows("TARGET", screen, [clean, rejected])
+    assert len(selected) == 2  # whole sample selected for burden
+    reasons = [row[flags.REASON] for row in selected]
+    assert reasons == ["new_translated_class", None]
+    assert flags.recovered(rejected) is None
+    assert flags.recovered({**rejected, "annotation_problem": ""}) is None  # no model either
+    # Only one changed row was recovered, so only one screen row may be matched.
+    twice = flags.select_rows("TARGET", screen + screen[:1], [clean])
+    assert [row[flags.REASON] for row in twice] == ["new_translated_class", None, None]
+
+
+def test_r6_assessed_aggregate_admits_only_reason_carrying_rows(monkeypatch):
+    flags = _script("screen_coverage_flag_new_rows", monkeypatch)
+    monkeypatch.setattr(
+        flags,
+        "audit_row",
+        lambda row, *_: {
+            "readthrough": False,
+            "minor_side": None,
+            "flags_pass": True,
+            "strict": True,
+        },
+    )
+    rows = [
+        {**_changed(CLEAN_RECONSTITUTION), flags.REASON: "new_translated_class"},
+        {**_changed(NO_TRANSCRIPT_MODEL, problem="x"), flags.REASON: None},
+    ]
+    assessed = flags.assessed_rows(rows)
+    assert [(r["assessment_reason"], r["judged_class"]) for r in assessed] == [
+        ("new_translated_class", CLEAN_RECONSTITUTION)
+    ]
+    assert flags.REASON not in assessed[0]
+
+
+OPEN_SUPPORT = {"Open_ffpm": "1.25", "Open_fi_validated": "True"}
+
+
+def _open_row(five: str, **extra) -> dict:
+    return _row(
+        five,
+        AAA_EXON1_LAST,
+        "BBB",
+        BBB_EXON2_FIRST,
+        Junction_Evidence=JUNCTION_EVIDENCE_RNA,
+        Tumor_Split_Read_Count=7,
+        Tumor_Paired_End_Read_Count=3,
+        Open_source_table="STAR-Fusion.tsv.gz",
+        Open_splice_type="ONLY_REF_SPLICE",
+        **OPEN_SUPPORT,
+        **extra,
+    )
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["malformed_strand", "missing_model"],
+)
+def test_r6_voided_open_rows_keep_no_normalized_support(case):
+    """Round 6, finding 3: Open_ffpm (and fi_validated) survived the void via passthrough."""
+    from cfh.ingestion.open_fusion_sv_adapter import OPEN_PASSTHROUGH_COLUMNS
+
+    if case == "malformed_strand":
+        row, source = _open_row("AAA", Open_strand_5p="bogus"), _source()
+    else:
+        row, source = _open_row("MARCH6"), _source({"BBB": "BBB"})
+    rows, _ = screen_cohort(
+        pd.DataFrame([row]),
+        source,
+        cohort="demo",
+        passthrough_columns=OPEN_PASSTHROUGH_COLUMNS,
+        keep_unshared_rows=True,
+    )
+    (out,) = rows
+    assert out["reconstitution_class"] == NO_TRANSCRIPT_MODEL
+    for column in (*READ_SUPPORT_COLUMNS, *OPEN_SUPPORT):
+        assert out[column] is None, column
+    # Provenance is kept: it says what was reported, not what supports it.
+    assert out["Open_source_table"] == "STAR-Fusion.tsv.gz"
+    assert out["Open_splice_type"] == "ONLY_REF_SPLICE"
+
+
+def test_r6_assessed_open_row_keeps_its_support():
+    from cfh.ingestion.open_fusion_sv_adapter import OPEN_PASSTHROUGH_COLUMNS
+
+    rows, _ = screen_cohort(
+        pd.DataFrame([_open_row("AAA", Open_strand_5p="+")]),
+        _source(),
+        cohort="demo",
+        passthrough_columns=OPEN_PASSTHROUGH_COLUMNS,
+    )
+    (out,) = rows
+    assert out["reconstitution_class"] == CLEAN_RECONSTITUTION
+    assert out["Open_ffpm"] == "1.25" and out["tumor_split_reads"] == 7
+
+
+def test_r6_pcawg_void_blanks_sv_support_passthrough():
+    """Round 6, finding 3 audit: PCAWG's pe_support/caller_support on a rejected row."""
+    from cfh.mapping.junction_event import void_junction_call
+
+    row = {"pe_support": "12", "caller_support": "3", "svmethod": "SNOWMAN_DELLY", "sv_id": "SV1"}
+    void_junction_call(row, "X: canonical exon strand mismatch")
+    assert row["pe_support"] is None and row["caller_support"] is None
+    assert row["svmethod"] == "SNOWMAN_DELLY" and row["sv_id"] == "SV1"
+
+
+def test_r6_committed_pcawg_rejected_rows_carry_no_sv_support():
+    with gzip.open(PCAWG_SCREEN / "domain_screen.tsv.gz", "rt") as handle:
+        rows = list(csv.DictReader(handle, delimiter="\t"))
+    rejected = [r for r in rows if r["annotation_problem"]]
+    assert rejected
+    assert not any(r["pe_support"] or r["caller_support"] for r in rejected)
+    assert all(r["pe_support"] for r in rows if not r["annotation_problem"])

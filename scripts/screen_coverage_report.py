@@ -21,6 +21,7 @@ from typing import Any
 
 from cfh.ingestion.open_fusion_tables import SCHEMA
 from cfh.mapping.gene_aliases import current_gene_id, current_symbol
+from cfh.mapping.junction_event import known_family
 
 csv.field_size_limit(sys.maxsize)
 WORK = Path("runs/.coverage_fixes_work")
@@ -114,9 +115,10 @@ def merged_json(paths: list[Path]) -> dict[str, Any]:
 
 
 def cluster_breakdown(rows: list[dict[str, str]]) -> Counter[str]:
+    """Outcomes of validated named-site rows (rejected transcripts are audited apart)."""
     named = Counter()
     for row in rows:
-        if "named_site" not in (
+        if not known_family(row) or "named_site" not in (
             row.get("five_prime_breakpoint_assignment"),
             row.get("three_prime_breakpoint_assignment"),
         ):
@@ -273,7 +275,7 @@ def tables(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str, A
         [d[c]["1_cluster"]["after_ambiguous_breakpoint_rows"] for c in cohorts],
     )
     out += line(
-        "1. rows resolved by named site",
+        "1. rows resolved by named site (validated rows)",
         [d[c]["1_cluster"]["after_rows_with_a_named_site_breakpoint"] for c in cohorts],
     )
     for outcome in (
@@ -287,9 +289,22 @@ def tables(comparison: dict[str, Any], flags: dict[str, Any], tiers: dict[str, A
             [d[c]["1_cluster"]["named_site_rows_by_outcome"].get(outcome, 0) for c in cohorts],
         )
     out += line(
-        "1. partner breakpoints whose names contradict positions",
+        "1. partner breakpoints whose names contradict positions (validated rows)",
         [
             d[c]["1_cluster"]["partner_breakpoint_assignments"].get(
+                "ambiguous_inconsistent_names", 0
+            )
+            for c in cohorts
+        ],
+    )
+    out += line(
+        "1. pre-validation audit: named-site rows with a rejected transcript (not resolved)",
+        [d[c]["1_cluster"]["rejected_rows_with_a_named_site_breakpoint"] for c in cohorts],
+    )
+    out += line(
+        "1. pre-validation audit: contradicting partner breakpoints on rejected rows",
+        [
+            d[c]["1_cluster"]["rejected_partner_breakpoint_assignments"].get(
                 "ambiguous_inconsistent_names", 0
             )
             for c in cohorts

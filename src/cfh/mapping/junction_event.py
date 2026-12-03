@@ -47,6 +47,23 @@ READ_SUPPORT_COLUMNS = (
     "breakpoint_precision",
 )
 
+SUPPORT_PASSTHROUGH_COLUMNS = frozenset(
+    {
+        # Open tables: normalized read support and read-level validation.
+        "Open_ffpm",
+        "Open_fi_validated",
+        # PCAWG consensus SV: paired-end read support and supporting-caller count.
+        "pe_support",
+        "caller_support",
+    }
+)
+"""Caller-specific support columns a screen carries through as passthrough.
+
+Like :data:`READ_SUPPORT_COLUMNS`, they are blanked on every voided row: a row
+with no assessed junction keeps no measured support. Provenance passthroughs
+(source table, tissue, caller, splice type, reported strands, SV identity and
+coordinates) are kept; they say what was reported, not what supports it."""
+
 JUNCTION_CALL_COLUMNS = (
     "pfam_family",
     "reconstitution_class",
@@ -175,14 +192,15 @@ def void_junction_call(
     alternative-convention ``clean_reconstitution`` standing. Only the
     transcript-identity and evidence columns in :data:`KEPT_ON_VOID` survive,
     as they would on a row that never had a model; :data:`READ_SUPPORT_COLUMNS`
-    already on the row are blanked (the screen blanks them for rows it voids).
+    and :data:`SUPPORT_PASSTHROUGH_COLUMNS` already on the row are blanked (the
+    screen blanks them for rows it voids).
     """
     for name in (*JUNCTION_CALL_COLUMNS, *SEQUENCE_CONTEXT_COLUMNS, *COVERAGE_COLUMNS):
         if name not in KEPT_ON_VOID:
             call[name] = None
     # A row that already carries read support must not present it as measured
     # evidence for a junction that was never assessed.
-    for name in READ_SUPPORT_COLUMNS:
+    for name in (*READ_SUPPORT_COLUMNS, *SUPPORT_PASSTHROUGH_COLUMNS):
         if name in call:
             call[name] = None
     call["reconstitution_class"] = NO_TRANSCRIPT_MODEL

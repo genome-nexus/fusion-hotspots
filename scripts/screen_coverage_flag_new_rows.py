@@ -69,22 +69,34 @@ def read_tsv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle, delimiter="\t"))
 
 
+KEY_COLUMNS = (
+    "sample_id",
+    "five_prime_gene",
+    "three_prime_gene",
+    "pfam_family",
+    "five_prime_breakpoint",
+    "three_prime_breakpoint",
+    # Row identity and validation status: a rejected duplicate of a recovered
+    # row (same sample, genes, breakpoints and family) must not inherit its reason.
+    "reconstitution_class",
+    "alternative_convention_class",
+    "annotation_problem",
+)
+REASON = "_assessment_reason"
+"""Per-row recovery reason, set before any convention rewrite changes the class."""
+
+
 def key(row: dict[str, str]) -> tuple[str, ...]:
-    return tuple(
-        row.get(column) or ""
-        for column in (
-            "sample_id",
-            "five_prime_gene",
-            "three_prime_gene",
-            "pfam_family",
-            "five_prime_breakpoint",
-            "three_prime_breakpoint",
-        )
-    )
+    return tuple(row.get(column) or "" for column in KEY_COLUMNS)
 
 
 def recovered(row: dict[str, str]) -> str | None:
-    """Why a changed row is assessed here, or ``None``."""
+    """Why a changed row is assessed here, or ``None``.
+
+    A rejected or model-less row is never assessed: it has no measured product.
+    """
+    if row.get("annotation_problem") or row["reconstitution_class"] == "no_transcript_model":
+        return None
     before, after = row["before_class"], row["reconstitution_class"]
     if after in TRANSLATED_CLASSES and before not in TRANSLATED_CLASSES:
         return "new_translated_class"
@@ -94,6 +106,55 @@ def recovered(row: dict[str, str]) -> str | None:
     ):
         return "translated_under_alternative_convention"
     return None
+
+
+def select_rows(
+    cohort: str, screen: list[dict[str, str]], changed: list[dict[str, str]]
+) -> list[dict[str, Any]]:
+    """Every retained row of each sample with a recovered row, for the flag pass.
+
+    Burden needs whole samples, so all the sample's rows are selected; only rows
+    matched one-for-one to a recovered changed row carry :data:`REASON`.
+    """
+    reasons: dict[tuple[str, ...], list[str]] = {}
+    for row in changed:
+        why = recovered(row)
+        if why:
+            reasons.setdefault(key(row), []).append(why)
+    samples = {k[0] for k in reasons}
+    selected = []
+    for row in screen:
+        if row["sample_id"] not in samples or row["reconstitution_class"] == "no_shared_family":
+            continue
+        pending = reasons.get(key(row))
+        why = pending.pop(0) if pending else None
+        if why == "translated_under_alternative_convention":
+            row = judged_on_alternative(row)
+        selected.append({**row, "cohort": cohort, REASON: why})
+    return selected
+
+
+def assessed_rows(annotated: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Flagged rows admitted to the assessed aggregate (recovered, validated only)."""
+    assessed = []
+    for row in annotated:
+        row = dict(row)
+        why = row.pop(REASON, None)
+        if why is None:
+            continue
+        audit = audit_row(row, {}, {}, set())
+        assessed.append(
+            {
+                "assessment_reason": why,
+                "judged_class": row["reconstitution_class"],
+                "readthrough": audit["readthrough"],
+                "minor_side": audit["minor_side"],
+                "flags_pass": audit["flags_pass"],
+                "strict": audit["strict"],
+                **row,
+            }
+        )
+    return assessed
 
 
 def main() -> None:
@@ -111,20 +172,11 @@ def main() -> None:
             raise FileNotFoundError(f"required input is missing: {path}")
 
     selected: list[dict[str, Any]] = []
-    reasons: dict[tuple[str, tuple[str, ...]], str] = {}
     for spec in args.cohort:
         cohort, screen, changed = spec.split("=")
-        for row in read_tsv(Path(changed)):
-            why = recovered(row)
-            if why:
-                reasons[(cohort, key(row))] = why
-        samples = {sample for (c, (sample, *_)) in reasons if c == cohort}
-        for row in read_tsv(Path(screen)):
-            if row["sample_id"] in samples and row["reconstitution_class"] != "no_shared_family":
-                why = reasons.get((cohort, key(row)))
-                if why == "translated_under_alternative_convention":
-                    row = judged_on_alternative(row)
-                selected.append({**row, "cohort": cohort})
+        own = select_rows(cohort, read_tsv(Path(screen)), read_tsv(Path(changed)))
+        selected += own
+        samples = {row["sample_id"] for row in own}
         print(f"{cohort}: {len(samples)} samples, {len(selected)} rows so far", flush=True)
 
     sequences = EnsemblSequenceSource(BUILD, args.cache_dir / f"flags_{BUILD}")
@@ -137,23 +189,7 @@ def main() -> None:
         progress=lambda line: print(line, flush=True),
         prefetch_workers=args.workers,
     )
-    assessed = []
-    for row in annotated:
-        why = reasons.get((row["cohort"], key(row)))
-        if why is None:
-            continue
-        audit = audit_row(row, {}, {}, set())
-        assessed.append(
-            {
-                "assessment_reason": why,
-                "judged_class": row["reconstitution_class"],
-                "readthrough": audit["readthrough"],
-                "minor_side": audit["minor_side"],
-                "flags_pass": audit["flags_pass"],
-                "strict": audit["strict"],
-                **row,
-            }
-        )
+    assessed = assessed_rows(annotated)
     args.out.mkdir(parents=True, exist_ok=True)
     columns = list(dict.fromkeys(column for row in assessed for column in row))
     with gzip.open(args.out / "recovered_rows_flagged.tsv.gz", "wt", newline="") as handle:
