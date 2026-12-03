@@ -391,6 +391,10 @@ def events_stage(cohort: str, workers: int) -> None:
     grouped: dict[tuple, list[dict[str, str]]] = defaultdict(list)
     for row in rows:
         grouped[tuple(row[k] for k in keys)].append(row)
+    duplicate_keys = sum(
+        len({id(r) for r in event}) > 1 and len({r["pfam_family"] for r in event}) < len(event)
+        for event in grouped.values()
+    )
     log(f"{cohort}: {len(rows)} screen rows, {len(grouped)} events")
     source = TranscriptModelSource(BUILD, cache_dir=CACHES[cohort])
     windows = GenomicWindowSource(BUILD, WINDOW_CACHE)
@@ -438,6 +442,9 @@ def events_stage(cohort: str, workers: int) -> None:
             }
         )
         for row in event:
+            clash = set(new) & set(row)
+            if clash:
+                raise ValueError(f"new columns would overwrite screen columns: {sorted(clash)}")
             if not row["pfam_family"]:
                 continue
             family_rows.append(
@@ -462,6 +469,7 @@ def events_stage(cohort: str, workers: int) -> None:
         cohort=cohort,
         genome_build=BUILD,
         screen_rows=len(rows),
+        events_sharing_a_key_with_another_screen_event=duplicate_keys,
         identity_check=identity,
         qc_inputs=qc_meta,
         window_requests=windows.requests_made,

@@ -152,7 +152,7 @@ class EndLocation:
     region: str
     location_status: str
     location_reason: str | None = None
-    transcript: str | None = None
+    location_transcript: str | None = None
     exon_number: int | None = None
     intron_number: int | None = None
     intron_context: str | None = None

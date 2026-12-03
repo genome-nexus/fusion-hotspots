@@ -14,6 +14,7 @@ import pytest
 import requests
 
 from cfh.cohort import fusion_qc
+from cfh.cohort.domain_screen import SCREEN_COLUMNS
 from cfh.cohort.intron_splice_model import (
     EventContext,
     event_columns,
@@ -431,6 +432,7 @@ def test_retained_product_never_replaces_the_spliced_product():
     columns = event_columns(context, [row], build_products=True)
     assert row == before  # the screen row is not touched
     assert not set(columns) & set(row)  # no screen column is overwritten
+    assert not set(columns) & set(SCREEN_COLUMNS)
     assert columns["retained_status"] == "assessed"
     assert spliced_product_basis(row) == SPLICED_PRODUCT_LABEL
     assert not [key for key in columns if "class" in key or key.startswith("reconstitution")]
@@ -455,7 +457,7 @@ def test_rejected_transcript_voids_every_derived_column():
         key
         for key, value in columns.items()
         if value is not None
-        and not key.endswith(("status", "reason", "region", "_transcript"))
+        and not key.endswith(("status", "reason", "region", "location_transcript"))
         and key not in ("cryptic_window_nt", "cryptic_min_maxent")
         and value not in (0, (), False)
     ]
