@@ -28,6 +28,8 @@ import gzip
 import hashlib
 import io
 import json
+import re
+import subprocess
 import sys
 import tarfile
 import time
@@ -905,9 +907,7 @@ def additions_summary(events: list[dict[str, Any]]) -> dict[str, Any]:
                 e[f"{label}_nmd_predicted_at_55_nt"] for e in assessed
             ),
             "not_assessed_reasons": _count(
-                (e[f"{label}_nmd_reason"] or "").split(":")[0]
-                for e in group
-                if e[f"{label}_nmd_status"] != "assessed"
+                e[f"{label}_nmd_reason"] for e in group if e[f"{label}_nmd_status"] != "assessed"
             ),
         }
 
@@ -1139,6 +1139,111 @@ def sequence_stage(cohort: str) -> None:
     log(f"{cohort} sequence layer done: {summary['retained_tier_by_nmd']}")
 
 
+# --------------------------------------------------------------------------- orientation audit
+
+BEFORE_COMMIT = "d07f95f4c2cc9c6c843857332866209111791ca3"
+OLD_REVERSED = "sense_sense_reversed_partners"
+_DESCRIPTION_GENE = re.compile(r"(?:^|\s)(?:of|Of)\s+([A-Za-z0-9.\-]+)\(([+-])\)")
+
+
+def description_gene(text: str) -> str | None:
+    """The gene a ``Site*_Description`` names (``Intron of ERG(-): ...`` -> ``ERG``)."""
+    found = _DESCRIPTION_GENE.search(text or "")
+    return found.group(1) if found else None
+
+
+def orientation_audit_stage() -> None:
+    """Why the first MSK run flagged events as reversed partners, and what the fix changed."""
+    old_path = "runs/intron_splice_model_2026-12-03/msk_impact_50k_2026.events.tsv.gz"
+    payload = subprocess.run(
+        ["git", "show", f"{BEFORE_COMMIT}:{old_path}"], capture_output=True, check=True
+    ).stdout
+    old = {
+        e["event_key"]: e
+        for e in csv.DictReader(io.StringIO(gzip.decompress(payload).decode()), delimiter="\t")
+    }
+    new = {e["event_key"]: e for e in read_rows(require(OUT / "msk_impact_50k_2026.events.tsv.gz"))}
+    sv_rows, _ = msk_archive_tables()
+    by_sample: dict[str, list[tuple[str, dict[str, str]]]] = defaultdict(list)
+    for index, sv in enumerate(sv_rows):
+        by_sample[sv["Sample_Id"]].append((f"{sv['Sample_Id']}:row{index + 2}", sv))
+    layout: Counter[str] = Counter()
+    for sv in sv_rows:
+        a, b = sv["Site1_Hugo_Symbol"], sv["Site2_Hugo_Symbol"]
+        d1, d2 = (
+            description_gene(sv["Site1_Description"]),
+            description_gene(sv["Site2_Description"]),
+        )
+        if not a or not b or a == b:
+            layout["same_gene_or_blank_symbol"] += 1
+        elif (d1, d2) == (a, b):
+            layout["symbols_in_site_order"] += 1
+        elif (d1, d2) == (b, a):
+            layout["symbols_swapped_relative_to_sites"] += 1
+        else:
+            layout["description_names_no_symbol_or_one_side_only"] += 1
+    rows = []
+    for key, before in sorted(old.items()):
+        if before["orientation_class"] != OLD_REVERSED:
+            continue
+        after = new[key]
+        candidates = msk_candidates(before, by_sample)
+        sv = candidates[0][1] if len(candidates) == 1 else {}
+        rows.append(
+            {
+                "event_key": key,
+                "fusion_name": before["fusion_name"],
+                "five_prime_gene": before["five_prime_gene"],
+                "three_prime_gene": before["three_prime_gene"],
+                "before_orientation_class": before["orientation_class"],
+                "after_orientation_class": after["orientation_class"],
+                "after_orientation_reason": after["orientation_reason"],
+                "sv_class": sv.get("Class"),
+                "connection_type": sv.get("Connection_Type"),
+                "site1_hugo_symbol": sv.get("Site1_Hugo_Symbol"),
+                "site1_description_gene": description_gene(sv.get("Site1_Description", "")),
+                "site2_hugo_symbol": sv.get("Site2_Hugo_Symbol"),
+                "site2_description_gene": description_gene(sv.get("Site2_Description", "")),
+                "event_info": sv.get("Event_Info"),
+            }
+        )
+    write_rows(OUT / "msk_orientation_audit.tsv.gz", rows)
+    genes: Counter[str] = Counter()
+    for row in rows:
+        genes[row["five_prime_gene"]] += 1
+        genes[row["three_prime_gene"]] += 1
+    swapped = sum(
+        row["site1_description_gene"] == row["site2_hugo_symbol"]
+        and row["site2_description_gene"] == row["site1_hugo_symbol"]
+        for row in rows
+    )
+    before_counts = Counter(e["orientation_class"] or "None" for e in old.values())
+    after_counts = Counter(e["orientation_class"] or "None" for e in new.values())
+    summary = {
+        "before_commit": BEFORE_COMMIT,
+        "events_before_flagged_reversed": len(rows),
+        "of_which_symbols_swapped_relative_to_site_coordinates": swapped,
+        "after_class_of_those_events": _count(r["after_orientation_class"] for r in rows),
+        "sv_class_and_connection": _count(f"{r['sv_class']} {r['connection_type']}" for r in rows),
+        "top_genes": genes.most_common(15),
+        "top_fusions": Counter(r["fusion_name"] for r in rows).most_common(15),
+        "events_with_gene": {g: genes.get(g, 0) for g in ("FGFR2", "ETV6")},
+        "raw_sv_symbol_layout": dict(layout),
+        "orientation_class_before": dict(before_counts),
+        "orientation_class_after": dict(after_counts),
+        "orientation_flag_before": dict(Counter(e["orientation_flag"] for e in old.values())),
+        "orientation_flag_after": dict(Counter(e["orientation_flag"] for e in new.values())),
+        "transitions": _count(
+            f"{old[k]['orientation_class'] or 'None'} -> {new[k]['orientation_class'] or 'None'}"
+            for k in old
+        ),
+    }
+    (OUT / "msk_orientation_audit.summary.json").write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + "\n"
+    )
+    log(f"orientation audit: {len(rows)} events; after {summary['after_class_of_those_events']}")
+
+
 # --------------------------------------------------------------------------- census
 
 
@@ -1324,6 +1429,7 @@ def manifest_stage() -> None:
             "uv run python scripts/intron_splice_model.py --stage sequence --cohort "
             "msk_impact_50k_2026",
             "uv run python scripts/intron_splice_model.py --stage sequence --cohort pcawg_tcga_sv",
+            "uv run python scripts/intron_splice_model.py --stage orientation-audit",
             "uv run python scripts/intron_splice_model.py --stage census --extra-genes FEV",
             "uv run python scripts/intron_splice_model.py --stage manifest",
             "uv run python scripts/intron_splice_model_report.py",
@@ -1335,7 +1441,9 @@ def manifest_stage() -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--stage", choices=("events", "sequence", "census", "manifest"), required=True
+        "--stage",
+        choices=("events", "sequence", "orientation-audit", "census", "manifest"),
+        required=True,
     )
     parser.add_argument("--cohort", choices=tuple(KEY_COLUMNS))
     parser.add_argument("--workers", type=int, default=4)
@@ -1349,6 +1457,8 @@ if __name__ == "__main__":
             events_stage(args.cohort, args.workers)
         else:
             sequence_stage(args.cohort)
+    elif args.stage == "orientation-audit":
+        orientation_audit_stage()
     elif args.stage == "census":
         census_stage(args.extra_genes)
     else:
