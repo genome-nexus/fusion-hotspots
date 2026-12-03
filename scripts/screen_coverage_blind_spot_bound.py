@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -63,6 +64,8 @@ CROSS_CACHES = (
     WORK / "cache/GRCh37" / CANONICAL / "GRCh37",
     WORK / "cache/GRCh38" / CANONICAL / "GRCh38",
 )
+PFAM_ACCESSION = re.compile(r"PF\d{5}")
+"""A Pfam family accession (every accession in the local caches has this form)."""
 IMMUNOGLOBULIN_LOCI = {"IGH@", "IGL@", "IGK@"}
 
 
@@ -103,6 +106,8 @@ def pfam_record(payload: Any) -> tuple[str, set[str] | None]:
     - ``missing_pfam_field``: no ``pfamDomains`` key;
     - ``pfam_field_not_a_list``;
     - ``incomplete_entry``: any entry without an accession (e.g. ``[{}]``);
+    - ``invalid_accession``: any accession not of the form ``PF`` + 5 digits
+      (:data:`PFAM_ACCESSION`; e.g. ``" "``);
     - ``empty_list``: ``pfamDomains: []``. This is NOT read as "confirmed no
       domains". It cannot be established that Genome Nexus means that (no cached
       payload has an explicit empty list; missing keys and ``[{}]`` do occur).
@@ -117,8 +122,10 @@ def pfam_record(payload: Any) -> tuple[str, set[str] | None]:
     if not domains:
         return "empty_list", None
     accessions = [d.get("pfamDomainId") if isinstance(d, dict) else None for d in domains]
-    if not all(isinstance(a, str) and a for a in accessions):
+    if not all(a for a in accessions):
         return "incomplete_entry", None
+    if not all(isinstance(a, str) and PFAM_ACCESSION.fullmatch(a) for a in accessions):
+        return "invalid_accession", None
     return "known", set(accessions)
 
 
@@ -127,7 +134,9 @@ def cross_cache_pfam(*names: str) -> tuple[set[str] | None, str | None, list[str
 
     An absent file or an unknown-state record does not stop the search; every
     record examined and rejected is listed (``path: state``) for the audit.
-    Returns ``(None, None, examined)`` when no cache holds a well-formed record.
+    A file that cannot be read or parsed (zero bytes, invalid JSON) is listed as
+    ``unreadable`` and skipped. Returns ``(None, None, examined)`` when no cache
+    holds a well-formed record.
     """
     examined = []
     for directory in CROSS_CACHES:
@@ -135,7 +144,12 @@ def cross_cache_pfam(*names: str) -> tuple[set[str] | None, str | None, list[str
             path = directory / f"{name.upper()}.json"
             if not path.exists():
                 continue
-            state, found = pfam_record(json.loads(path.read_text()))
+            try:
+                payload = json.loads(path.read_text())
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                examined.append(f"{directory}/{path.name}: unreadable")
+                continue
+            state, found = pfam_record(payload)
             if found is not None:
                 return found, f"{directory}/{path.name}", examined
             examined.append(f"{directory}/{path.name}: {state}")

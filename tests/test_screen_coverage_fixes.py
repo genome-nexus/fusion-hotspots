@@ -1557,15 +1557,15 @@ def test_r6_committed_pcawg_rejected_rows_carry_no_sv_support():
     ("payload", "state", "pfam"),
     [
         (
-            {"pfamDomains": [{"pfamDomainId": "PF1"}, {"pfamDomainId": "PF2"}]},
+            {"pfamDomains": [{"pfamDomainId": "PF00001"}, {"pfamDomainId": "PF00002"}]},
             "known",
-            {"PF1", "PF2"},
+            {"PF00001", "PF00002"},
         ),
         ({"geneId": "ENSG1"}, "missing_pfam_field", None),
         ({"pfamDomains": [{}]}, "incomplete_entry", None),
-        ({"pfamDomains": [{"pfamDomainId": "PF1"}, {}]}, "incomplete_entry", None),
+        ({"pfamDomains": [{"pfamDomainId": "PF00001"}, {}]}, "incomplete_entry", None),
         ({"pfamDomains": []}, "empty_list", None),
-        ({"pfamDomains": {"pfamDomainId": "PF1"}}, "pfam_field_not_a_list", None),
+        ({"pfamDomains": {"pfamDomainId": "PF00001"}}, "pfam_field_not_a_list", None),
         ([], "not_a_record", None),
     ],
 )
@@ -1592,9 +1592,9 @@ def test_r7_cross_cache_lookup_skips_unknown_records(monkeypatch, tmp_path):
     # Empty list and omitted field are unknown too; the search keeps going.
     (first / "MUCL3.json").write_text(json.dumps({"pfamDomains": []}))
     (second / "DPCR1.json").write_text(json.dumps({"geneId": "ENSG1"}))
-    (second / "MUCL3.json").write_text(json.dumps({"pfamDomains": [{"pfamDomainId": "PF9"}]}))
+    (second / "MUCL3.json").write_text(json.dumps({"pfamDomains": [{"pfamDomainId": "PF00009"}]}))
     pfam, where, examined = bound.cross_cache_pfam("DPCR1", "MUCL3")
-    assert pfam == {"PF9"} and where == f"{second}/MUCL3.json"
+    assert pfam == {"PF00009"} and where == f"{second}/MUCL3.json"
     assert [line.rsplit(": ", 1)[1] for line in examined] == [
         "incomplete_entry",
         "empty_list",
@@ -1610,3 +1610,39 @@ def test_r7_committed_bound_never_cites_an_unusable_record():
         for gene, source in result["blind_spot"]["retired_pfam_source"].items():
             assert source["pfam"] is None or source["pfam"], (cohort, gene)
             assert "unusable_records" in source
+
+
+# --- review round 8 (Codex) -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("accession", [" ", "Kinase", "PF1", "pf00041", "PF000410", "PB00041"])
+def test_r8_a_non_pfam_accession_is_not_evidence(monkeypatch, accession):
+    """Round 8: any non-empty string counted as an accession."""
+    bound = _script("screen_coverage_blind_spot_bound", monkeypatch)
+    payload = {"pfamDomains": [{"pfamDomainId": "PF00041"}, {"pfamDomainId": accession}]}
+    assert bound.pfam_record(payload) == ("invalid_accession", None)
+
+
+@pytest.mark.parametrize(
+    ("first_content", "state"),
+    [
+        (json.dumps({"pfamDomains": [{"pfamDomainId": " "}]}), "invalid_accession"),
+        (json.dumps({"pfamDomains": [{"pfamDomainId": "Kinase"}]}), "invalid_accession"),
+        ("", "unreadable"),
+        ("{not json", "unreadable"),
+    ],
+)
+def test_r8_unusable_first_cache_record_falls_through_to_a_valid_one(
+    monkeypatch, tmp_path, first_content, state
+):
+    """Round 8: a whitespace accession stopped the search; a zero-byte file raised."""
+    bound = _script("screen_coverage_blind_spot_bound", monkeypatch)
+    first, second = tmp_path / "a", tmp_path / "b"
+    first.mkdir()
+    second.mkdir()
+    monkeypatch.setattr(bound, "CROSS_CACHES", (first, second))
+    (first / "DPCR1.json").write_text(first_content)
+    (second / "DPCR1.json").write_text(json.dumps({"pfamDomains": [{"pfamDomainId": "PF00041"}]}))
+    pfam, where, examined = bound.cross_cache_pfam("DPCR1", "MUCL3")
+    assert pfam == {"PF00041"} and where == f"{second}/DPCR1.json"
+    assert examined == [f"{first}/DPCR1.json: {state}"]
