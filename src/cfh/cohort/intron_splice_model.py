@@ -50,10 +50,12 @@ from cfh.mapping.breakpoint_uncertainty import (
     classify_end,
     product_status,
 )
+from cfh.mapping.breakpoint_uncertainty import STATUS_NOT_ASSESSED as BREAKPOINT_NOT_ASSESSED
 from cfh.mapping.genomic_windows import valid_chromosome
 from cfh.mapping.intron_retention import (
     DIRECT_JOIN_LABEL,
     SPLICED_PRODUCT_LABEL,
+    STATUS_ASSESSED,
     STATUS_NOT_ASSESSED,
     RetainedProduct,
     WindowSource,
@@ -100,9 +102,13 @@ class EndInput:
 
 
 OUT_OF_SCOPE_REASON = (
-    "outside scope: the screen predicts a spliced product only for events whose "
-    "partners share a Pfam family"
+    "outside scope: products and splice evidence are built only for events whose "
+    "accepted transcripts share a Pfam family"
 )
+EVENT_REJECTION_COLUMN = "event_annotation_problem"
+"""New column: the event-level rejection (any screen row's rejection, so a contested event too)."""
+SUPPORT_STATUS_COLUMN = "screen_support_status"
+SUPPORT_AS_REPORTED = "as_reported"
 
 
 def _position(value: object) -> int | None:
@@ -462,11 +468,50 @@ def event_columns(
     columns.update(products.evidence.columns())
     columns.update(products.spliced_nmd.columns("spliced"))
     columns.update(products.retained_nmd.columns("retained"))
-    for label, determined in (("spliced", SPLICED_DETERMINED), ("retained", RETAINED_DETERMINED)):
-        status, reason = product_status(resolutions, determined)
+    spliced_exists = (
+        build_products
+        and not rejection
+        and bool(screen_product_fields(rows)["screen_predicts_product"])
+    )
+    retained_exists = products.retained.status == STATUS_ASSESSED
+    for label, determined, exists in (
+        ("spliced", SPLICED_DETERMINED, spliced_exists),
+        ("retained", RETAINED_DETERMINED, retained_exists),
+    ):
+        # Per-end resolutions stay as computed; a product's status needs the product.
+        if exists:
+            status, reason = product_status(resolutions, determined)
+        else:
+            status, reason = (
+                BREAKPOINT_NOT_ASSESSED,
+                f"no {label} product was assessed for this event",
+            )
         columns[f"{label}_breakpoint_status"] = status
         columns[f"{label}_breakpoint_reason"] = reason
+    columns["retained_domain_survival_evidence"] = domain_survival_evidence(columns)
     return columns
+
+
+SURVIVES = "yes"
+NOT_TRANSLATED = "no_likely_not_translated"
+NO_DOMAIN = "no_domain_kept"
+
+
+def domain_survival_evidence(event: Mapping[str, Any]) -> str:
+    """Whether the retained product is evidence of a surviving domain (NMD-aware).
+
+    ``yes`` only for :func:`counts_as_domain_survival`; an NMD-predicted product is
+    ``no_likely_not_translated`` whatever its sequence keeps; a product or NMD
+    call that was not assessed is ``not_assessed``, never ``no``.
+    """
+    if event.get("retained_status") != STATUS_ASSESSED:
+        return STATUS_NOT_ASSESSED
+    nmd = event.get("retained_nmd_predicted")
+    if nmd == "yes":
+        return NOT_TRANSLATED
+    if nmd != "no":
+        return STATUS_NOT_ASSESSED
+    return SURVIVES if counts_as_domain_survival(event) else NO_DOMAIN
 
 
 def family_retained_status(retained_domains: str | None, family: str, partner: str) -> str | None:
@@ -481,9 +526,64 @@ def family_retained_status(retained_domains: str | None, family: str, partner: s
     return ",".join(found) or "no_copy"
 
 
+def event_rejection(rows: Sequence[Mapping[str, Any]]) -> str | None:
+    """The event's rejection: the first screen row's rejection, if any row has one.
+
+    One rejected row rejects the event (a contested event's accepted row included):
+    every derived field of the event is then void.
+    """
+    return next((str(r[REJECTION_COLUMN]) for r in rows if r.get(REJECTION_COLUMN)), None)
+
+
 def in_product_scope(rows: Sequence[Mapping[str, Any]]) -> bool:
-    """An event the screen predicted a product for: some row has a known shared family."""
-    return any(known_family(row) for row in rows)
+    """The product gate: an accepted event with an accepted shared Pfam family.
+
+    It is not the screen's own product prediction: an event can be in scope with
+    no spliced product from the screen (its products and splice evidence are
+    still modelled).
+    """
+    return event_rejection(rows) is None and any(known_family(row) for row in rows)
+
+
+def screen_product_fields(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Whether the screen predicts a product for the event, void for a rejected event."""
+    rejection = event_rejection(rows)
+    if rejection:
+        return {
+            "screen_predicts_product": None,
+            "spliced_product_basis": f"not_assessed: event rejected ({rejection})",
+        }
+    return {
+        "screen_predicts_product": any(
+            r.get("junction_mechanism") in (MECHANISM_SPLICE, MECHANISM_MID_EXON) for r in rows
+        ),
+        "spliced_product_basis": ";".join(sorted({spliced_product_basis(r) for r in rows})),
+    }
+
+
+def family_row_fields(row: Mapping[str, Any], rejection: str | None) -> dict[str, Any]:
+    """New per-row fields of a copied screen family row.
+
+    The screen's own columns (support counts included) are copied unchanged for
+    provenance; for a rejected event these new fields say they must not be used.
+    """
+    if rejection:
+        void = f"not_assessed: event rejected ({rejection})"
+        return {
+            "spliced_product_basis": void,
+            EVENT_REJECTION_COLUMN: rejection,
+            SUPPORT_STATUS_COLUMN: f"void: event rejected ({rejection})",
+        }
+    return {
+        "spliced_product_basis": spliced_product_basis(row),
+        EVENT_REJECTION_COLUMN: "",
+        SUPPORT_STATUS_COLUMN: SUPPORT_AS_REPORTED,
+    }
+
+
+def counts_in_family_aggregate(row: Mapping[str, Any]) -> bool:
+    """A family row that may enter an aggregate: a known family on an accepted event."""
+    return known_family(row) and not row.get(EVENT_REJECTION_COLUMN)
 
 
 def contested_identity(rows: Sequence[Mapping[str, Any]]) -> str | None:

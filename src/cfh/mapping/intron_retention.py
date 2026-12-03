@@ -336,11 +336,16 @@ def retained_intron_product(
                 if codon in _STOPS:
                     stop_offset = consumed + i
                     break
+                if could_be_stop(codon):
+                    raise _Ambiguous(
+                        f"ambiguous codon {codon} at product offset {consumed + i} could be a "
+                        "stop: the first stop cannot be placed"
+                    )
                 residues.append(_CODE.get(codon, "X"))
             if stop_offset is not None:
                 break
             pending, consumed = buffer[whole:], consumed + whole
-    except _FetchFailed as failure:
+    except (_FetchFailed, _Ambiguous) as failure:
         return RetainedProduct(
             STATUS_NOT_ASSESSED,
             str(failure),
@@ -384,6 +389,22 @@ def retained_intron_product(
         before_suffix_nt=before_suffix,
         suffix_cds_start=suffix_start,
     )
+
+
+class _Ambiguous(Exception):
+    pass
+
+
+def could_be_stop(codon: str) -> bool:
+    """Whether an incompletely known codon (bases outside ACGT) could be a stop codon.
+
+    A fully known codon returns ``False`` here (it is or is not a stop already).
+    """
+    codon = codon.upper()
+    if len(codon) != 3 or all(base in "ACGT" for base in codon):
+        return False
+    options = ["ACGT" if base not in "ACGT" else base for base in codon]
+    return any(a + b + c in _STOPS for a in options[0] for b in options[1] for c in options[2])
 
 
 def translate_through_stop(cds: str) -> str:

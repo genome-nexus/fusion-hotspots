@@ -786,6 +786,9 @@ def test_sites_are_paired_with_genes_by_coordinate_not_column_label():
 
 
 def test_existing_sequence_layer_scores_a_retained_record_unchanged():
+    # pyhmmer is a runtime dependency (pyproject) and CI installs it; a bare
+    # environment without it skips this one HMMER test instead of erroring.
+    pytest.importorskip("pyhmmer", reason="pyhmmer (HMMER) is not installed")
     from cfh.domain_function.assess import assess_record
     from cfh.domain_function.pfam_hmm import load_hmm
 
@@ -828,3 +831,194 @@ _CODONS = {
     a + b + c: "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"[i]
     for i, (a, b, c) in enumerate((a, b, c) for a in "TCAG" for b in "TCAG" for c in "TCAG")
 }
+
+
+# ----------------------------------------------------------------------------- review round 2
+# Each test below fails on f0c2308 (Codex's blocking findings 1-5).
+
+from cfh.mapping import splice_evidence as se  # noqa: E402
+
+REJECTED = "F11R: canonical gene ID ENSG00000158769 disagrees with ENSG00000270149"
+
+
+def test_rejected_event_publishes_no_qc_pass():
+    clean = {
+        "orientation_flag": "pass",
+        "orientation_class": "sense_sense",
+        "orientation_reason": "sense join",
+        "readthrough_flag": "pass",
+        "readthrough_reason": "not adjacent",
+        "partner_sv_flag": "pass",
+        "partner_sv_kind": None,
+        "partner_sv_reason": "no other SV",
+    }
+    assert fusion_qc.void_qc(clean, None) == clean
+    voided = fusion_qc.void_qc(clean, "no canonical transcript mapping for IQCD")
+    assert set(voided) == set(fusion_qc.QC_COLUMNS)
+    for flag in ("orientation_flag", "readthrough_flag", "partner_sv_flag"):
+        assert voided[flag] == "not_assessed"
+    assert voided["orientation_class"] is None and voided["partner_sv_kind"] is None
+    assert "IQCD" in voided["orientation_reason"]
+
+
+def test_contested_event_has_no_screen_product_scope_or_usable_support():
+    # F11R::PVRL4: one row accepted with a splice product and support, one rejected.
+    accepted = _row(caller_support="4", pe_support="35")
+    rejected = _row(
+        annotation_problem=REJECTED,
+        reconstitution_class="no_transcript_model",
+        junction_mechanism="no_credible_product",
+    )
+    event = [accepted, rejected]
+    from cfh.cohort.intron_splice_model import in_product_scope
+
+    assert in_product_scope(event) is False  # f0c2308: True (row-level known_family)
+    from cfh.cohort.intron_splice_model import (
+        counts_in_family_aggregate,
+        event_rejection,
+        family_row_fields,
+        screen_product_fields,
+    )
+
+    assert event_rejection(event) == REJECTED
+    fields = screen_product_fields(event)
+    assert fields["screen_predicts_product"] is None
+    assert fields["spliced_product_basis"].startswith("not_assessed")
+    row_fields = family_row_fields(accepted, event_rejection(event))
+    assert row_fields["screen_support_status"].startswith("void")
+    assert row_fields["spliced_product_basis"].startswith("not_assessed")
+    # The copied row keeps its own (accepted) screen columns but never enters an aggregate.
+    copied = {**accepted, **row_fields}
+    assert copied["caller_support"] == "4"
+    assert counts_in_family_aggregate(copied) is False
+    assert counts_in_family_aggregate({**accepted, **family_row_fields(accepted, None)})
+    assert screen_product_fields([accepted])["screen_predicts_product"] is True
+    assert in_product_scope([accepted]) is True
+
+
+def test_partially_assessed_family_is_never_an_all_or_none_call():
+    from cfh.mapping.domain_intron_census import (
+        CENSUS_EVERY_GENE,
+        CENSUS_MIXED,
+        CENSUS_NO_GENE,
+        CENSUS_NONE_ASSESSED,
+        CENSUS_PARTIAL,
+        census_category,
+    )
+
+    # GRCh37 PF07654: nine assessed genes without an internal intron, TRDC unassessed.
+    assert census_category(0, 9, 1) == CENSUS_PARTIAL
+    assert census_category(5, 0, 1) == CENSUS_PARTIAL
+    assert census_category(0, 9, 0) == CENSUS_NO_GENE
+    assert census_category(5, 0, 0) == CENSUS_EVERY_GENE
+    assert census_category(2, 3, 0) == CENSUS_MIXED
+    assert census_category(0, 0, 4) == CENSUS_NONE_ASSESSED
+
+
+def test_ambiguous_codon_that_could_be_a_stop_makes_the_retained_product_not_assessed():
+    # The retained intron begins TAN TAA: resolving TAN -> TAA would move the stop.
+    intron = "TAN" + "TAA" + "C" * 64
+    windows = FakeWindows({"1": five_genome(intron), "2": three_genome()})
+    product = retained_intron_product(five_model(), 160, "1", three_model(), 151, "2", windows)
+    assert product.status == "not_assessed"
+    assert "ambiguous codon TAN" in (product.reason or "")
+    assert product.protein_length_aa is None and product.first_stop_region is None
+    from cfh.mapping.intron_retention import could_be_stop
+
+    assert could_be_stop("TAN") and could_be_stop("NGA") and could_be_stop("NNN")
+    assert not could_be_stop("GNC") and not could_be_stop("TAA") and not could_be_stop("GCT")
+
+
+def test_unknown_codon_that_cannot_be_a_stop_keeps_the_stop_placed():
+    intron = "GNC" + "TAA" + "C" * 64
+    windows = FakeWindows({"1": five_genome(intron), "2": three_genome()})
+    product = retained_intron_product(five_model(), 160, "1", three_model(), 151, "2", windows)
+    assert product.status == "assessed" and product.protein_length_aa == 11
+    assert product.protein is not None and product.protein.endswith("X")
+
+
+def test_all_n_window_gives_no_score_no_site_count_and_no_negative_rescue():
+    windows = FakeWindows({"1": "N" * 600, "2": "N" * 600})
+    evidence = splice_evidence(five_model(), 133, "1", three_model(), 151, "2", windows)
+    assert evidence.status == "not_assessed"
+    columns = evidence.columns()
+    assert columns["cryptic_acceptor_rescue"] == "not_assessed"
+    assert columns["cryptic_acceptors_at_or_above"] is None
+    assert columns["five_prime_donor_status"] is None
+
+
+def test_site_without_a_score_is_not_assessed():
+    site = se._site("CAGGTANGT", "CAGGTANGT", None, None, "exon 1 donor unchanged")
+    assert site.status == "not_assessed"
+    ok = se._site("CAGGTAAGT", "CAGGTAAGT", 10.86, 10.86, "exon 1 donor unchanged")
+    assert ok.status == "assessed"
+
+
+def test_failed_candidate_fetch_is_not_a_negative_rescue():
+    # One eligible cryptic acceptor; its bridge must be fetched and the fetch fails.
+    rescue, detail = se._rescue(
+        five_model(),
+        133,
+        three_model(),
+        151,
+        "2",
+        FakeWindows({}, fail=True),
+        "",
+        None,
+        [(8.0, 0, False)],
+    )
+    assert rescue == "not_assessed"
+    assert detail[0] == "1 of 1 candidate acceptor(s) not assessed"
+    assert any("fetch failed" in item for item in detail)
+
+
+def test_product_breakpoint_status_needs_an_assessed_product():
+    windows = FakeWindows({"1": five_genome(FIVE_INTRON_STOP), "2": three_genome()})
+    context = EventContext(_Source(), windows, "GRCh37")  # type: ignore[arg-type]
+    precise = _row(breakpoint_precision="PRECISE")
+    # Out of scope: both ends are precise calls, but no product was assessed.
+    columns = event_columns(context, [precise], build_products=False)
+    assert columns["five_prime_breakpoint_resolution"] == "determined_precise_call"
+    assert columns["spliced_breakpoint_status"] == "not_assessed"
+    assert columns["retained_breakpoint_status"] == "not_assessed"
+    # In scope with both products: determined.
+    columns = event_columns(context, [precise], build_products=True)
+    assert columns["retained_status"] == "assessed"
+    assert columns["spliced_breakpoint_status"] == "determined"
+    assert columns["retained_breakpoint_status"] == "determined"
+    # A failed fetch leaves no retained product, so its status is not determined.
+    failing = EventContext(_Source(), FakeWindows({}, fail=True), "GRCh37")  # type: ignore[arg-type]
+    columns = event_columns(failing, [precise], build_products=True)
+    assert columns["retained_status"] == "not_assessed"
+    assert columns["retained_breakpoint_status"] == "not_assessed"
+    assert columns["spliced_breakpoint_status"] == "determined"
+
+
+def test_nmd_positive_product_is_not_domain_survival_in_the_headline():
+    windows = FakeWindows({"1": five_genome(FIVE_INTRON_STOP), "2": three_genome()})
+    context = EventContext(_Source(), windows, "GRCh37")  # type: ignore[arg-type]
+    columns = event_columns(context, [_row()], build_products=True)
+    assert "retained_domain_survival_evidence" in columns  # f0c2308: no NMD-aware column
+    from cfh.cohort.intron_splice_model import EVENT_REJECTION_COLUMN, domain_survival_evidence
+
+    base = {"retained_status": "assessed", "retained_any_domain_survives": True}
+    assert domain_survival_evidence({**base, "retained_nmd_predicted": "yes"}) == (
+        "no_likely_not_translated"
+    )
+    assert domain_survival_evidence({**base, "retained_nmd_predicted": None}) == "not_assessed"
+    assert domain_survival_evidence({**base, "retained_nmd_predicted": "no"}) == "yes"
+    assert (
+        domain_survival_evidence(
+            {**base, "retained_nmd_predicted": "no", "retained_any_domain_survives": False}
+        )
+        == "no_domain_kept"
+    )
+    assert domain_survival_evidence({"retained_status": "not_assessed"}) == "not_assessed"
+    assert columns["retained_any_domain_survives"] is True
+    assert columns["retained_domain_survival_evidence"] in (
+        "yes",
+        "no_likely_not_translated",
+        "not_assessed",
+    )
+    assert columns["retained_domain_survival_evidence"] == domain_survival_evidence(columns)
+    assert EVENT_REJECTION_COLUMN == "event_annotation_problem"

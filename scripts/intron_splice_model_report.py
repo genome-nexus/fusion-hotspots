@@ -18,6 +18,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from cfh.mapping.domain_intron_census import CENSUS_CATEGORIES, census_category
+
 csv.field_size_limit(sys.maxsize)
 RUN = Path("runs/intron_splice_model_2026-12-03")
 COHORTS = {"pcawg_tcga_sv": "PCAWG TCGA SV", "msk_impact_50k_2026": "MSK-IMPACT 50k"}
@@ -386,40 +388,47 @@ def main() -> None:
         "`domain_intron_census.tsv`; per domain: `domain_intron_census_domains.tsv.gz`.\n"
     )
     body = []
+    partial_examples: list[str] = []
     for build in ("GRCh37", "GRCh38"):
         rows_b = [r for r in census if r["genome_build"] == build]
-        only_without = [
-            r
+        kinds = Counter(
+            census_category(
+                int(r["genes_with_domain_internal_intron"]),
+                int(r["genes_without"]),
+                int(r["genes_not_assessed"]),
+            )
             for r in rows_b
-            if int(r["genes_with_domain_internal_intron"]) == 0 and int(r["genes_without"]) > 0
-        ]
-        only_with = [
-            r
-            for r in rows_b
-            if int(r["genes_without"]) == 0 and int(r["genes_with_domain_internal_intron"]) > 0
-        ]
-        body.append(
-            [
-                build,
-                len(rows_b),
-                len(only_with),
-                len(rows_b) - len(only_with) - len(only_without),
-                len(only_without),
-            ]
         )
+        body.append([build, len(rows_b), *(kinds.get(k, 0) for k in CENSUS_CATEGORIES)])
+        partial_examples += [
+            f"{build} {r['pfam_family']} ({r['genes_with_domain_internal_intron']} with, "
+            f"{r['genes_without']} without, {r['genes_not_assessed']} not assessed: "
+            f"{r['genes_not_assessed_list']})"
+            for r in rows_b
+            if r["pfam_family"] == "PF07654"
+        ]
+    add(
+        "Families are classified only from fully assessed gene sets: a family with any "
+        "unassessed gene is reported as **partially assessed** and never as 'every gene has "
+        "one' or 'no gene has one'.\n"
+    )
     add(
         table(
             [
                 "Build",
                 "families",
-                "every gene has a domain-internal intron",
-                "mixed",
-                "no gene has one (only mid-exon DNA breaks can split it)",
+                "every gene has a domain-internal intron (all genes assessed)",
+                "mixed (all genes assessed)",
+                "no gene has one (all genes assessed; only mid-exon DNA breaks can split it)",
+                "partially assessed (some gene not assessed; no all-or-none call)",
+                "no gene assessed",
             ],
             body,
         )
         + "\n"
     )
+    if partial_examples:
+        add("Example of a partially assessed family: " + "; ".join(partial_examples) + ".\n")
     ets = [r for r in census if r["pfam_family"] == "PF00178"]
     for r in ets:
         add(

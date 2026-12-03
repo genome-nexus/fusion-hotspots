@@ -242,6 +242,12 @@ def _evidence(
     three_side = _read(windows, three_chromosome, three, three_position, three_length)
     joined = five_side + three_side
     junction = len(five_side)
+    ambiguous = _ambiguous_bases(joined)
+    if ambiguous:
+        raise _Missing(
+            f"the joined window has {ambiguous} base(s) outside ACGT: sites overlapping them "
+            "cannot be scored, so no site count or rescue call is made"
+        )
 
     donor = _donor_score(windows, five_chromosome, five, five_breakpoint, three_side)
     acceptor = _acceptor_score(windows, three_chromosome, three, three_position, five_side)
@@ -340,7 +346,7 @@ def _donor_score(
         if kept >= 9
         else f"exon {exon.rank} donor keeps {kept} of 9 bases"
     )
-    return SiteScore(STATUS_ASSESSED, wild, joined, score5(wild), score5(joined), note)
+    return _site(wild, joined, score5(wild), score5(joined), note)
 
 
 def _acceptor_score(
@@ -374,7 +380,27 @@ def _acceptor_score(
         if replaced <= 0
         else f"exon {exon.rank} acceptor: {replaced} of 23 bases from the 5' partner"
     )
-    return SiteScore(STATUS_ASSESSED, wild, joined, score3(wild), score3(joined), note)
+    return _site(wild, joined, score3(wild), score3(joined), note)
+
+
+def _ambiguous_bases(sequence: str) -> int:
+    return sum(base not in "ACGT" for base in sequence.upper())
+
+
+def _site(
+    wild: str, joined: str, wild_score: float | None, joined_score: float | None, note: str
+) -> SiteScore:
+    """An assessed site only when both sequences are fully known and both were scored."""
+    if wild_score is None or joined_score is None or _ambiguous_bases(wild + joined):
+        return SiteScore(
+            STATUS_NOT_ASSESSED,
+            wild,
+            joined,
+            wild_score,
+            joined_score,
+            f"{note}; no MaxEntScan score (ambiguous or non-ACGT base, or unscorable site)",
+        )
+    return SiteScore(STATUS_ASSESSED, wild, joined, wild_score, joined_score, note)
 
 
 def _rescue(
@@ -398,6 +424,7 @@ def _rescue(
     segments = _coding_segments(three)
     details: list[str] = []
     rescued = False
+    unassessed = 0
     for value, offset, _ in sorted(candidates, reverse=True):
         if exonic_segment is not None:
             assert location.cds_position is not None
@@ -425,6 +452,7 @@ def _rescue(
                 details.append(
                     f"{value:.2f} at {offset:+d}: would insert {length} nt (not assessed)"
                 )
+                unassessed += 1
                 continue
             elif offset + length <= len(three_side):
                 inserted = three_side[offset : offset + length]
@@ -438,11 +466,24 @@ def _rescue(
                         length,
                     )
                 except _Missing as missing:
-                    details.append(f"{value:.2f} at {offset:+d}: {missing}")
+                    details.append(f"{value:.2f} at {offset:+d}: {missing} (not assessed)")
+                    unassessed += 1
                     continue
             if length > 0:
                 start = segment.cds_first
         else:
+            details.append(
+                f"{value:.2f} at {offset:+d}: 3' break in {location.region} is not modelled "
+                "(not assessed)"
+            )
+            unassessed += 1
+            continue
+        if _ambiguous_bases(inserted):
+            details.append(
+                f"{value:.2f} at {offset:+d}: inserted sequence has bases outside ACGT "
+                "(not assessed)"
+            )
+            unassessed += 1
             continue
         phase = (start - 1) % 3
         frame_ok = (len(prefix) + len(inserted)) % 3 == phase
@@ -464,4 +505,12 @@ def _rescue(
             f"{value:.2f} at {offset:+d}: in frame from {three.gene} c.{start}, "
             f"{len(inserted)} nt inserted; 3' domains {', '.join(kept_domains) or 'none'}"
         )
-    return ("rescuing_acceptor_found" if rescued else "no_rescuing_acceptor"), tuple(details)
+    if rescued:
+        return "rescuing_acceptor_found", tuple(details)
+    if unassessed:
+        # A negative call needs every candidate assessed.
+        return STATUS_NOT_ASSESSED, (
+            f"{unassessed} of {len(candidates)} candidate acceptor(s) not assessed",
+            *details,
+        )
+    return "no_rescuing_acceptor", tuple(details)

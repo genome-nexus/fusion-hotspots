@@ -37,6 +37,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from cfh.mapping.breakpoint_context import parse_strand, valid_gene_id
 
@@ -62,6 +63,24 @@ QC_COLUMNS = (
     "partner_sv_kind",
     "partner_sv_reason",
 )
+
+
+def void_qc(columns: Mapping[str, Any], rejection: str | None) -> dict[str, Any]:
+    """``columns`` (the :data:`QC_COLUMNS`), or every flag ``not_assessed`` for a rejected event.
+
+    A rejected event's genes are not the ones the flags were computed for, so no
+    flag may read ``pass`` (or ``flagged``) for it.
+    """
+    if not rejection:
+        return dict(columns)
+    reason = f"event rejected: {rejection}"
+    void: dict[str, Any] = {}
+    for flag in ("orientation", "readthrough", "partner_sv"):
+        void[f"{flag}_flag"] = FLAG_NOT_ASSESSED
+        void[f"{flag}_reason"] = reason
+    void["orientation_class"] = None
+    void["partner_sv_kind"] = None
+    return {column: void[column] for column in QC_COLUMNS}
 
 
 @dataclass(frozen=True)

@@ -47,6 +47,41 @@ class DomainBoundaries:
         return bool(self.internal_boundaries)
 
 
+CENSUS_EVERY_GENE = "every_gene_has_one_all_assessed"
+CENSUS_MIXED = "mixed_all_assessed"
+CENSUS_NO_GENE = "no_gene_has_one_all_assessed"
+CENSUS_PARTIAL = "partially_assessed"
+CENSUS_NONE_ASSESSED = "no_gene_assessed"
+CENSUS_CATEGORIES = (
+    CENSUS_EVERY_GENE,
+    CENSUS_MIXED,
+    CENSUS_NO_GENE,
+    CENSUS_PARTIAL,
+    CENSUS_NONE_ASSESSED,
+)
+
+
+def census_category(with_intron: int, without: int, not_assessed: int) -> str:
+    """A family's census category from its gene counts.
+
+    "Every gene" and "no gene" are claims about all of the family's genes, so they
+    are made only when every gene was assessed; a family with an unassessed gene is
+    :data:`CENSUS_PARTIAL` whatever its assessed genes show (an absence is never
+    inferred from an incomplete family).
+    """
+    if min(with_intron, without, not_assessed) < 0:
+        raise ValueError("gene counts must not be negative")
+    if not_assessed:
+        return CENSUS_PARTIAL if with_intron or without else CENSUS_NONE_ASSESSED
+    if with_intron and without:
+        return CENSUS_MIXED
+    if with_intron:
+        return CENSUS_EVERY_GENE
+    if without:
+        return CENSUS_NO_GENE
+    return CENSUS_NONE_ASSESSED
+
+
 def domain_boundaries(
     gene: str, transcript: CanonicalTranscript | None, genome_build: str
 ) -> list[DomainBoundaries]:

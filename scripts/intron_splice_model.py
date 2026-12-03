@@ -52,18 +52,23 @@ from cfh.cohort.fusion_qc import (
     partner_sv,
     place_on_sites,
     readthrough,
+    void_qc,
 )
 from cfh.cohort.intron_splice_model import (
+    EVENT_REJECTION_COLUMN,
     PROBLEM_MISSING,
     PROBLEM_REJECTED,
     EndInput,
     EventContext,
     contested_identity,
     counts_as_domain_survival,
+    counts_in_family_aggregate,
     event_columns,
+    event_rejection,
     family_retained_status,
+    family_row_fields,
     in_product_scope,
-    spliced_product_basis,
+    screen_product_fields,
     void_contested_ends,
 )
 from cfh.cohort.retained_sequence import STATUS_NOT_ASSESSED as RETAINED_NOT_ASSESSED
@@ -76,8 +81,7 @@ from cfh.mapping.breakpoint_context import parse_strand, valid_gene_id
 from cfh.mapping.domain_intron_census import domain_boundaries
 from cfh.mapping.genome_nexus_source import parse_canonical_transcript
 from cfh.mapping.genomic_windows import GenomicWindowSource
-from cfh.mapping.junction_event import REJECTION_COLUMN, known_family
-from cfh.mapping.junction_translation import MECHANISM_MID_EXON, MECHANISM_SPLICE
+from cfh.mapping.junction_event import REJECTION_COLUMN
 from cfh.mapping.nmd import NMD_RULE, NMD_SENSITIVITY_NT, NMD_THRESHOLD_NT
 from cfh.mapping.transcript_models import TranscriptModelSource, source_annotated_transcripts
 
@@ -600,25 +604,23 @@ def events_stage(cohort: str, workers: int) -> None:
     family_rows = []
     for key, event in grouped.items():
         first = event[0]
-        new = {**computed[key], **qc[key]}
+        rejection = event_rejection(event)
+        new = {
+            **computed[key],
+            **void_qc(qc[key], rejection),
+            EVENT_REJECTION_COLUMN: rejection or "",
+        }
         events.append(
             {
                 "cohort": cohort,
                 "event_key": "|".join(key),
                 **{name: first.get(name) for name in EVENT_PASSTHROUGH},
-                REJECTION_COLUMN: next(
-                    (r[REJECTION_COLUMN] for r in event if r.get(REJECTION_COLUMN)), ""
-                ),
+                REJECTION_COLUMN: rejection or "",
                 "screen_classes": ";".join(sorted({r["reconstitution_class"] for r in event})),
                 "screen_five_prime_break_location": first.get("five_prime_break_location"),
                 "screen_three_prime_break_location": first.get("three_prime_break_location"),
                 "screen_mechanisms": ";".join(sorted({r["junction_mechanism"] for r in event})),
-                "screen_predicts_product": any(
-                    r["junction_mechanism"] in (MECHANISM_SPLICE, MECHANISM_MID_EXON) for r in event
-                ),
-                "spliced_product_basis": ";".join(
-                    sorted({spliced_product_basis(r) for r in event})
-                ),
+                **screen_product_fields(event),
                 **new,
             }
         )
@@ -632,7 +634,7 @@ def events_stage(cohort: str, workers: int) -> None:
                 {
                     **row,
                     "event_key": "|".join(key),
-                    "spliced_product_basis": spliced_product_basis(row),
+                    **family_row_fields(row, rejection),
                     "retained_family_five_prime_status": family_retained_status(
                         new["retained_domains"], row["pfam_family"], "five_prime"
                     ),
@@ -859,8 +861,12 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
             "retained_first_stop_region": dict(
                 Counter(e["retained_first_stop_region"] for e in retained)
             ),
-            "retained_any_domain_survives": dict(
+            # Before NMD: what the modelled sequence keeps, NOT evidence that a domain survives.
+            "retained_any_domain_in_model_before_nmd": dict(
                 Counter(str(e["retained_any_domain_survives"]) for e in retained)
+            ),
+            "retained_domain_survival_evidence": _count(
+                e["retained_domain_survival_evidence"] for e in retained
             ),
             "alternative_retained_status": dict(
                 Counter(e["alternative_convention_retained_status"] for e in scope)
@@ -869,7 +875,9 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
             "cryptic_acceptor_rescue": _count((e["cryptic_acceptor_rescue"] for e in scope)),
             "family_rows": len(family_rows),
             "family_rows_spliced_basis": dict(
-                Counter(r["spliced_product_basis"] for r in family_rows if known_family(r))
+                Counter(
+                    r["spliced_product_basis"] for r in family_rows if counts_in_family_aggregate(r)
+                )
             ),
         },
         "qc": {
@@ -947,7 +955,7 @@ def additions_summary(events: list[dict[str, Any]]) -> dict[str, Any]:
         },
         "domain_survival": {
             "retained_assessed": len(retained),
-            "all_retained_products_as_before": survives(retained, nmd_aware=False),
+            "modelled_before_nmd_not_survival_evidence": survives(retained, nmd_aware=False),
             "excluding_nmd_predicted_and_nmd_not_assessed": survives(escapes),
             "also_requiring_a_determined_breakpoint": survives(determined),
             "retained_products_escaping_nmd": len(escapes),
