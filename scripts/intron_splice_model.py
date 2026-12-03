@@ -393,7 +393,12 @@ def msk_qc(
         }
     return (
         result,
-        {"raw_sv_rows": len(sv_rows), "event_to_raw_sv_match": dict(matches)},
+        {
+            "raw_sv_rows": len(sv_rows),
+            "raw_sv_columns": list(sv_rows[0]),
+            "raw_breakpoint_type_values": dict(Counter(sv["Breakpoint_Type"] for sv in sv_rows)),
+            "event_to_raw_sv_match": dict(matches),
+        },
         msk_ends,
     )
 
