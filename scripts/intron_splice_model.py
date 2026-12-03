@@ -242,26 +242,7 @@ def pcawg_qc(
     result = {}
     for key, event in rows.items():
         row = event[0]
-        five_sites = [
-            s
-            for s in ("1", "2")
-            if row[f"chrom{s}"] == row["five_prime_chromosome"]
-            and row[f"end{s}"] == row["five_prime_breakpoint"]
-        ]
-        if len(five_sites) != 1:
-            orient = Flag(FLAG_NOT_ASSESSED, "cannot tell which BEDPE site is the 5' gene")
-        else:
-            five_site = five_sites[0]
-            three_site = "2" if five_site == "1" else "1"
-            orient = orientation(
-                row["five_prime_gene"],
-                row["five_gene_strand"],
-                row[f"strand{five_site}"],
-                row["three_prime_gene"],
-                row["three_gene_strand"],
-                row[f"strand{three_site}"],
-                row["five_prime_gene"],
-            )
+        orient = pcawg_orientation(row, genes)
         through = readthrough(
             genes,
             row["five_prime_gene"],
@@ -278,6 +259,45 @@ def pcawg_qc(
         )
         result[key] = qc_columns(orient, through, partner)
     return result
+
+
+def pcawg_orientation(row: Mapping[str, str], genes: GeneAnnotation) -> Flag:
+    """Sense check from the BEDPE strands, with each gene placed on the site it contains.
+
+    Sites are matched to genes by GENCODE v19 gene body, not by the screen's
+    breakpoint, so a blank or shared screen breakpoint does not decide it.
+    """
+    placed = {}
+    for side, label in (("five_prime", "five"), ("three_prime", "three")):
+        gene, problem = genes.gene(row[f"{side}_gene"], row[f"{label}_gene_id"] or None)
+        if gene is None:
+            return Flag(FLAG_NOT_ASSESSED, problem)
+        placed[side] = (
+            gene,
+            {
+                s
+                for s in ("1", "2")
+                if row[f"chrom{s}"] == gene.chromosome
+                and row[f"end{s}"].isdigit()
+                and gene.start <= int(row[f"end{s}"]) <= gene.end
+            },
+        )
+    options = [(f, t) for f in placed["five_prime"][1] for t in placed["three_prime"][1] if f != t]
+    if len(options) != 1:
+        return Flag(
+            FLAG_NOT_ASSESSED,
+            f"{len(options)} ways to place the two genes on the two BEDPE sites",
+        )
+    five_site, three_site = options[0]
+    return orientation(
+        row["five_prime_gene"],
+        row["five_gene_strand"],
+        row[f"strand{five_site}"],
+        row["three_prime_gene"],
+        row["three_gene_strand"],
+        row[f"strand{three_site}"],
+        row["five_prime_gene"],
+    )
 
 
 def qc_columns(orient: Flag, through: Flag, partner: Flag) -> dict[str, Any]:
@@ -514,6 +534,9 @@ def events_stage(cohort: str, workers: int) -> None:
                 "cohort": cohort,
                 "event_key": "|".join(key),
                 **{name: first.get(name) for name in EVENT_PASSTHROUGH},
+                REJECTION_COLUMN: next(
+                    (r[REJECTION_COLUMN] for r in event if r.get(REJECTION_COLUMN)), ""
+                ),
                 "screen_classes": ";".join(sorted({r["reconstitution_class"] for r in event})),
                 "screen_five_prime_break_location": first.get("five_prime_break_location"),
                 "screen_three_prime_break_location": first.get("three_prime_break_location"),
@@ -865,9 +888,74 @@ def census_stage(extra_genes: list[str]) -> None:
     log(f"census: {len(table)} family/build rows")
 
 
+def manifest_stage() -> None:
+    """Inputs, their SHA-256, caches and the commands that made this run."""
+    inputs = {
+        "pcawg_domain_screen": PCAWG_SCREEN,
+        "pcawg_breakend_gene_audit": PCAWG_AUDIT,
+        "msk_committed_domain_screen": MSK_COMMITTED,
+        "msk_all_events_domain_screen": MSK_ALL,
+        "msk_archive": MSK_ARCHIVE,
+        **{f"gencode_v19_{name}": path for name, (path, _) in GENCODE.items()},
+        "maxentpy_source_archive": INPUTS / "maxentpy_b5e69aa.tar.gz",
+        **{f"rna_screen_{name}": path for name, path in RNA_SCREENS.items()},
+    }
+    manifest = {
+        "run": OUT.name,
+        "genome_build": "GRCh37 (PCAWG, MSK-IMPACT); census also GRCh38 for the RNA screens",
+        "inputs": {
+            name: {"path": str(path), "sha256": sha256(require(path))}
+            for name, path in inputs.items()
+        },
+        "input_notes": {
+            "msk_all_events_domain_screen": (
+                "domain-screen re-run on msk_archive without --omit-unshared-rows; its "
+                "shared-family rows are checked content-identical to the committed MSK "
+                "screen before every events stage"
+            ),
+            "gencode_v19_tags": (
+                "http://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/"
+                "wgEncodeGencodeTagV19.txt.gz, downloaded 2026-12-03"
+            ),
+            "maxentpy_source_archive": (
+                "https://github.com/kepbod/maxentpy commit "
+                "b5e69aadd745fcd9ee65c9dd0ff21b902a63a825 (MIT); its maxent/ directory holds "
+                "the original Burge lab Perl scripts used for the parity check"
+            ),
+        },
+        "caches": {
+            "transcripts_pcawg": str(CACHES["pcawg_tcga_sv"]),
+            "transcripts_msk": str(CACHES["msk_impact_50k_2026"]),
+            "transcripts_rna_GRCh38": str(WORK / "cache_rna_GRCh38"),
+            "ensembl_windows": str(WINDOW_CACHE / "ensembl_region" / BUILD),
+            "note": (
+                "transcript caches are build-stamped copies of the caches the committed "
+                "screens used; window cache holds only validated windows"
+            ),
+        },
+        "commands": [
+            "caffeinate -i .venv/bin/python -I -m cfh.cli domain-screen "
+            "runs/.intron_splice_work/inputs/msk_impact_50k_2026.tar.gz --cohort "
+            "msk_impact_50k_2026 --genome-build GRCh37 --input-format cbioportal-sv --mode "
+            "any-domain --genome-nexus-batch-size 200 --output-dir "
+            "runs/.intron_splice_work/msk_all_events --cache-dir "
+            "runs/.intron_splice_work/cache_msk_GRCh37",
+            "uv run python scripts/maxentscan_parity.py --perl-dir "
+            "runs/.intron_splice_work/maxentscan_perl --out runs/intron_splice_model_2026-12-03",
+            "uv run python scripts/intron_splice_model.py --stage events --cohort "
+            "msk_impact_50k_2026",
+            "uv run python scripts/intron_splice_model.py --stage events --cohort pcawg_tcga_sv",
+            "uv run python scripts/intron_splice_model.py --stage census --extra-genes FEV",
+            "uv run python scripts/intron_splice_model.py --stage manifest",
+            "uv run python scripts/intron_splice_model_report.py",
+        ],
+    }
+    (OUT / "run_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=("events", "census"), required=True)
+    parser.add_argument("--stage", choices=("events", "census", "manifest"), required=True)
     parser.add_argument("--cohort", choices=tuple(KEY_COLUMNS))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--extra-genes", nargs="*", default=[])
@@ -877,5 +965,7 @@ if __name__ == "__main__":
         if not args.cohort:
             parser.error("--cohort is required for --stage events")
         events_stage(args.cohort, args.workers)
-    else:
+    elif args.stage == "census":
         census_stage(args.extra_genes)
+    else:
+        manifest_stage()
