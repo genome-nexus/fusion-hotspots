@@ -24,10 +24,6 @@
   },
   "cohort": "msk_impact_50k_2026",
   "domain_survival": {
-    "all_retained_products_as_before": {
-      "any_domain_survives": 25,
-      "whole_domain_kept": 23
-    },
     "also_requiring_a_determined_breakpoint": {
       "any_domain_survives": 1,
       "whole_domain_kept": 1
@@ -35,6 +31,10 @@
     "excluding_nmd_predicted_and_nmd_not_assessed": {
       "any_domain_survives": 1,
       "whole_domain_kept": 1
+    },
+    "modelled_before_nmd_not_survival_evidence": {
+      "any_domain_survives": 25,
+      "whole_domain_kept": 23
     },
     "retained_assessed": 37,
     "retained_products_escaping_nmd": 4,
@@ -100,6 +100,8 @@
       "false": 1,
       "true": 95
     },
+    "screen_location_values_copied_all_events": 96,
+    "screen_location_values_on_rejected_events": {},
     "unlocated_by_reason": {
       "canonical_transcript_not_protein_coding": 55,
       "no_breakpoint_coordinate": 2,
@@ -157,8 +159,8 @@
       "not_assessed": 5
     },
     "cryptic_acceptor_rescue": {
-      "no_rescuing_acceptor": 35,
-      "not_assessed": 10,
+      "no_rescuing_acceptor": 26,
+      "not_assessed": 19,
       "rescuing_acceptor_found": 8
     },
     "events_in_product_scope": 53,
@@ -169,9 +171,14 @@
       "no spliced product: a break is inside the splice site it relies on": 1,
       "predicted, assumes canonical splicing": 55
     },
-    "retained_any_domain_survives": {
+    "retained_any_domain_in_model_before_nmd": {
       "False": 12,
       "True": 25
+    },
+    "retained_domain_survival_evidence": {
+      "no_domain_kept": 3,
+      "no_likely_not_translated": 33,
+      "yes": 1
     },
     "retained_first_stop_region": {
       "five_prime_cds": 1,

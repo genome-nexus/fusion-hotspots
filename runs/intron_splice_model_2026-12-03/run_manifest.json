@@ -85,6 +85,7 @@
     "uv run python scripts/intron_splice_model.py --stage sequence --cohort msk_impact_50k_2026",
     "uv run python scripts/intron_splice_model.py --stage sequence --cohort pcawg_tcga_sv",
     "uv run python scripts/intron_splice_model.py --stage orientation-audit",
+    "uv run python scripts/intron_splice_model.py --stage review-audit",
     "uv run python scripts/intron_splice_model.py --stage census --extra-genes FEV",
     "uv run python scripts/intron_splice_model.py --stage manifest",
     "uv run python scripts/intron_splice_model_report.py"

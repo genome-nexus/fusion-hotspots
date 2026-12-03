@@ -18,10 +18,6 @@
   },
   "cohort": "pcawg_tcga_sv",
   "domain_survival": {
-    "all_retained_products_as_before": {
-      "any_domain_survives": 444,
-      "whole_domain_kept": 324
-    },
     "also_requiring_a_determined_breakpoint": {
       "any_domain_survives": 0,
       "whole_domain_kept": 0
@@ -29,6 +25,10 @@
     "excluding_nmd_predicted_and_nmd_not_assessed": {
       "any_domain_survives": 17,
       "whole_domain_kept": 12
+    },
+    "modelled_before_nmd_not_survival_evidence": {
+      "any_domain_survives": 444,
+      "whole_domain_kept": 324
     },
     "retained_assessed": 496,
     "retained_products_escaping_nmd": 21,
@@ -93,6 +93,10 @@
     "located_ends_on_events_with_a_rejected_or_missing_partner": 5601,
     "screen_located_ends_region_agreement": {
       "true": 1136
+    },
+    "screen_location_values_copied_all_events": 1138,
+    "screen_location_values_on_rejected_events": {
+      "F11R::PVRL4": 2
     },
     "unlocated_by_reason": {
       "canonical_transcript_not_protein_coding": 1842,
@@ -161,21 +165,27 @@
       "not_assessed": 84
     },
     "cryptic_acceptor_rescue": {
-      "no_rescuing_acceptor": 492,
-      "not_assessed": 154,
+      "no_rescuing_acceptor": 94,
+      "not_assessed": 552,
       "rescuing_acceptor_found": 6
     },
     "events_in_product_scope": 652,
     "family_rows": 1247,
     "family_rows_spliced_basis": {
       "direct DNA join of two coding exons (no splicing assumed)": 2,
-      "no product predicted by the screen": 278,
+      "no product predicted by the screen": 260,
       "no spliced product: a break is inside the splice site it relies on": 4,
-      "predicted, assumes canonical splicing": 874
+      "predicted, assumes canonical splicing": 873
     },
-    "retained_any_domain_survives": {
+    "retained_any_domain_in_model_before_nmd": {
       "False": 52,
       "True": 444
+    },
+    "retained_domain_survival_evidence": {
+      "no_domain_kept": 4,
+      "no_likely_not_translated": 472,
+      "not_assessed": 3,
+      "yes": 17
     },
     "retained_first_stop_region": {
       "five_prime_cds": 2,

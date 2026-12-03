@@ -234,10 +234,22 @@ def main() -> None:
         + "\n"
     )
     for c, name in COHORTS.items():
-        agree = summaries[c]["locations"]["screen_located_ends_region_agreement"]
+        loc = summaries[c]["locations"]
+        agree = loc["screen_located_ends_region_agreement"]
+        voided = loc["screen_location_values_on_rejected_events"]
         add(
-            f"- {name}: where the screen had located an end, the intron/exon call agrees on "
-            f"{agree.get('true', 0)} of {sum(agree.values())} ends"
+            f"- {name}: {loc['screen_location_values_copied_all_events']} screen location "
+            "values were copied from the screen"
+            + (
+                f"; {sum(voided.values())} belong to rejected events ("
+                + ", ".join(f"{k} {v}" for k, v in voided.items())
+                + "), whose derived ends are void, so the validated denominator is "
+                f"{loc['ends_the_screen_located']}"
+                if voided
+                else ", all on accepted events"
+            )
+            + ". Where the screen had located an end of an accepted event, the intron/exon "
+            f"call agrees on {agree.get('true', 0)} of {sum(agree.values())} ends"
             + (
                 f"; the {agree.get('false', 0)} difference(s) are ends the screen moved onto an "
                 "exon edge with its 1-3 nt near-splice-site snap (an IMPRECISE breakpoint); this "
@@ -251,7 +263,22 @@ def main() -> None:
     # ------------------------------------------------------------------ 2. retention
     add("## 2. Retained-intron product beside the spliced product\n")
     add(
-        "For events the screen built a product for (a shared Pfam family), the retained-intron "
+        "**Scope.** Products and splice evidence are built for every accepted event whose "
+        "accepted transcripts share a Pfam family (the product scope: "
+        + ", ".join(
+            f"{summaries[c]['products']['events_in_product_scope']} {name}"
+            for c, name in COHORTS.items()
+        )
+        + " events after rejection filtering). That gate is not the screen's own product "
+        "prediction: the screen predicts a spliced product for only "
+        + ", ".join(
+            f"{summaries[c]['nmd']['spliced']['products']} {name}" for c, name in COHORTS.items()
+        )
+        + " of them; the others (e.g. GABPA::ERG, LNPEP::ERAP2) still get a retained product "
+        "and splice evidence.\n"
+    )
+    add(
+        "For each event in scope, the retained-intron "
         "product is built from the same DNA without splicing out the junction intron "
         "(`cfh.mapping.intron_retention`): 5' coding sequence through the last exon before the "
         "break, the 5' intron to the break, the 3' intron from the break to the next coding "
@@ -274,6 +301,7 @@ def main() -> None:
             and not e["annotation_problem"]
             and e["retained_status"] == "assessed"
         ]
+        evidence = Counter(e["retained_domain_survival_evidence"] for e in assessed)
         whole = sum(bool(domains_kept(e["retained_domains"])[0]) for e in assessed)
         only_cut = sum(
             not domains_kept(e["retained_domains"])[0]
@@ -302,6 +330,9 @@ def main() -> None:
                 whole,
                 only_cut,
                 three_kept,
+                evidence.get("no_likely_not_translated", 0),
+                evidence.get("yes", 0),
+                evidence.get("not_assessed", 0),
             ]
         )
     add(
@@ -316,13 +347,23 @@ def main() -> None:
                 "stop in 5' intron",
                 "stop in 3' intron",
                 "reaches 3' CDS",
-                "keeps a whole domain",
-                "only truncated domains",
-                "keeps any 3' domain",
+                "modelled sequence keeps a whole domain (before NMD)",
+                "only truncated domains (before NMD)",
+                "keeps any 3' domain (before NMD)",
+                "NMD-predicted (likely_not_translated)",
+                "**domain survives NMD**",
+                "NMD not assessed",
             ],
             body,
         )
         + "\n"
+    )
+    add(
+        "The three 'before NMD' columns describe the modelled sequence only and are **not** "
+        "evidence that a domain survives: an NMD-predicted product (`likely_not_translated`, "
+        "see *Follow-up additions, A*) is not expected to be translated. Only the "
+        "'domain survives NMD' column (`retained_domain_survival_evidence = yes`) counts as "
+        "surviving-domain evidence.\n"
     )
     for c, name in COHORTS.items():
         p = summaries[c]["products"]
@@ -365,8 +406,8 @@ def main() -> None:
         + ".\n"
     )
     add(
-        "Events outside the product scope (no shared Pfam family) have no spliced product to "
-        "compare with; their retained-product and splice-evidence columns are `not_assessed` "
+        "Events outside the product scope (no accepted shared Pfam family) are not modelled; "
+        "their retained-product and splice-evidence columns are `not_assessed` "
         "with the reason 'outside scope'. They are located (section 1) and QC-flagged "
         "(section 5).\n"
     )
@@ -480,13 +521,20 @@ def main() -> None:
         "class are unchanged.\n"
     )
     add(
+        "Scope: the same product scope as section 2 (accepted events with an accepted shared "
+        "Pfam family), not only events with a screen product. "
         "Columns: the 5' partner's nearest canonical donor (9-mer) and the 3' partner's nearest "
         "canonical acceptor (23-mer), wild-type vs as-joined (`absent` when the break leaves "
         "that site out of the junction); a cryptic scan of every GT donor and AG acceptor "
         "wholly inside the joined sequence 100 nt either side of the junction (extended to the "
         "end of a broken 3' coding exon), excluding annotated boundaries, counting sites with "
         "MaxEnt >= 3.0 (a reporting cut-off, not a validated threshold); and a cryptic-acceptor "
-        "rescue check (in frame with the 3' CDS, no stop before it, inserted intron <= 2,000 nt).\n"
+        "rescue check (in frame with the 3' CDS, no stop before it, inserted intron <= 2,000 nt). "
+        "`no_rescuing_acceptor` is reported only when every candidate acceptor was assessed; "
+        "a candidate that was not (an insert over 2,000 nt, a failed fetch, ambiguous bases, a "
+        "3' break in a UTR or outside the transcript) makes the call `not_assessed`. A "
+        "window with any base outside ACGT gives no site score, no site count and no rescue "
+        "call.\n"
     )
     body = []
     for c, name in COHORTS.items():
@@ -520,6 +568,8 @@ def main() -> None:
                 sum(int(e["cryptic_donors_at_or_above"] or 0) > 0 for e in assessed),
                 sum(int(e["cryptic_acceptors_at_or_above"] or 0) > 0 for e in assessed),
                 rescue.get("rescuing_acceptor_found", 0),
+                rescue.get("no_rescuing_acceptor", 0),
+                rescue.get("not_assessed", 0),
             ]
         )
     add(
@@ -533,6 +583,8 @@ def main() -> None:
                 "events with a cryptic donor >= 3",
                 "with a cryptic acceptor >= 3",
                 "with an in-frame rescuing cryptic acceptor",
+                "no rescuing acceptor (every candidate assessed)",
+                "rescue not assessed",
             ],
             body,
         )
@@ -553,8 +605,10 @@ def main() -> None:
         "5' gene upstream, no protein-coding gene on that strand in between, gene bodies <= "
         "200,000 nt apart. `partner_sv_flag`: another SV in the same tumour sample (PCAWG: one "
         "aliquot per donor) touching both genes — `reciprocal` (opposite 5'/3' order), "
-        "`same_order`, or `other` (not a sense join). Counts exclude events with a rejected or "
-        "missing transcript (audit line below each table).\n"
+        "`same_order`, or `other` (not a sense join). A rejected event (a rejected or missing "
+        "transcript, or screen rows that disagree on identity) has every flag `not_assessed` "
+        "in the exported rows, and the counts below exclude it (audit line below each "
+        "table).\n"
     )
     for c, name in COHORTS.items():
         q = summaries[c]["qc"]
@@ -615,7 +669,7 @@ def main() -> None:
         for name in names:
             found = [e for e in events[c] if e["fusion_name"] == name]
             scoped = [e for e in found if e["product_scope"] == "True"]
-            add(f"**{name}** — {len(found)} event(s), {len(scoped)} with a screen product.\n")
+            add(f"**{name}** — {len(found)} event(s), {len(scoped)} in product scope.\n")
             for e in scoped:
                 add(case_text(e, family[c]))
         add("")
@@ -623,10 +677,14 @@ def main() -> None:
     # ------------------------------------------------------------------ calibration
     add("## Calibration against same-patient RNA\n")
     add(
-        "Only two events have expressed-junction evidence (taken from the task brief, "
-        "`calibration_rna_evidence.tsv`; not re-derived here). **Two cases are not a "
-        "validation**; they only show whether the two predictions are consistent with what "
-        "was seen.\n"
+        "Among the two supplied RNA comparisons (taken from the task brief, "
+        "`calibration_rna_evidence.tsv`; not re-derived here and not the result of a search "
+        "of either cohort for RNA evidence), each is set against both predictions below. "
+        "**Two cases are not a validation**; they only "
+        "show whether the two predictions are consistent with what was seen. Split reads for "
+        "one junction do not exclude other isoforms: the data give no basis to rule out "
+        "coexisting isoforms (a retained-intron or cryptic-acceptor transcript alongside the "
+        "one observed).\n"
     )
     for cal in calibration:
         cohort_events = [
@@ -671,8 +729,9 @@ def main() -> None:
                 "the family-row output, and a key whose rows disagree on identity is rejected."
             )
     add(
-        "- Retained products and splice evidence are built only for events the screen built a "
-        "product for (a shared Pfam family); other events are located and flagged only.\n"
+        "- Retained products and splice evidence are built only for accepted events whose "
+        "accepted transcripts share a Pfam family (whether or not the screen predicts a "
+        "product); other events are located and flagged only.\n"
         "- The retained product assumes the whole junction intron is kept and every other "
         "intron is spliced normally; partial retention and other cryptic exons are not "
         "modelled. NMD is the 50 nt rule on the modelled exon structure only (no 3' UTR "
@@ -696,6 +755,7 @@ def main() -> None:
 
 
 BEFORE = RUN / "before_additions_d07f95f"
+ROUND2 = RUN / "before_review_round2_f0c2308"
 NAMED_UNCERTAINTY = ("FLI1::ERG", "HCK::LYN", "STAT5B::STAT5A", "CDKN2B::CDKN2A")
 
 
@@ -721,7 +781,6 @@ def additions(summaries: dict[str, Any], events: dict[str, list[dict[str, str]]]
     }
     seq_rows = {c: rows(RUN / f"{c}.sequence_layer.tsv.gz") for c in COHORTS}
     audit = json.loads((RUN / "msk_orientation_audit.summary.json").read_text())
-    before = {c: json.loads((BEFORE / f"{c}.summary.json").read_text()) for c in COHORTS}
 
     add("## Follow-up additions: NMD, breakpoint uncertainty, sequence layer, MSK orientation\n")
     add(
@@ -806,7 +865,7 @@ def additions(summaries: dict[str, Any], events: dict[str, list[dict[str, str]]]
                 [
                     name,
                     label,
-                    d["all_retained_products_as_before"][key],
+                    d["modelled_before_nmd_not_survival_evidence"][key],
                     d["excluding_nmd_predicted_and_nmd_not_assessed"][key],
                     d["also_requiring_a_determined_breakpoint"][key],
                 ]
@@ -816,7 +875,7 @@ def additions(summaries: dict[str, Any], events: dict[str, list[dict[str, str]]]
             [
                 "Cohort",
                 "count",
-                "all retained products (before)",
+                "modelled sequence, before NMD (not survival evidence)",
                 "excluding NMD-predicted",
                 "and a determined breakpoint",
             ],
@@ -1112,25 +1171,280 @@ def additions(summaries: dict[str, Any], events: dict[str, list[dict[str, str]]]
 
     # ---------------------------------------------------------------- E. before / after
     add("### E. Every summary number that changed\n")
+    for base, label in (
+        (BEFORE, "before these additions (d07f95f)"),
+        (ROUND2, "at the review-round-2 base (f0c2308)"),
+    ):
+        add(
+            f"All numeric leaves of `{base}/<cohort>.summary.json` ({label}) compared with the "
+            "current summaries: every leaf whose value differs, or that no longer exists (`—`):\n"
+        )
+        body = []
+        added: dict[str, list[str]] = {}
+        for c, name in COHORTS.items():
+            then = json.loads((base / f"{c}.summary.json").read_text())
+            old, new = leaves(then), leaves(summaries[c])
+            for path in sorted(old):
+                if old[path] != new.get(path):
+                    body.append([name, f"`{path}`", old[path], new.get(path, "—")])
+            added[name] = sorted(set(new) - set(old))
+        add(table(["Cohort", "summary path", "before", "after"], body) + "\n")
+        add(
+            "New leaves (no before value): "
+            + "; ".join(f"{name} {len(paths)}" for name, paths in added.items())
+            + (
+                ". Outside the NMD, breakpoint-resolution, domain-survival and source-scan "
+                "blocks: "
+                + (
+                    ", ".join(
+                        sorted(
+                            {
+                                f"`{p}`"
+                                for paths in added.values()
+                                for p in paths
+                                if not p.startswith(
+                                    (
+                                        "nmd.",
+                                        "breakpoint_resolution.",
+                                        "domain_survival.",
+                                        "qc_inputs.",
+                                    )
+                                )
+                            }
+                        )
+                    )
+                    or "none"
+                )
+            )
+            + ".\n"
+        )
+
     add(
-        f"All numeric leaves of `{BEFORE}/<cohort>.summary.json` compared with the current "
-        "summaries. Every leaf that existed before and has a different value now, or no "
-        "longer exists (`—`):\n"
+        "A `—` for `products.retained_any_domain_survives.*` and "
+        "`domain_survival.all_retained_products_as_before.*` is a rename, not a removal: the "
+        "same values are now `products.retained_any_domain_in_model_before_nmd.*` and "
+        "`domain_survival.modelled_before_nmd_not_survival_evidence.*`, so that no "
+        "before-NMD count reads as domain survival.\n"
+    )
+
+    # ---------------------------------------------------------------- F. review round 2
+    review_round2(summaries, add)
+
+
+def review_round2(summaries: dict[str, Any], add: Any) -> None:
+    audit = json.loads((RUN / "review_round2_changes.summary.json").read_text())
+    census = rows(RUN / "domain_intron_census.tsv")
+    add("## Review round 2 corrections (base f0c2308)\n")
+    add(
+        "Computed by `scripts/intron_splice_model.py --stage review-audit` "
+        "(`review_round2_changes.summary.json`) from the outputs committed at "
+        f"`{audit['base_commit'][:7]}` and the current ones.\n"
     )
     body = []
-    added: dict[str, int] = {}
     for c, name in COHORTS.items():
-        old, new = leaves(before[c]), leaves(summaries[c])
-        for path in sorted(old):
-            if old[path] != new.get(path):
-                body.append([name, f"`{path}`", old[path], new.get(path, "—")])
-        added[name] = len(set(new) - set(old))
-    add(table(["Cohort", "summary path", "before", "after"], body) + "\n")
+        a = audit["cohorts"][c]
+        q = a["qc_on_rejected_events"]
+        for flag in ("orientation_flag", "readthrough_flag", "partner_sv_flag"):
+            body.append(
+                [
+                    name,
+                    a["rejected_events"],
+                    flag,
+                    f"{q[flag]['pass_before']} pass, {q[flag]['flagged_before']} flagged",
+                    f"{q[flag]['pass_after']} pass, {q[flag]['flagged_after']} flagged",
+                ]
+            )
+    add("**1. Rejected events.** QC flags exported on rejected events (now all `not_assessed`):\n")
+    add(table(["Cohort", "rejected events", "flag", "before", "after"], body) + "\n")
+    for c, name in COHORTS.items():
+        a = audit["cohorts"][c]
+        add(
+            f"- {name}: rejected events that published a screen product before: "
+            + (
+                ", ".join(f"`{k}`" for k in a["rejected_events_publishing_a_screen_product_before"])
+                or "none"
+            )
+            + f" (now blank); rejected events that were in product scope before: "
+            f"{a['product_scope_true_on_rejected_events_before']} (now 0); accepted screen rows "
+            "of rejected (contested) events: "
+            f"{a['accepted_rows_of_rejected_events_with_support_voided']} "
+            f"rows on {len(a['accepted_rows_of_rejected_events_event_keys'])} events. Their "
+            "screen columns (support counts included) are kept unchanged for provenance; the "
+            "new `screen_support_status` says `void: event rejected`, `spliced_product_basis` "
+            "says `not_assessed`, and they no longer enter the family-row aggregate."
+        )
+    add("")
+    body = []
+    for build in ("GRCh37", "GRCh38"):
+        rb = [r for r in census if r["genome_build"] == build]
+
+        def n(r: dict[str, str], k: str) -> int:
+            return int(r[k])
+
+        old_no = [
+            r
+            for r in rb
+            if n(r, "genes_with_domain_internal_intron") == 0 and n(r, "genes_without") > 0
+        ]
+        old_every = [
+            r
+            for r in rb
+            if n(r, "genes_without") == 0 and n(r, "genes_with_domain_internal_intron") > 0
+        ]
+        old_mixed = [r for r in rb if r not in old_no and r not in old_every]
+        body.append(
+            [
+                build,
+                f"{sum(n(r, 'genes_not_assessed') > 0 for r in old_every)} of {len(old_every)}",
+                f"{sum(n(r, 'genes_not_assessed') > 0 for r in old_no)} of {len(old_no)}",
+                f"{sum(n(r, 'genes_not_assessed') > 0 for r in old_mixed)} of {len(old_mixed)}",
+                sum(n(r, "genes_not_assessed") > 0 for r in rb),
+            ]
+        )
     add(
-        "Leaves that are new (no before value; all of them are the NMD, breakpoint-resolution, "
-        "domain-survival and source-scan counts tabulated in A and B): "
-        + ", ".join(f"{name} {n}" for name, n in added.items())
-        + ". No other summary number changed.\n"
+        "**2. Census.** Families moved to the partially-assessed category "
+        "(census data unchanged; only the report's classification):\n"
+    )
+    add(
+        table(
+            [
+                "Build",
+                "from 'every gene has one'",
+                "from 'no gene has one'",
+                "from 'mixed'",
+                "partially assessed or none assessed now",
+            ],
+            body,
+        )
+        + "\n"
+    )
+    body = []
+    for c, name in COHORTS.items():
+        a = audit["cohorts"][c]
+        for transition, count in a["rescue_transitions"].items():
+            body.append(
+                [
+                    name,
+                    transition,
+                    count,
+                    "; ".join(f"{k}: {v}" for k, v in sorted(a["rescue_unassessed_kinds"].items())),
+                ]
+            )
+        body.append(
+            [
+                name,
+                "retained product / splice-site status changes",
+                sum(a["retained_status_transitions"].values())
+                + sum(a["splice_site_status_transitions"].values()),
+                "no retained stop and no donor/acceptor score in the committed data "
+                "involves a base outside ACGT",
+            ]
+        )
+    add(
+        "**3. Incomplete sequence.** Negative rescue calls with an unassessed candidate are "
+        "now `not_assessed`:\n"
+    )
+    add(
+        table(["Cohort", "change", "events", "why a candidate was not assessed (events)"], body)
+        + "\n"
+    )
+    body = []
+    for c, name in COHORTS.items():
+        d = summaries[c]["domain_survival"]
+        evidence = summaries[c]["products"]["retained_domain_survival_evidence"]
+        body.append(
+            [
+                name,
+                d["modelled_before_nmd_not_survival_evidence"]["any_domain_survives"],
+                evidence.get("no_likely_not_translated", 0),
+                evidence.get("not_assessed", 0),
+                evidence.get("no_domain_kept", 0),
+                evidence.get("yes", 0),
+                d["also_requiring_a_determined_breakpoint"]["any_domain_survives"],
+            ]
+        )
+    add("**4. NMD-aware headline.** Retained products by `retained_domain_survival_evidence`:\n")
+    add(
+        table(
+            [
+                "Cohort",
+                "modelled sequence keeps any domain (before NMD; was the headline)",
+                "NMD-predicted",
+                "NMD not assessed",
+                "no domain kept",
+                "**domain survives NMD**",
+                "and a determined breakpoint",
+            ],
+            body,
+        )
+        + "\n"
+    )
+    body = []
+    for c, name in COHORTS.items():
+        a = audit["cohorts"][c]
+        for label, moved in a["product_breakpoint_status_transitions"].items():
+            body.append([name, label, "; ".join(f"{k}: {v}" for k, v in moved.items()) or "none"])
+    add(
+        "**5. Product breakpoint status needs an assessed product** "
+        "(per-end resolutions unchanged):\n"
+    )
+    add(table(["Cohort", "product", "status changes"], body) + "\n")
+    add("**Did any candidate, tier, flag or named case move?**\n")
+    for c, name in COHORTS.items():
+        a = audit["cohorts"][c]
+        seq = a["sequence_layer_vs_review_base"]["rows_changed_by_column"]
+        metrics = a["sequence_layer_metrics_vs_review_base"]["rows_changed_by_column"]
+        add(
+            f"- {name}: sequence-layer tiers and metrics unchanged "
+            f"(metrics columns changed: {metrics or 'none'}; sequence-layer columns changed: "
+            f"{seq or 'none'}, the product breakpoint statuses of item 5). Screen classes, "
+            "tiers and candidates are untouched (identity check). QC flags changed only on "
+            "rejected events (item 1). Named cases that moved: "
+            + (
+                "; ".join(
+                    f"{m['fusion']} `{m['sample'][:13]}` "
+                    + ", ".join(f"{k} {v[0]} -> {v[1]}" for k, v in m["changes"].items())
+                    for m in a["named_case_changes"]
+                )
+                or "none"
+            )
+            + "."
+        )
+    add("")
+    add("**Column-level changes** (rows whose value differs, per column; no column is removed):\n")
+    body = []
+    for c, name in COHORTS.items():
+        a = audit["cohorts"][c]
+        for base, key in (
+            ("d07f95f (before additions)", "columns_vs_before_additions"),
+            ("f0c2308 (review base)", "columns_vs_review_base"),
+        ):
+            for table_name, d in a[key].items():
+                body.append(
+                    [
+                        name,
+                        table_name,
+                        base,
+                        f"{d['columns_before']} -> {d['columns_after']}",
+                        ", ".join(f"{k} {v}" for k, v in d["rows_changed_by_column"].items())
+                        or "none",
+                        ", ".join(d["columns_removed"]) or "none",
+                    ]
+                )
+    add(
+        table(
+            ["Cohort", "table", "compared with", "columns", "rows changed per column", "removed"],
+            body,
+        )
+        + "\n"
+    )
+    add(
+        "Against d07f95f the MSK changes are `orientation_class` and `orientation_flag` "
+        "(the 927-event fix and its 59 not-assessed moves) and `orientation_reason`, which "
+        "also changes text on events whose class did not change; the `*_reason` columns "
+        "elsewhere change because the out-of-scope reason now names the accepted "
+        "shared-family gate. The reproducible command for the same comparison is "
+        "`python scripts/intron_splice_column_diff.py <commit> <files>`.\n"
     )
 
 
@@ -1199,8 +1513,11 @@ def case_text(e: dict[str, str], family_rows: list[dict[str, str]]) -> str:
             f"{', '.join(truncated) or 'none'} (alternative convention: stop in "
             f"{words(e['alternative_convention_retained_first_stop_region'] or 'n/a')})."
         )
+        lines.append("  " + nmd_text(e, "retained") + " " + survival_text(e))
     else:
         lines.append(f"  Retained-intron product: {e['retained_status']} ({e['retained_reason']}).")
+    if e["screen_predicts_product"] == "True":
+        lines.append("  " + nmd_text(e, "spliced"))
     if e["splice_evidence_status"] == "assessed":
 
         def site(prefix: str, label: str) -> str:
@@ -1238,6 +1555,29 @@ def case_text(e: dict[str, str], family_rows: list[dict[str, str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def nmd_text(e: dict[str, str], label: str) -> str:
+    product = "Retained-intron product" if label == "retained" else "Spliced product"
+    if e[f"{label}_nmd_status"] != "assessed":
+        return f"{product} NMD: not_assessed ({e[f'{label}_nmd_reason']})."
+    if e[f"{label}_nmd_predicted"] == "yes":
+        return (
+            f"{product} NMD: **predicted (`likely_not_translated`)**, stop "
+            f"{e[f'{label}_stop_to_last_junction_nt']} nt upstream of the last exon-exon junction."
+        )
+    return f"{product} NMD: not predicted ({e[f'{label}_nmd_reason'] or 'stop within 50 nt'})."
+
+
+def survival_text(e: dict[str, str]) -> str:
+    value = e["retained_domain_survival_evidence"]
+    if value == "no_likely_not_translated":
+        return (
+            "The domains listed above are what the modelled sequence keeps; they are not "
+            "evidence of a surviving domain, because the product is not expected to be "
+            "translated."
+        )
+    return f"Domain-survival evidence: {value}."
+
+
 def calibration_text(cal: dict[str, str], e: dict[str, str]) -> str:
     acceptor_drop = (
         e["three_prime_acceptor_status"] == "assessed"
@@ -1253,8 +1593,9 @@ def calibration_text(cal: dict[str, str], e: dict[str, str]) -> str:
             f"RNA: the exact predicted junction, {cal['split_reads']} split reads, in frame. "
             f"Spliced product: predicted ({'agrees' if agree_splice else 'does not agree'}). "
             f"Retained-intron product: stop in {e['retained_first_stop_region'].replace('_', ' ')} "
-            f"after {e['retained_protein_length_aa']} aa — not what the RNA showed, so here the "
-            "spliced prediction, not retention, matches. MaxEntScan: donor "
+            f"after {e['retained_protein_length_aa']} aa — not what the RNA showed, so the "
+            "spliced prediction, not retention, matches the observed junction (which does not "
+            "rule out a coexisting retained isoform). MaxEntScan: donor "
             f"{e['five_prime_donor_wild_type_maxent']} and acceptor "
             f"{e['three_prime_acceptor_wild_type_maxent']}, "
             + (
@@ -1274,9 +1615,11 @@ def calibration_text(cal: dict[str, str], e: dict[str, str]) -> str:
             + "). The cryptic-acceptor check "
             + (
                 f"nominates an in-frame cryptic acceptor ({first_in_frame(e)}), "
-                "which the single read does not show"
+                "which the single read does not show (nor rules out)"
                 if e["cryptic_acceptor_rescue"] == "rescuing_acceptor_found"
                 else "finds no in-frame rescuing acceptor"
+                if e["cryptic_acceptor_rescue"] == "no_rescuing_acceptor"
+                else f"is not_assessed ({e['cryptic_acceptor_rescue_detail']})"
             )
             + f". Retained-intron product: stop in "
             f"{e['retained_first_stop_region'].replace('_', ' ')} after "
