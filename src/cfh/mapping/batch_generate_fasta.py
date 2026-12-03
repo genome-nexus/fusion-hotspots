@@ -17,11 +17,15 @@ import argparse
 from pathlib import Path
 import re
 import sys
+
 import pandas as pd
 
 from cfh.mapping.generate_fasta import prediction_to_cropped_fasta
 from cfh.mapping.junction_translation import predict_junction
-from cfh.mapping.transcript_models import TranscriptModelSource
+from cfh.mapping.transcript_models import (
+    TranscriptModelSource,
+    source_annotated_transcripts,
+)
 
 
 def extract_breakpoints(source_text: str) -> tuple[int, int] | None:
@@ -113,15 +117,28 @@ def batch_process_gene_report(
     )
 
     try:
-      # Resolve Transcripts
-      res_5 = source.resolve(gene_5p)
-      model_5, _ = source.model(res_5)
+      # Resolve Transcripts using annotated accessions from the fusion string
+      res_5 = source.resolve(
+          gene_5p, source_annotated_transcripts(source_text, gene_5p)
+      )
+      model_5, problem_5 = source.model(res_5)
 
-      res_3 = source.resolve(gene_3p)
-      model_3, _ = source.model(res_3)
+      res_3 = source.resolve(
+          gene_3p, source_annotated_transcripts(source_text, gene_3p)
+      )
+      model_3, problem_3 = source.model(res_3)
 
-      if not model_5 or not model_3:
-        print("⚠️ Skipping: Missing transcript model.")
+      if problem_5 or not model_5:
+        print(
+            f"⚠️ Skipping: Missing 5' transcript model for {gene_5p}: "
+            f"{problem_5}"
+        )
+        continue
+      if problem_3 or not model_3:
+        print(
+            f"⚠️ Skipping: Missing 3' transcript model for {gene_3p}: "
+            f"{problem_3}"
+        )
         continue
 
       # Run Prediction
@@ -153,7 +170,8 @@ def batch_process_gene_report(
       print(f"❌ Failed to process {gene_5p}:{gene_3p}: {e}")
 
   print(
-      f"\n🎉 Batch run complete. Successfully exported {success_count} FASTAs to '{output_dir}'."
+      f"\n🎉 Batch run complete. Successfully exported {success_count} "
+      f"FASTAs to '{output_dir}'."
   )
 
 
@@ -164,7 +182,9 @@ if __name__ == "__main__":
   parser.add_argument(
       "--results_file", required=True, help="Path to the results.tsv file"
   )
-  parser.add_argument("--target_gene", required=True, help="Target gene (e.g. BRAF)")
+  parser.add_argument(
+      "--target_gene", required=True, help="Target gene (e.g. BRAF)"
+  )
   parser.add_argument(
       "--out_dir", default="runs/batch_fastas", help="Output directory"
   )
@@ -173,4 +193,3 @@ if __name__ == "__main__":
   batch_process_gene_report(
       args.results_file, args.out_dir, target_gene=args.target_gene
   )
-

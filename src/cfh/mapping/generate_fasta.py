@@ -12,6 +12,7 @@ from typing import Optional
 from cfh.mapping.junction_translation import predict_junction
 from cfh.mapping.transcript_models import TranscriptModelSource
 
+
 def prediction_to_cropped_fasta(
     pred,
     upstream_window: int = 100,
@@ -63,6 +64,7 @@ def prediction_to_cropped_fasta(
 
   return "\n".join(lines)
 
+
 def main():
   parser = argparse.ArgumentParser(
       description="Generate cropped FASTA for fusion"
@@ -71,9 +73,19 @@ def main():
   parser.add_argument(
       "--break5", required=True, type=int, help="5' breakpoint coordinate"
   )
+  parser.add_argument(
+      "--tx5",
+      default=None,
+      help="Optional 5' transcript accession (e.g. NM_004996)",
+  )
   parser.add_argument("--gene3", required=True, help="3' gene symbol")
   parser.add_argument(
       "--break3", required=True, type=int, help="3' breakpoint coordinate"
+  )
+  parser.add_argument(
+      "--tx3",
+      default=None,
+      help="Optional 3' transcript accession (e.g. NM_004333)",
   )
   parser.add_argument(
       "--upstream",
@@ -103,7 +115,7 @@ def main():
 
   # Step 1: Resolve 5' TranscriptModel
   print(f"Resolving transcript model for 5' partner: {args.gene5}...")
-  res_5p = source.resolve(args.gene5)
+  res_5p = source.resolve(args.gene5, [args.tx5] if args.tx5 else ())
   model_5p, problem_5p = source.model(res_5p)
   if problem_5p or not model_5p:
     print(
@@ -114,7 +126,7 @@ def main():
 
   # Step 2: Resolve 3' TranscriptModel
   print(f"Resolving transcript model for 3' partner: {args.gene3}...")
-  res_3p = source.resolve(args.gene3)
+  res_3p = source.resolve(args.gene3, [args.tx3] if args.tx3 else ())
   model_3p, problem_3p = source.model(res_3p)
   if problem_3p or not model_3p:
     print(
@@ -154,6 +166,7 @@ def main():
   except Exception as e:
     print(f"\n❌ Execution Error: {e}", file=sys.stderr)
     sys.exit(1)
+
 
 if __name__ == "__main__":
   main()
