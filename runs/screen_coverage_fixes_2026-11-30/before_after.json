@@ -56,7 +56,9 @@
           "named_site": 202,
           "positional": 80291,
           "unassigned": 2285
-        }
+        },
+        "rejected_partner_breakpoint_assignments": {},
+        "rejected_rows_with_a_named_site_breakpoint": 0
       },
       "2_frame": {
         "after_frame_convention_dependent": 480,
@@ -195,7 +197,9 @@
           "ambiguous_unnamed": 2,
           "positional": 173,
           "unassigned": 5
-        }
+        },
+        "rejected_partner_breakpoint_assignments": {},
+        "rejected_rows_with_a_named_site_breakpoint": 0
       },
       "2_frame": {
         "after_frame_convention_dependent": 1,
@@ -283,28 +287,34 @@
     "defects": {
       "1_cluster": {
         "after_ambiguous_breakpoint_rows": 47,
-        "after_rows_with_a_named_site_breakpoint": 796,
+        "after_rows_with_a_named_site_breakpoint": 760,
         "before_ambiguous_breakpoint_rows": 807,
         "named_site_rows_by_class": {
           "clean_reconstitution": 1,
           "gap_or_deletion": 1,
-          "no_transcript_model": 785,
+          "no_transcript_model": 749,
           "not_split_on_both": 9
         },
         "named_site_rows_by_outcome": {
           "clean_reconstitution": 1,
           "gap_or_deletion": 1,
-          "no_shared_family": 225,
-          "no_transcript_model": 77,
+          "no_transcript_model": 41,
           "not_assessed: shared cluster exon": 708,
           "not_split_on_both": 9
         },
         "partner_breakpoint_assignments": {
-          "ambiguous_inconsistent_names": 637,
-          "named_site": 1582,
-          "positional": 5999,
-          "unassigned": 8664
-        }
+          "ambiguous_inconsistent_names": 47,
+          "named_site": 1510,
+          "positional": 586,
+          "unassigned": 173
+        },
+        "rejected_partner_breakpoint_assignments": {
+          "ambiguous_inconsistent_names": 590,
+          "named_site": 72,
+          "positional": 5413,
+          "unassigned": 8491
+        },
+        "rejected_rows_with_a_named_site_breakpoint": 36
       },
       "2_frame": {
         "after_frame_convention_dependent": 0,
@@ -424,7 +434,9 @@
           "named_site": 3973,
           "positional": 24242,
           "unassigned": 483
-        }
+        },
+        "rejected_partner_breakpoint_assignments": {},
+        "rejected_rows_with_a_named_site_breakpoint": 0
       },
       "2_frame": {
         "after_frame_convention_dependent": 52,
@@ -563,7 +575,9 @@
           "named_site": 3730,
           "positional": 13569,
           "unassigned": 409
-        }
+        },
+        "rejected_partner_breakpoint_assignments": {},
+        "rejected_rows_with_a_named_site_breakpoint": 0
       },
       "2_frame": {
         "after_frame_convention_dependent": 25,
@@ -698,7 +712,9 @@
           "named_site": 35623,
           "positional": 228515,
           "unassigned": 5868
-        }
+        },
+        "rejected_partner_breakpoint_assignments": {},
+        "rejected_rows_with_a_named_site_breakpoint": 0
       },
       "2_frame": {
         "after_frame_convention_dependent": 733,

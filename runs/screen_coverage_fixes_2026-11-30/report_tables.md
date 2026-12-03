@@ -4,12 +4,14 @@
 |---|---:|---:|---:|---:|---:|---:|
 | 1. ambiguous-breakpoint rows before | 2 | 3,728 | 3,970 | 202 | 35,623 | 807 |
 | 1. ambiguous-breakpoint rows after | 2 | 0 | 0 | 0 | 2 | 47 |
-| 1. rows resolved by named site | 0 | 3,728 | 3,970 | 202 | 35,621 | 796 |
+| 1. rows resolved by named site (validated rows) | 0 | 3,728 | 3,970 | 202 | 35,621 | 760 |
 | 1. … named-site rows now not_assessed: shared cluster exon | 0 | 3,678 | 3,920 | 139 | 35,071 | 708 |
-| 1. … named-site rows now no_transcript_model | 0 | 6 | 6 | 0 | 3 | 77 |
+| 1. … named-site rows now no_transcript_model | 0 | 6 | 6 | 0 | 3 | 41 |
 | 1. … named-site rows now not_split_on_both | 0 | 2 | 2 | 42 | 365 | 9 |
 | 1. … named-site rows now clean_reconstitution | 0 | 42 | 42 | 21 | 182 | 1 |
-| 1. partner breakpoints whose names contradict positions | 0 | 0 | 0 | 0 | 2 | 637 |
+| 1. partner breakpoints whose names contradict positions (validated rows) | 0 | 0 | 0 | 0 | 2 | 47 |
+| 1. pre-validation audit: named-site rows with a rejected transcript (not resolved) | 0 | 0 | 0 | 0 | 0 | 36 |
+| 1. pre-validation audit: contradicting partner breakpoints on rejected rows | 0 | 0 | 0 | 0 | 0 | 590 |
 | 2. out_of_frame rows in frame under alt. convention (before) | 1 | 25 | 52 | 476 | 733 | 0 |
 | 2. frame_convention_dependent (after) | 1 | 25 | 52 | 480 | 733 | 0 |
 | 2. out_of_frame (after) | 1 | 35 | 52 | 253 | 3,277 | 7 |

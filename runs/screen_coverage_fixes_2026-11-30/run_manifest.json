@@ -130,5 +130,20 @@
     "flags_not_rerun": "no retained row has a blank Pfam label or a rejection, so known_family() holds for every row the flag pass reads and sample burden is unchanged",
     "blind_spot_bound": "runs/.coverage_fixes_work/r5/blind_spot_bound.py",
     "round_4_copies": "runs/.coverage_fixes_work/after_r4, cmp_*_r4"
+  },
+  "review_round_6": {
+    "code_commit": "4913076",
+    "rerun": [
+      "pcawg_tcga_sv (screen, flags, sequence, report)",
+      "comparisons (cmp_dna, cmp_rna3, cmp_tcga)",
+      "report assembly",
+      "scripts/screen_coverage_blind_spot_bound.py -> blind_spot_bound.json"
+    ],
+    "not_rerun": {
+      "open RNA tables and msk_impact_50k_2026": "0 rejected and 0 missing-model rows in every committed export, so no Open_ffpm/Open_fi_validated value changes",
+      "flag pass": "offline replay of select_rows on the committed flag inputs admits the same 1,654 rows as the old key and the committed outputs; whole-sample selection identical"
+    },
+    "pcawg": "domain_screen.tsv.gz differs only in pe_support/caller_support blanked on the 7,283 rejected rows; audit, flags, records, metrics, sequence provenance content-identical (committed bytes kept; PLM hashes match)",
+    "round_5_copies": "runs/.coverage_fixes_work/cmp_*_r5"
   }
 }

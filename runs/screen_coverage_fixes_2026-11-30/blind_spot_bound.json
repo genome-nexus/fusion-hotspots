@@ -1,0 +1,621 @@
+{
+  "cross_caches": {
+    "runs/.coverage_fixes_work/cache/GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37": {
+      "files": 2537,
+      "sha256": "7f6dc1de0a75e07d9ef773e349609704eebbe3076f4aa6e38307e73b16ec29bf"
+    },
+    "runs/.coverage_fixes_work/cache/GRCh38/genome_nexus_canonical_transcripts_mskcc/GRCh38": {
+      "files": 34990,
+      "sha256": "f5201ae69225fe6a13c271f095bd21f7a85c5a6ddc4e32ae0aa840547fadd97a"
+    },
+    "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37": {
+      "files": 12741,
+      "sha256": "d8eeced1dae828b5471109120c25719f33cd74663b1b47c2efeb3edf1af6a2a5"
+    }
+  },
+  "depmap_22q2": {
+    "blind_spot": {
+      "by_symbol": {
+        "C12orf54": {
+          "could_share: retired gene's Pfam set unknown": 3
+        },
+        "FAM83G": {
+          "cannot_share: no overlap with cached Pfam set": 6,
+          "cannot_share: partner has no Pfam domain": 1,
+          "could_share: partner has no model": 1
+        },
+        "IGH@": {
+          "cannot_share: partner has no Pfam domain": 50,
+          "could_share: both partners unresolved": 6,
+          "could_share: partner has no model": 63,
+          "could_share: retired gene's Pfam set unknown": 279
+        },
+        "IGL@": {
+          "cannot_share: partner has no Pfam domain": 105,
+          "could_share: both partners unresolved": 16,
+          "could_share: partner has no model": 43,
+          "could_share: retired gene's Pfam set unknown": 116
+        },
+        "WRB": {
+          "cannot_share: no overlap with cached Pfam set": 5,
+          "could_share: partner has no model": 1
+        }
+      },
+      "events": 695,
+      "retired_pfam_source": {
+        "C12orf54": {
+          "from": null,
+          "pfam": null
+        },
+        "FAM83G": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/FAM83G.json",
+          "pfam": [
+            "PF07894"
+          ]
+        },
+        "IGH@": {
+          "from": null,
+          "pfam": null
+        },
+        "IGL@": {
+          "from": null,
+          "pfam": null
+        },
+        "WRB": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/WRB.json",
+          "pfam": [
+            "PF04420"
+          ]
+        }
+      },
+      "shares": 0,
+      "upper_bound_could_share": 528,
+      "upper_bound_immunoglobulin_loci": 523,
+      "upper_bound_other_symbols": 5,
+      "verdicts": {
+        "cannot_share: no overlap with cached Pfam set": 11,
+        "cannot_share: partner has no Pfam domain": 156,
+        "could_share: both partners unresolved": 22,
+        "could_share: partner has no model": 108,
+        "could_share: retired gene's Pfam set unknown": 398
+      }
+    },
+    "build": "GRCh38",
+    "cache": "runs/.coverage_fixes_work/cache/GRCh38",
+    "cache_digest": {
+      "files": 38538,
+      "sha256": "5fb65611fa415cbfd6c7b83290eb9792cfa1486f90e7283027490a6e273fe5db"
+    },
+    "genes": 24399,
+    "genes_without_model": 5465,
+    "input": "runs/.domain_screen_pilot_work/normalized/depmap_22q2.tsv",
+    "input_sha256": "a061e132c65e7cc7f59b5b9734e99d2bf7c8a1ce68d8b7bc698181d557a97834",
+    "missing_model": {
+      "events_with_missing_model": 76125,
+      "of_which_unresolved_retired_symbol": 695
+    },
+    "screened_events": 356103,
+    "unresolved_retired_symbols": {
+      "C12orf54": "LYLDT1",
+      "FAM83G": "SACK1G",
+      "IGH@": "IGH",
+      "IGL@": "IGL",
+      "WRB": "GET1"
+    }
+  },
+  "msk_impact_50k_2026": {
+    "blind_spot": {
+      "by_symbol": {
+        "HIST1H2BM": {
+          "could_share: retired gene's Pfam set unknown": 1
+        }
+      },
+      "events": 1,
+      "retired_pfam_source": {
+        "HIST1H2BM": {
+          "from": null,
+          "pfam": null
+        }
+      },
+      "shares": 0,
+      "upper_bound_could_share": 1,
+      "upper_bound_immunoglobulin_loci": 0,
+      "upper_bound_other_symbols": 1,
+      "verdicts": {
+        "could_share: retired gene's Pfam set unknown": 1
+      }
+    },
+    "build": "GRCh37",
+    "cache": "runs/.coverage_fixes_work/cache/GRCh37",
+    "cache_digest": {
+      "files": 4964,
+      "sha256": "a85cef5879e60bfe8307a753f4231732aa064d8dbfb1756d6bbc5b78ffe4b4f3"
+    },
+    "genes": 2531,
+    "genes_without_model": 11,
+    "input": "runs/.domain_screen_pilot_work/dl_msk/msk_impact_50k_2026.tar.gz",
+    "input_sha256": "ef15dd34a56590befa65967c0c5db5c8c5a10da2612c65612fd55197e3f7a85e",
+    "missing_model": {
+      "events_with_missing_model": 13,
+      "of_which_unresolved_retired_symbol": 1
+    },
+    "screened_events": 5201,
+    "unresolved_retired_symbols": {
+      "HIST1H2BM": "H2BC14"
+    }
+  },
+  "target_consolidated": {
+    "blind_spot": {
+      "by_symbol": {
+        "AIM1": {
+          "cannot_share: no overlap with cached Pfam set": 2,
+          "cannot_share: partner has no Pfam domain": 1,
+          "could_share: partner has no model": 1
+        },
+        "BAI1": {
+          "cannot_share: no overlap with cached Pfam set": 6,
+          "cannot_share: partner has no Pfam domain": 1
+        },
+        "C12orf54": {
+          "could_share: retired gene's Pfam set unknown": 1
+        },
+        "C4orf29": {
+          "could_share: retired gene's Pfam set unknown": 5
+        },
+        "FAM83G": {
+          "cannot_share: no overlap with cached Pfam set": 3
+        },
+        "HIST1H2BN": {
+          "could_share: retired gene's Pfam set unknown": 2
+        },
+        "HRASLS": {
+          "could_share: retired gene's Pfam set unknown": 1
+        },
+        "LINC00444": {
+          "cannot_share: no overlap with cached Pfam set": 1
+        },
+        "LRRC48": {
+          "cannot_share: no overlap with cached Pfam set": 4
+        },
+        "WRB": {
+          "cannot_share: no overlap with cached Pfam set": 5,
+          "cannot_share: partner has no Pfam domain": 1,
+          "could_share: partner has no model": 1
+        }
+      },
+      "events": 35,
+      "retired_pfam_source": {
+        "AIM1": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/AIM1.json",
+          "pfam": [
+            "PF00030",
+            "PF00652"
+          ]
+        },
+        "BAI1": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/BAI1.json",
+          "pfam": [
+            "PF00002",
+            "PF00090",
+            "PF01825",
+            "PF02793",
+            "PF12003"
+          ]
+        },
+        "C12orf54": {
+          "from": null,
+          "pfam": null
+        },
+        "C4orf29": {
+          "from": null,
+          "pfam": null
+        },
+        "FAM83G": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/FAM83G.json",
+          "pfam": [
+            "PF07894"
+          ]
+        },
+        "HIST1H2BN": {
+          "from": null,
+          "pfam": null
+        },
+        "HRASLS": {
+          "from": null,
+          "pfam": null
+        },
+        "LINC00444": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/SUCLA2.json",
+          "pfam": [
+            "PF00549",
+            "PF08442"
+          ]
+        },
+        "LRRC48": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/LRRC48.json",
+          "pfam": [
+            "PF14580"
+          ]
+        },
+        "WRB": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/WRB.json",
+          "pfam": [
+            "PF04420"
+          ]
+        }
+      },
+      "shares": 0,
+      "upper_bound_could_share": 11,
+      "upper_bound_immunoglobulin_loci": 0,
+      "upper_bound_other_symbols": 11,
+      "verdicts": {
+        "cannot_share: no overlap with cached Pfam set": 21,
+        "cannot_share: partner has no Pfam domain": 3,
+        "could_share: partner has no model": 2,
+        "could_share: retired gene's Pfam set unknown": 9
+      }
+    },
+    "build": "GRCh38",
+    "cache": "runs/.coverage_fixes_work/cache/GRCh38",
+    "cache_digest": {
+      "files": 38538,
+      "sha256": "5fb65611fa415cbfd6c7b83290eb9792cfa1486f90e7283027490a6e273fe5db"
+    },
+    "genes": 17122,
+    "genes_without_model": 2680,
+    "input": "runs/.domain_screen_pilot_work/normalized/target_consolidated.tsv",
+    "input_sha256": "4df37fbf352350798257585290d02f30a00e4fa281ac9bb1350e8c170451cfb4",
+    "missing_model": {
+      "events_with_missing_model": 50180,
+      "of_which_unresolved_retired_symbol": 35
+    },
+    "screened_events": 254143,
+    "unresolved_retired_symbols": {
+      "AIM1": "CRYBG1",
+      "BAI1": "ADGRB1",
+      "C12orf54": "LYLDT1",
+      "C4orf29": "ABHD18",
+      "FAM83G": "SACK1G",
+      "HIST1H2BN": "H2BC15",
+      "HRASLS": "PLAAT1",
+      "LINC00444": "SUCLA2",
+      "LRRC48": "DRC3",
+      "WRB": "GET1"
+    }
+  },
+  "target_starfusion": {
+    "blind_spot": {
+      "by_symbol": {
+        "AIM1": {
+          "cannot_share: no overlap with cached Pfam set": 2,
+          "cannot_share: partner has no Pfam domain": 1,
+          "could_share: partner has no model": 1
+        },
+        "BAI1": {
+          "cannot_share: no overlap with cached Pfam set": 6,
+          "cannot_share: partner has no Pfam domain": 1
+        },
+        "C12orf54": {
+          "could_share: retired gene's Pfam set unknown": 1
+        },
+        "C4orf29": {
+          "could_share: retired gene's Pfam set unknown": 5
+        },
+        "FAM83G": {
+          "cannot_share: no overlap with cached Pfam set": 3
+        },
+        "HIST1H2BN": {
+          "could_share: retired gene's Pfam set unknown": 2
+        },
+        "HRASLS": {
+          "could_share: retired gene's Pfam set unknown": 1
+        },
+        "LINC00444": {
+          "cannot_share: no overlap with cached Pfam set": 1
+        },
+        "LRRC48": {
+          "cannot_share: no overlap with cached Pfam set": 4
+        },
+        "WRB": {
+          "cannot_share: no overlap with cached Pfam set": 5,
+          "cannot_share: partner has no Pfam domain": 1,
+          "could_share: partner has no model": 1
+        }
+      },
+      "events": 35,
+      "retired_pfam_source": {
+        "AIM1": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/AIM1.json",
+          "pfam": [
+            "PF00030",
+            "PF00652"
+          ]
+        },
+        "BAI1": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/BAI1.json",
+          "pfam": [
+            "PF00002",
+            "PF00090",
+            "PF01825",
+            "PF02793",
+            "PF12003"
+          ]
+        },
+        "C12orf54": {
+          "from": null,
+          "pfam": null
+        },
+        "C4orf29": {
+          "from": null,
+          "pfam": null
+        },
+        "FAM83G": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/FAM83G.json",
+          "pfam": [
+            "PF07894"
+          ]
+        },
+        "HIST1H2BN": {
+          "from": null,
+          "pfam": null
+        },
+        "HRASLS": {
+          "from": null,
+          "pfam": null
+        },
+        "LINC00444": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/SUCLA2.json",
+          "pfam": [
+            "PF00549",
+            "PF08442"
+          ]
+        },
+        "LRRC48": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/LRRC48.json",
+          "pfam": [
+            "PF14580"
+          ]
+        },
+        "WRB": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/WRB.json",
+          "pfam": [
+            "PF04420"
+          ]
+        }
+      },
+      "shares": 0,
+      "upper_bound_could_share": 11,
+      "upper_bound_immunoglobulin_loci": 0,
+      "upper_bound_other_symbols": 11,
+      "verdicts": {
+        "cannot_share: no overlap with cached Pfam set": 21,
+        "cannot_share: partner has no Pfam domain": 3,
+        "could_share: partner has no model": 2,
+        "could_share: retired gene's Pfam set unknown": 9
+      }
+    },
+    "build": "GRCh38",
+    "cache": "runs/.coverage_fixes_work/cache/GRCh38",
+    "cache_digest": {
+      "files": 38538,
+      "sha256": "5fb65611fa415cbfd6c7b83290eb9792cfa1486f90e7283027490a6e273fe5db"
+    },
+    "genes": 17121,
+    "genes_without_model": 2680,
+    "input": "runs/.domain_screen_pilot_work/normalized/target_starfusion.tsv",
+    "input_sha256": "e465cd78de0c6f22791285a4dc18e2b4dbc2cee86d6502c353391061eb59f2f1",
+    "missing_model": {
+      "events_with_missing_model": 42479,
+      "of_which_unresolved_retired_symbol": 35
+    },
+    "screened_events": 231188,
+    "unresolved_retired_symbols": {
+      "AIM1": "CRYBG1",
+      "BAI1": "ADGRB1",
+      "C12orf54": "LYLDT1",
+      "C4orf29": "ABHD18",
+      "FAM83G": "SACK1G",
+      "HIST1H2BN": "H2BC15",
+      "HRASLS": "PLAAT1",
+      "LINC00444": "SUCLA2",
+      "LRRC48": "DRC3",
+      "WRB": "GET1"
+    }
+  },
+  "tcga_gtex": {
+    "blind_spot": {
+      "by_symbol": {
+        "AIM1": {
+          "cannot_share: no overlap with cached Pfam set": 18,
+          "cannot_share: partner has no Pfam domain": 10
+        },
+        "BAI1": {
+          "cannot_share: no overlap with cached Pfam set": 6
+        },
+        "C12orf54": {
+          "cannot_share: partner has no Pfam domain": 1,
+          "could_share: partner has no model": 2,
+          "could_share: retired gene's Pfam set unknown": 2
+        },
+        "C15orf59": {
+          "cannot_share: no overlap with cached Pfam set": 1,
+          "could_share: partner has no model": 1
+        },
+        "C4orf29": {
+          "cannot_share: partner has no Pfam domain": 2,
+          "could_share: retired gene's Pfam set unknown": 14
+        },
+        "DPCR1": {
+          "cannot_share: no overlap with cached Pfam set": 2,
+          "could_share: partner has no model": 1
+        },
+        "FAM83G": {
+          "cannot_share: no overlap with cached Pfam set": 6,
+          "cannot_share: partner has no Pfam domain": 1,
+          "could_share: both partners unresolved": 4,
+          "could_share: partner has no model": 3
+        },
+        "GPR144": {
+          "could_share: retired gene's Pfam set unknown": 1
+        },
+        "HIST1H2BN": {
+          "could_share: retired gene's Pfam set unknown": 3
+        },
+        "HRASLS": {
+          "cannot_share: partner has no Pfam domain": 1,
+          "could_share: partner has no model": 2,
+          "could_share: retired gene's Pfam set unknown": 5
+        },
+        "IGH@": {
+          "cannot_share: partner has no Pfam domain": 1044,
+          "could_share: both partners unresolved": 220,
+          "could_share: partner has no model": 551,
+          "could_share: retired gene's Pfam set unknown": 12020
+        },
+        "IGL@": {
+          "cannot_share: partner has no Pfam domain": 2937,
+          "could_share: both partners unresolved": 639,
+          "could_share: partner has no model": 367,
+          "could_share: retired gene's Pfam set unknown": 1580
+        },
+        "LINC00444": {
+          "cannot_share: no overlap with cached Pfam set": 1
+        },
+        "LRRC48": {
+          "cannot_share: no overlap with cached Pfam set": 14,
+          "cannot_share: partner has no Pfam domain": 2
+        },
+        "WRB": {
+          "cannot_share: no overlap with cached Pfam set": 37,
+          "cannot_share: partner has no Pfam domain": 3
+        }
+      },
+      "events": 19501,
+      "retired_pfam_source": {
+        "AIM1": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/AIM1.json",
+          "pfam": [
+            "PF00030",
+            "PF00652"
+          ]
+        },
+        "BAI1": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/BAI1.json",
+          "pfam": [
+            "PF00002",
+            "PF00090",
+            "PF01825",
+            "PF02793",
+            "PF12003"
+          ]
+        },
+        "C12orf54": {
+          "from": null,
+          "pfam": null
+        },
+        "C15orf59": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/C15ORF59.json",
+          "pfam": [
+            "PF15252"
+          ]
+        },
+        "C4orf29": {
+          "from": null,
+          "pfam": null
+        },
+        "DPCR1": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/DPCR1.json",
+          "pfam": []
+        },
+        "FAM83G": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/FAM83G.json",
+          "pfam": [
+            "PF07894"
+          ]
+        },
+        "GPR144": {
+          "from": null,
+          "pfam": null
+        },
+        "HIST1H2BN": {
+          "from": null,
+          "pfam": null
+        },
+        "HRASLS": {
+          "from": null,
+          "pfam": null
+        },
+        "IGH@": {
+          "from": null,
+          "pfam": null
+        },
+        "IGL@": {
+          "from": null,
+          "pfam": null
+        },
+        "LINC00444": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/SUCLA2.json",
+          "pfam": [
+            "PF00549",
+            "PF08442"
+          ]
+        },
+        "LRRC48": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/LRRC48.json",
+          "pfam": [
+            "PF14580"
+          ]
+        },
+        "WRB": {
+          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/WRB.json",
+          "pfam": [
+            "PF04420"
+          ]
+        }
+      },
+      "shares": 0,
+      "upper_bound_could_share": 15415,
+      "upper_bound_immunoglobulin_loci": 15377,
+      "upper_bound_other_symbols": 38,
+      "verdicts": {
+        "cannot_share: no overlap with cached Pfam set": 85,
+        "cannot_share: partner has no Pfam domain": 4001,
+        "could_share: both partners unresolved": 863,
+        "could_share: partner has no model": 927,
+        "could_share: retired gene's Pfam set unknown": 13625
+      }
+    },
+    "build": "GRCh38",
+    "cache": "runs/.coverage_fixes_work/cache/GRCh38",
+    "cache_digest": {
+      "files": 38538,
+      "sha256": "5fb65611fa415cbfd6c7b83290eb9792cfa1486f90e7283027490a6e273fe5db"
+    },
+    "genes": 25971,
+    "genes_without_model": 6464,
+    "input": "runs/.domain_screen_pilot_work/normalized/tcga_gtex.tsv",
+    "input_sha256": "e5825018443fc39b94bd760fd9bee9ea8b51150387e2f0999cc78b0466a692c1",
+    "missing_model": {
+      "events_with_missing_model": 274610,
+      "of_which_unresolved_retired_symbol": 19501
+    },
+    "screened_events": 716420,
+    "unresolved_retired_symbols": {
+      "AIM1": "CRYBG1",
+      "BAI1": "ADGRB1",
+      "C12orf54": "LYLDT1",
+      "C15orf59": "INSYN1",
+      "C4orf29": "ABHD18",
+      "DPCR1": "MUCL3",
+      "FAM83G": "SACK1G",
+      "GPR144": "ADGRD2",
+      "HIST1H2BN": "H2BC15",
+      "HRASLS": "PLAAT1",
+      "IGH@": "IGH",
+      "IGL@": "IGL",
+      "LINC00444": "SUCLA2",
+      "LRRC48": "DRC3",
+      "WRB": "GET1"
+    }
+  }
+}

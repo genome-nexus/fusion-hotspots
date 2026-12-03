@@ -20,7 +20,7 @@ BEFORE comes from three places:
 - **MSK-IMPACT:** re-run at `origin/main` on the re-downloaded archive. It reproduces the pilot's 90 rows and class counts exactly.
 - **PCAWG:** re-run at `origin/main`. It matches #161 except for one Genome Nexus annotation row (482 → 481).
 
-AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1; PCAWG and the four open RNA tables were re-run at `e396d51` after review round 2 and at `a72522f` after review round 3; PCAWG again after review round 4 (`20d9d75`); and every screen after review round 5 (`aa2c00a`). See the review-round sections below. Full tables, including a section comparing this run with the reviewed PR head `96f9b65`, are in `report_tables.md`. Per-row changes are in `changed_rows/`; commands, input hashes and caches are in `run_manifest.json`.
+AFTER is this branch: all screens ran at `6c5e0d0`, after review round 1; PCAWG and the four open RNA tables were re-run at `e396d51` after review round 2 and at `a72522f` after review round 3; PCAWG again after review round 4 (`20d9d75`); every screen after review round 5 (`aa2c00a`); and PCAWG again after review round 6 (`4913076`). See the review-round sections below. Full tables, including a section comparing this run with the reviewed PR head `96f9b65`, are in `report_tables.md`. Per-row changes are in `changed_rows/`; commands, input hashes and caches are in `run_manifest.json`.
 
 ## Review round 2
 
@@ -46,6 +46,40 @@ Two false-clean / silent-suppression paths found by the round-2 review are fixed
 - **Downstream.** The PLM run (`runs/domain_stability_plm_2026-11-13`) reads the PCAWG records by hash, so its PCAWG rows were re-scored; the 3,040 earlier rows are identical.
 
 **Headline still holds:** no convincing clean domain-completing fusion in any cohort.
+
+## Review round 6
+
+Code fixes in `4913076`. Every regression test below fails at `be28a97` and passes now, except the control noted.
+
+| Finding | Fix | Regression test |
+|---|---|---|
+| 1. The coverage report published PCAWG's named-site assignments over all retained rows, rejected transcripts included, as "resolved" | "Rows resolved by named site", its outcome breakdown and "partner breakpoints whose names contradict positions" count validated (`known_family`) rows only. Rejected rows appear on two separate lines labelled **pre-validation audit**. | `test_r6_named_site_resolution_counts_only_validated_rows`; committed output: `test_r6_committed_report_publishes_validated_breakpoint_resolution` |
+| 2. The flag pass keyed recovery on sample/genes/breakpoints/Pfam only, so a rejected duplicate of a recovered row was assessed | The key adds class, alternative class and `annotation_problem`. Reasons are matched one-for-one and stamped on the row before the alternative-convention rewrite. A rejected or `no_transcript_model` row is never assessed. Selection and admission are now testable functions (`select_rows`, `assessed_rows`). | `test_r6_rejected_duplicate_is_never_an_assessed_recovered_row`, `test_r6_assessed_aggregate_admits_only_reason_carrying_rows` |
+| 3. A voided open-table row kept `Open_ffpm` through passthrough | Support-like passthroughs are blanked on every void path, including missing-model rows with unshared rows kept: `Open_ffpm`, `Open_fi_validated`, and (from the audit) PCAWG `pe_support` and `caller_support`. Kept, because they record what was reported rather than what supports it: source table, tissue, tumor type, caller, splice type, reported strands, and PCAWG SV identity, coordinates and `svmethod`. | `test_r6_voided_open_rows_keep_no_normalized_support` (bogus strand; missing model; 7 split / 3 spanning reads, FFPM 1.25); PCAWG: `test_r6_pcawg_void_blanks_sv_support_passthrough`, committed output `test_r6_committed_pcawg_rejected_rows_carry_no_sv_support`; control (passes at `be28a97` too): `test_r6_assessed_open_row_keeps_its_support` |
+| Nit: inventory omissions | Added below. | — |
+| Nit: stale `annotate_rows` docstring | It now says burden counts only `known_family` rows. | — |
+| Nit: the blind-spot replay was uncommitted | Committed as `scripts/screen_coverage_blind_spot_bound.py`; output `blind_spot_bound.json` in this run. Its inputs are not committed: the four normalized tables are hundreds of MB, and the caches hold 2,537–38,538 payload files each. They are pinned instead: each table's SHA-256 is recorded and matches `run_manifest.json`, and each cache's file count and content digest (SHA-256 over sorted `name<TAB>sha256` lines) is recorded. Re-running it reproduces every round-5 number. | — |
+
+**Before → after (committed figures):**
+
+| Measure | Before | After |
+|---|---:|---:|
+| PCAWG rows resolved by named site (`report_tables.md`) | 796 | **760** (+ 36 rejected, pre-validation audit) |
+| PCAWG named-site rows now `no_transcript_model` | 77 | **41** |
+| PCAWG partner breakpoints whose names contradict positions | 637 | **47** (+ 590 on rejected rows, pre-validation audit) |
+| PCAWG validated partner assignments (named_site / positional / unassigned / contradicting) | 1,582 / 5,999 / 8,664 / 637 over retained rows | **1,510 / 586 / 173 / 47**, equal to the screen summary's 2,316 breakends |
+| Ambiguous-breakpoint rows assigned by name, all cohorts (prose under "1. Gene clusters") | 44,317 | **44,281** |
+| Other `no_transcript_model` named-site rows, all cohorts | 92 | **56** |
+| PCAWG rejected rows carrying `pe_support` / `caller_support` | 7,283 / 7,283 | **0 / 0** (`domain_screen.tsv.gz`; 3 rows in `changed_rows/pcawg_tcga_sv`; rejected ETS rows in `ets_sense_pairs.tsv`) |
+
+Every RNA and MSK figure is unchanged: those exports have 0 rejected rows.
+
+**Re-run scope.** Only PCAWG's screen output changes (finding 3 audit), so I re-ran the PCAWG screen, flags and sequence stages (minutes), the PCAWG report, the comparisons and the report assembly. The multi-hour open-table screens were not re-run:
+- **Finding 3:** every committed open export has 0 rejected and 0 missing-model rows, so no exported `Open_ffpm` or `Open_fi_validated` value changes.
+- **Finding 2:** replaying the new selection on the inputs the committed flag pass used admits exactly the same 1,654 rows (66 / 93 / 562 / 933) as the old key and the committed outputs. The whole-sample selection used for burden is identical, so the flag pass was not re-run.
+- **PCAWG files:** final classes are unchanged. The breakend audit, flags, records, metrics and sequence provenance are content-identical, so their committed bytes were kept and the PLM input hashes still match.
+
+**Headline still holds:** no convincing clean domain-completing fusion in any cohort. No candidate row, tier or named case moved.
 
 ## Review round 5
 
@@ -77,8 +111,14 @@ Code fixes in `aa2c00a`. Every regression test below fails at `85bc89b` and pass
 | `pcawg_tcga_sv_report` | kinase table | `known_family()` (nit a) |
 | `pcawg_tcga_sv_report` | ETS table, non-trivial candidates | raw on purpose: an audit listing of every ETS pair, with its class and `annotation_problem` shown |
 | `screen_coverage_before_after` | class tables, transitions, defects | raw on purpose (retained rows, relabelled); `validated_family_rows` added |
-| `screen_coverage_flag_new_rows` | rows to flag | class-based; burden is from `annotate_rows` (validated) |
-| `screen_coverage_report.cluster_breakdown`, input alias counts | input- and class-level breakdowns | raw on purpose: they describe what the screen examined, not shared-family results |
+| `screen_coverage_before_after.defect_counts` (defect 1) | named-site rows, partner assignments, contradictions | `known_family()` (round 6); rejected rows as labelled pre-validation audit counts |
+| `screen_coverage_flag_new_rows` | rows to flag, assessed aggregate | whole samples selected for burden (validated in `annotate_rows`); assessed rows matched one-for-one on a key with class and `annotation_problem`, never rejected or `no_transcript_model` (round 6) |
+| `screen_coverage_report.cluster_breakdown` | named-site outcomes | `known_family()` (round 6) |
+| `screen_coverage_report` input alias counts | input-level breakdowns | raw on purpose: they describe what the screen examined, not shared-family results |
+| `pcawg_tcga_sv_screen` `model_outcome_counts` | why `no_transcript_model` rows are unassessed | raw on purpose: it categorizes every not-assessed row, rejected ones included (as `annotation_identity_or_strand_mismatch` / `missing_canonical_mapping`) |
+| `pcawg_tcga_sv_report` ETS overlap table (rows, nontrivial) | ETS sense pairs per gene | raw rows on purpose (audit listing); the nontrivial count is class-based, so rejected rows (`no_transcript_model`) are excluded |
+| `pcawg_tcga_sv_report` strongest candidates | ranked non-trivial candidates | class-based (`nontrivial_candidates.tsv`); rejected rows are never non-trivial |
+| `domain_function_seq_report` tier counts | tiers by junction class | translated-class records only; rejected rows are never translated |
 | `domain_screen_pilot_*` scripts | pilot outputs | raw on purpose: historical, written before rejections existed |
 | `domain_function` record/run/handoff, PLM, structure | translated-class records | class-based; rejected rows are never translated |
 | `cohort/outputs.by_pfam_family` | cohort-scan Pfam table | separate pipeline (`real_benchmark`), unchanged |
@@ -193,13 +233,13 @@ Three code fixes in `a72522f`, each with a regression test that fails on `9000e5
 | 7. PCAWG `breakpoint_repeat_flag` not_assessed | | | | | | 161 → 0 (116 flagged, 56 pass) |
 
 **1. Gene clusters.**
-- **Scale.** 44,332 rows were "ambiguous genomic breakpoints" before (the investigation estimated ~48,408; I could not reproduce that definition). 44,317 are now assigned from the partner the row names, provided the named position lies in that gene's own locus and the other position in the other partner's.
+- **Scale.** 44,332 rows were "ambiguous genomic breakpoints" before (the investigation estimated ~48,408; I could not reproduce that definition). 44,281 are now assigned from the partner the row names (PCAWG's 36 named-site rows whose transcript was rejected are not counted as assigned), provided the named position lies in that gene's own locus and the other position in the other partner's.
 - **One partner's own isoform.** A product is a single gene's isoform only if both of these hold:
   - the partners are on the same chromosome (from the row's sites) and the same strand;
   - either every kept 3' coding base lies in a coding exon of the 5' transcript, or every kept 5' coding base lies in one of the 3' transcript's. Overlap is not enough (review round 2): a kept piece with any coding base outside the other gene's coding exons makes a two-gene product.
 
   Only the coding sequence that survives the junction is compared. The check runs on both coordinate conventions. An overlap with an unknown chromosome is `not_assessed`, never passed. 43,516 named-site products are such isoforms (protocadherin and UGT1A shared constant exons; read-throughs such as CHURC1-FNTB::CHURC1).
-- **Real calls:** 288 clean (including PCAWG CHURC1::CHURC1-FNTB), 420 `not_split_on_both`, 1 gap, plus 92 other `no_transcript_model` reasons. The clean rows are the artefact-prone HIF3A::EPAS1, EPAS1::HIF3A and NME1-NME2::NME1 rows above. HIF3A::EPAS1 had been "ambiguous" only because the positional check ignores chromosomes: HIF3A's chr19 coordinate falls inside EPAS1's chr2 locus.
+- **Real calls:** 288 clean (including PCAWG CHURC1::CHURC1-FNTB), 420 `not_split_on_both`, 1 gap, plus 56 other `no_transcript_model` reasons. The clean rows are the artefact-prone HIF3A::EPAS1, EPAS1::HIF3A and NME1-NME2::NME1 rows above. HIF3A::EPAS1 had been "ambiguous" only because the positional check ignores chromosomes: HIF3A's chr19 coordinate falls inside EPAS1's chr2 locus.
 - **PCAWG ISY1::ISY1-RAB43.** The new PCAWG row joins ISY1 exons 1–10 to ISY1-RAB43's last two exons, skipping ISY1 exon 11 and reading into RAB43. The path leaves both genes' exons, so it is a two-segment product, not an isoform. It is not a candidate: the Isy1 domain comes from ISY1 on both sides, it is a gap call, and its final tier is `not_assessed`.
 - **Not assigned (counted):** 2 rows without gene names, and partner breakpoints whose names contradict their positions.
 
