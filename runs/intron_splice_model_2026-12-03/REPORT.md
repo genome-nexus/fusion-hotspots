@@ -104,7 +104,7 @@ Columns: the 5' partner's nearest canonical donor (9-mer) and the 3' partner's n
 
 ## 5. QC flags (flags only; no tier changes)
 
-`orientation_flag`: from the breakend directions (PCAWG BEDPE strands; MSK `Connection_Type` read with the Delly convention, `3to5` = site 1 keeps its lower side, site 2 its higher side) and GENCODE v19 gene strands, a join is `sense_sense`, `five_to_five`, `three_to_three`, or `sense_sense_reversed_partners` (a sense join whose 5' gene is the screen's 3' partner: it makes the opposite fusion). Strands must be exactly ASCII `+`/`-`. `readthrough_flag`: an annotated read-through gene (every GENCODE v19 transcript tagged `readthrough_transcript`), or same chromosome and strand, 5' gene upstream, no protein-coding gene on that strand in between, gene bodies <= 200,000 nt apart. `partner_sv_flag`: another SV in the same tumour sample (PCAWG: one aliquot per donor) touching both genes — `reciprocal` (opposite 5'/3' order), `same_order`, or `other` (not a sense join). Counts exclude events with a rejected or missing transcript (audit line below each table).
+`orientation_flag`: from the breakend directions (PCAWG BEDPE strands; MSK `Connection_Type` read with the Delly convention, `3to5` = site 1 keeps its lower side, site 2 its higher side) and GENCODE v19 gene strands, a join is `sense_sense`, `five_to_five`, `three_to_three`, or `sense_join_opposite_to_named_order` (a sense join whose 5' gene is the screen's 3' partner; MSK sites are paired with genes by position, see *Follow-up additions, D*). Strands must be exactly ASCII `+`/`-`. `readthrough_flag`: an annotated read-through gene (every GENCODE v19 transcript tagged `readthrough_transcript`), or same chromosome and strand, 5' gene upstream, no protein-coding gene on that strand in between, gene bodies <= 200,000 nt apart. `partner_sv_flag`: another SV in the same tumour sample (PCAWG: one aliquot per donor) touching both genes — `reciprocal` (opposite 5'/3' order), `same_order`, or `other` (not a sense join). Counts exclude events with a rejected or missing transcript (audit line below each table).
 
 **PCAWG TCGA SV**
 
@@ -120,13 +120,189 @@ Audit: 7063 events with a rejected or missing transcript are not counted.
 
 | Flag | pass | flagged | not_assessed | detail |
 |---|---|---|---|---|
-| orientation | 4109 | 932 | 159 | five_to_five 3, sense_sense 4109, sense_sense_reversed_partners 927, three_to_three 2 |
+| orientation | 4979 | 3 | 218 | five_to_five 2, sense_sense 4979, three_to_three 1 |
 | read-through | 4877 | 181 | 142 |  |
 | partner SV | 5168 | 6 | 26 | reciprocal 6 |
 
 Audit: 0 events with a rejected or missing transcript are not counted.
 
-Check of the MSK `Connection_Type` reading on recurrent fusions: EML4::ALK 217 of 217 sense-sense; KIAA1549::BRAF 43 of 43 sense-sense; CCDC6::RET 48 of 48 sense-sense; EWSR1::FLI1 110 of 110 sense-sense; TMPRSS2::ERG 412 of 737 sense-sense. Of the other TMPRSS2::ERG events, 324 are `sense_sense_reversed_partners`: their breakend directions give ERG::TMPRSS2, i.e. the reciprocal junction of the rearrangement, which MSK labels with the same gene pair. In PCAWG the screened pairs were built as sense pairs, so this re-derivation is a consistency check; 0 events disagree and are flagged.
+Check of the MSK `Connection_Type` reading on recurrent fusions: EML4::ALK 217 of 217 sense-sense; KIAA1549::BRAF 43 of 43 sense-sense; CCDC6::RET 48 of 48 sense-sense; EWSR1::FLI1 110 of 110 sense-sense; TMPRSS2::ERG 736 of 737 sense-sense. In PCAWG the screened pairs were built as sense pairs, so this re-derivation is a consistency check.
+
+## Follow-up additions: NMD, breakpoint uncertainty, sequence layer, MSK orientation
+
+Added after the first review round. As above, no pre-existing class, tier or flag changes: the new values are new columns (`spliced_nmd_*`, `retained_nmd_*`, `*_breakpoint_resolution*`, `spliced_breakpoint_status`, `retained_breakpoint_status`) and new files (`*.sequence_layer*.tsv.gz`, `*.sequence_layer.summary.json`, `msk_orientation_audit.*`). The one changed QC column, this PR's own `orientation_class`/`orientation_flag` for MSK, is described in D. The summaries before these additions are committed in `runs/intron_splice_model_2026-12-03/before_additions_d07f95f` (from commit d07f95f).
+
+### A. Nonsense-mediated decay
+
+Rule: NMD is predicted when the stop codon more than 50 nt upstream of the last exon-exon junction (50-55 nt rule: Nagy & Maquat 1998, Trends Biochem Sci 23:198; Lewis, Green & Brenner 2003, PNAS 100:189). Distance = bases from the last base of the stop codon to the last base before the last exon-exon junction, along the predicted mRNA from c.1; the junctions are placed from each transcript's exon structure (`cfh.mapping.nmd`). For the retained product the 5' exon, the kept intron and the 3' exon form one exon. A product with no junction after the stop is `no`. A product whose stop or last junction cannot be placed is `not_assessed` (reasons below). NMD-predicted products stay in the output (`*_nmd_predicted=yes`, `*_nmd_label=likely_not_translated`) and are never counted as surviving-domain evidence. The spliced product is re-predicted with the screen's own parameters and used only when it reproduces the screen's transcripts, mechanism and junction coordinates.
+
+| Cohort | product | products | assessed | NMD yes (50 nt) | no (50 nt) | NMD yes (55 nt) | no (55 nt) | not_assessed |
+|---|---|---|---|---|---|---|---|---|
+| PCAWG TCGA SV | spliced | 480 | 467 | 75 | 392 | 74 | 393 | 13 |
+| PCAWG TCGA SV | retained | 496 | 493 | 472 | 21 | 472 | 21 | 3 |
+| MSK-IMPACT 50k | spliced | 38 | 34 | 9 | 25 | 9 | 25 | 4 |
+| MSK-IMPACT 50k | retained | 37 | 37 | 33 | 4 | 33 | 4 | 0 |
+
+Why products are `not_assessed` for NMD:
+
+| Cohort | product | reason | products |
+|---|---|---|---|
+| PCAWG TCGA SV | spliced | ENST00000253925: the CDS start is not inside an exon | 1 |
+| PCAWG TCGA SV | spliced | ENST00000376561: the CDS start is not inside an exon | 1 |
+| PCAWG TCGA SV | spliced | ENST00000394945: the CDS start is not inside an exon | 1 |
+| PCAWG TCGA SV | spliced | no stop codon within the fused coding sequence; the 3' UTR sequence it would read into is not modelled | 3 |
+| PCAWG TCGA SV | spliced | the spliced 3' side does not start at an exon boundary | 7 |
+| PCAWG TCGA SV | retained | ENST00000253925: the CDS start is not inside an exon | 1 |
+| PCAWG TCGA SV | retained | ENST00000376561: the CDS start is not inside an exon | 1 |
+| PCAWG TCGA SV | retained | ENST00000394945: the CDS start is not inside an exon | 1 |
+| MSK-IMPACT 50k | spliced | no stop codon within the fused coding sequence; the 3' UTR sequence it would read into is not modelled | 2 |
+| MSK-IMPACT 50k | spliced | the spliced 3' side does not start at an exon boundary | 2 |
+
+Retained products in which a parent domain survives, before and after excluding NMD-predicted (and NMD-not-assessed) products, and also requiring a determined retained-product breakpoint (B):
+
+| Cohort | count | all retained products (before) | excluding NMD-predicted | and a determined breakpoint |
+|---|---|---|---|---|
+| PCAWG TCGA SV | any domain survives | 444 | 17 | 0 |
+| PCAWG TCGA SV | whole domain survives | 324 | 12 | 0 |
+| MSK-IMPACT 50k | any domain survives | 25 | 1 | 1 |
+| MSK-IMPACT 50k | whole domain survives | 23 | 1 | 1 |
+
+### B. Breakpoint uncertainty
+
+Each end is `determined_precise_call` (the source reports a precise call), `interval_within_single_intron` (a source interval wholly inside one intron, clear of the 6 nt donor / 20 nt acceptor windows), `interval_crosses_exon_or_splice_site`, `no_interval_available` (never assumed precise) or `not_assessed` (no located transcript). The spliced product is determined when every end is precise or within a single intron; the retained product only when every end is precise (its sequence depends on the exact base).
+
+Sources. **MSK**: `data_sv` has the columns `Sample_Id`, `SV_Status`, `Site1_Hugo_Symbol`, `Site2_Hugo_Symbol`, `Site1_Chromosome`, `Site2_Chromosome`, `Site1_Position`, `Site2_Position`, `Site1_Description`, `Site2_Description`, `NCBI_Build`, `Class`, `Annotation`, `Breakpoint_Type`, `Comments`, `Confidence_Class`, `Connection_Type`, `Event_Info`, `SV_Length`, `Mapq`, `Normal_Variant_Count`, `Paired_End_Read_Support`, `Split_Read_Support`, `Tumor_Variant_Count`; none gives a breakpoint range or confidence interval. `Breakpoint_Type` values over all raw rows: (blank) 2, 35332045-N_bc40 1, 35333463-N_bc28 1, 35399162-N_bc20 1, IMPPRECISE 1392, IMPRECISE 162, PRECISE 14228 (the screen reads `IMPPRECISE` as `IMPRECISE`; the other values are unrecognised and give `no_interval_available`). **PCAWG**: the open consensus release (`https://object.genomeinformatics.org/icgc25k-open/PCAWG/consensus_sv/final_consensus_sv_bedpe_passonly.tcga.public.tgz`, sha256 `3be5502baa2726142137ac83c234623ca215fb356b8645c63933ee516e5c94f6`) holds bedpe.gz 822, md5 822 members and **no VCF**; every BEDPE has the header `chrom1 start1 end1 chrom2 start2 end2 sv_id pe_support strand1 strand2 svclass svmethod`, and 129273 of 129273 rows have single-base breakends. There is no CIPOS/CIEND or equivalent and no precision field, so every located PCAWG end is `no_interval_available` and no PCAWG product is determined.
+
+| Cohort | end resolution: reason | ends |
+|---|---|---|
+| PCAWG TCGA SV | no_interval_available: the PCAWG open consensus SV release gives single-base BEDPE breakends with no confidence interval (no CIPOS/CIEND or equivalent) and no precision field | 24396 |
+| PCAWG TCGA SV | not_assessed: the end has no located transcript | 1676 |
+| MSK-IMPACT 50k | determined_precise_call: the caller reports a precise breakpoint | 9342 |
+| MSK-IMPACT 50k | no_interval_available: imprecise call; the source gives no breakpoint range | 964 |
+| MSK-IMPACT 50k | no_interval_available: the source gives no precision | 16 |
+| MSK-IMPACT 50k | no_interval_available: unrecognised precision value '35333463-N_BC28' | 2 |
+| MSK-IMPACT 50k | not_assessed: the end has no located transcript | 76 |
+
+| Cohort | spliced product | retained product | events with a rejected transcript (not counted) |
+|---|---|---|---|
+| PCAWG TCGA SV | not_assessed 480 | not_assessed 496 | 7063 |
+| MSK-IMPACT 50k | determined 26, not_assessed 12 | determined 30, not_assessed 7 | 0 |
+
+Named MSK cases (every event of these fusions, with or without a screen product). The product columns give the breakpoint status of a product that exists; an event with no product says so:
+
+| Fusion | sample | in product scope (shared family) | 5' end | 3' end | spliced product | retained product | spliced NMD | retained NMD |
+|---|---|---|---|---|---|---|---|---|
+| FLI1::ERG | P-0053737-T01-IM6 | yes | no_interval_available | no_interval_available | not_assessed | no retained product (not_applicable) | no | not_assessed |
+| HCK::LYN | P-0053737-T01-IM6 | yes | no_interval_available | no_interval_available | not_assessed | no retained product (not_applicable) | yes | not_assessed |
+| STAT5B::STAT5A | P-0029972-T01-IM6 | yes | no_interval_available | no_interval_available | not_assessed | no retained product (not_applicable) | no | not_assessed |
+| CDKN2B::CDKN2A | P-0031864-T01-IM6 | yes | determined_precise_call | determined_precise_call | no spliced product | no retained product (not_assessed) | not_assessed | not_assessed |
+| CDKN2B::CDKN2A | P-0035576-T01-IM6 | yes | no_interval_available | no_interval_available | not_assessed | no retained product (not_applicable) | no | not_assessed |
+| CDKN2B::CDKN2A | P-0038263-T01-IM6 | yes | determined_precise_call | determined_precise_call | determined | determined | not_assessed | yes |
+| CDKN2B::CDKN2A | P-0045019-T02-IM6 | no | no_interval_available | no_interval_available | no spliced product | no retained product (not_assessed) | not_assessed | not_assessed |
+| CDKN2B::CDKN2A | P-0010183-T02-IM6 | no | no_interval_available | no_interval_available | no spliced product | no retained product (not_assessed) | not_assessed | not_assessed |
+| CDKN2B::CDKN2A | P-0060581-T01-IM7 | yes | determined_precise_call | determined_precise_call | determined | determined | not_assessed | no |
+
+### C. Sequence-layer scoring of retained-intron proteins
+
+The PR #155 sequence layer (`cfh.domain_function`: Pfam/HMMER bit score against the family's gathering threshold and the parents, UniProt key-residue retention, SCHEMA-like contacts on AlphaFold models, the HEURISTIC tier) is run unchanged on a record built for each retained-intron protein (`cfh.cohort.retained_sequence`): the 5' parent's copy of the family, cut at the stop, with no 3' partner residue. A family with no copy starting within the kept 5' residues is `domain_absent`; a missing protein, a selenoprotein or a 5' prefix that does not match the parent's translation is `not_assessed`. The spliced product is scored by the same code from the screen's chimeric record. Databases: Pfam 39.0 (2026-10-01), InterPro 111.0, UniProt 2026_04, AlphaFold DB v6.
+
+| Cohort | event x family pairs | rejected rows (not counted) | retained record | spliced record | genes without a UniProt entry |
+|---|---|---|---|---|---|
+| PCAWG TCGA SV | 1134 | 108 | domain_absent 190, not_assessed 227, record 717 | no_chimeric_domain 1127, record 7 | AKAP2, ANKHD1-EIF4EBP3, ARPC4-TTLL3, C15orf38-AP3S2, C8orf44-SGK3, CCDC169-SOHLH2, CHURC1-FNTB, CORO7-PAM16, FPGT-TNNI3K, GCOM1, ISY1-RAB43, LY75-CD302, PRR5-ARHGAP8, STON1-GTF2A1L, TMEM110-MUSTN1, TMEM189-UBE2V1 |
+| MSK-IMPACT 50k | 90 | 0 | domain_absent 37, not_assessed 30, record 23 | no_chimeric_domain 88, record 2 | none |
+
+Retained-product tier, NMD-predicted and not separately:
+
+| Cohort | retained NMD predicted | tier | records |
+|---|---|---|---|
+| PCAWG TCGA SV | no | likely_broken 1, likely_intact 2, uncertain 16 | 19 |
+| PCAWG TCGA SV | yes | likely_broken 64, likely_intact 1, not_assessed 7, uncertain 626 | 698 |
+| MSK-IMPACT 50k | no | uncertain 2 | 2 |
+| MSK-IMPACT 50k | yes | likely_broken 5, uncertain 16 | 21 |
+
+Rules that fired on retained records, and how many tiers rest on U7 alone:
+
+| Cohort | rules fired | uncertain on U7 alone |
+|---|---|---|
+| PCAWG TCGA SV | B1_below_GA 28, B2_low_coverage 55, B3_point_feature_lost 14, I1_all_pass 3, N1_missing 7, U1_parent_below_GA 11, U2_bit_drop 71, U3_partial_coverage 79, U7_junction_outside_hit 603, U8_domain_split 2 | 547 |
+| MSK-IMPACT 50k | B1_below_GA 2, B2_low_coverage 4, B3_point_feature_lost 2, U2_bit_drop 2, U3_partial_coverage 2, U7_junction_outside_hit 17 | 16 |
+
+`U7_junction_outside_hit` fires by construction when the retained domain ends before the junction (the domain is whole and simply does not reach it), so an `uncertain` resting on U7 alone is not evidence of damage.
+
+Spliced tier against retained tier for the same event and family:
+
+| Cohort | spliced tier | retained tier | pairs |
+|---|---|---|---|
+| PCAWG TCGA SV | likely_broken | likely_broken | 4 |
+| PCAWG TCGA SV | no_chimeric_domain | domain_absent | 190 |
+| PCAWG TCGA SV | no_chimeric_domain | likely_broken | 60 |
+| PCAWG TCGA SV | no_chimeric_domain | likely_intact | 3 |
+| PCAWG TCGA SV | no_chimeric_domain | not_assessed | 234 |
+| PCAWG TCGA SV | no_chimeric_domain | uncertain | 640 |
+| PCAWG TCGA SV | uncertain | likely_broken | 1 |
+| PCAWG TCGA SV | uncertain | uncertain | 2 |
+| MSK-IMPACT 50k | no_chimeric_domain | domain_absent | 37 |
+| MSK-IMPACT 50k | no_chimeric_domain | likely_broken | 5 |
+| MSK-IMPACT 50k | no_chimeric_domain | not_assessed | 28 |
+| MSK-IMPACT 50k | no_chimeric_domain | uncertain | 18 |
+| MSK-IMPACT 50k | uncertain | not_assessed | 2 |
+
+Events where both products are scored and the tiers disagree (1):
+
+| Cohort | fusion | sample | family | spliced tier (rules) | retained tier (rules) | retained NMD |
+|---|---|---|---|---|---|---|
+| PCAWG TCGA SV | CHURC1::CHURC1-FNTB | b38d0777-4901-48b8-9cdc-33b7f13a424f | PF06573 | uncertain (U3_partial_coverage) | likely_broken (B1_below_GA;B2_low_coverage) | yes |
+
+Check: the spliced records recomputed here match the committed PCAWG sequence-layer run: 7 of 7 record IDs and 7 of 7 tiers identical.
+
+### D. The MSK "reversed partners" count
+
+Before this addition the MSK QC flagged 927 events as `sense_sense_reversed_partners`: a join that is sense on both genes but whose upstream (5') gene is the screen's 3' partner. That was an artifact of how the classifier paired genes with sites, not a disagreement in the data. In `data_sv` `Site1_Hugo_Symbol`/`Site2_Hugo_Symbol` are often listed in the order the fusion is named, while `Site1/2_Position`, `Site*_Description` and `Connection_Type` stay in the caller's order. Over all raw rows: description_names_no_symbol_or_one_side_only 1326, same_gene_or_blank_symbol 8213, symbols_in_site_order 4809, symbols_swapped_relative_to_sites 1439. The old classifier paired each symbol with the same-numbered site; only `3to5`/`5to3` joins are sensitive to this, because their two sites keep different sides. All 927 flagged events have their symbols swapped relative to their site coordinates (SV class and connection: DELETION 3to5 508, DUPLICATION 5to3 274, TRANSLOCATION 3to5 85, TRANSLOCATION 5to3 60). The earlier audit's 10 records (cited in the brief) were rows whose free text contradicts the structured gene order, a different question, so the two counts do not conflict.
+
+Fix: each site is now placed on a gene by position, using the screen's own per-gene breakpoint (assigned by transcript locus) and otherwise the GENCODE gene body. The screen's 5'/3' assignment is not changed. All 927 events are now `sense_sense`. It was a convention difference, so the class is renamed `sense_join_opposite_to_named_order`; no MSK event has it now. Transitions, before → after: None -> None 159, five_to_five -> None 1, five_to_five -> five_to_five 2, sense_sense -> None 57, sense_sense -> sense_sense 4052, sense_sense_reversed_partners -> sense_sense 927, three_to_three -> None 1, three_to_three -> three_to_three 1. The events that become `not_assessed` are those whose sites cannot be placed on the two genes by position.
+
+| Rank | gene | flagged events |
+|---|---|---|
+| 1 | TMPRSS2 | 331 |
+| 2 | ERG | 325 |
+| 3 | FGFR3 | 83 |
+| 4 | TACC3 | 82 |
+| 5 | ROS1 | 32 |
+| 6 | CD74 | 25 |
+| 7 | FGFR2 | 24 |
+| 8 | CREBBP | 15 |
+| 9 | EWSR1 | 11 |
+| 10 | DNAJB1 | 11 |
+| 11 | PRKACA | 11 |
+| 12 | SLX4 | 11 |
+| 13 | CDK12 | 10 |
+| 14 | BRD4 | 10 |
+| 15 | EGFR | 9 |
+
+FGFR2: 24 events, in the top 15. ETV6: 8 events, not in the top 15. Top fusions: TMPRSS2::ERG 324, FGFR3::TACC3 81, CD74::ROS1 24, DNAJB1::PRKACA 11, CREBBP::SLX4 9, XPO1::USP34 5, CREBBP::TRAP1 5, EZR::ROS1 4, CDKN2B::CDKN2A 4, STRN::ALK 4, RAB11FIP4::NF1 4, NCOA4::RET 3, SPEN::DDI2 3, ERBB2::CDK12 3, ST7::MET 3.
+
+| MSK orientation | before | after |
+|---|---|---|
+| pass | 4109 | 4979 |
+| flagged | 932 | 3 |
+| not_assessed | 159 | 218 |
+
+### E. Every summary number that changed
+
+All numeric leaves of `runs/intron_splice_model_2026-12-03/before_additions_d07f95f/<cohort>.summary.json` compared with the current summaries. Every leaf that existed before and has a different value now, or no longer exists (`—`):
+
+| Cohort | summary path | before | after |
+|---|---|---|---|
+| MSK-IMPACT 50k | `qc.orientation_class.None` | 159 | 218 |
+| MSK-IMPACT 50k | `qc.orientation_class.five_to_five` | 3 | 2 |
+| MSK-IMPACT 50k | `qc.orientation_class.sense_sense` | 4109 | 4979 |
+| MSK-IMPACT 50k | `qc.orientation_class.sense_sense_reversed_partners` | 927 | — |
+| MSK-IMPACT 50k | `qc.orientation_class.three_to_three` | 2 | 1 |
+| MSK-IMPACT 50k | `qc.orientation_flag.flagged` | 932 | 3 |
+| MSK-IMPACT 50k | `qc.orientation_flag.not_assessed` | 159 | 218 |
+| MSK-IMPACT 50k | `qc.orientation_flag.pass` | 4109 | 4979 |
+
+Leaves that are new (no before value; all of them are the NMD, breakpoint-resolution, domain-survival and source-scan counts tabulated in A and B): PCAWG TCGA SV 45, MSK-IMPACT 50k 46. No other summary number changed.
 
 ## Named cases
 
@@ -251,7 +427,9 @@ Only two events have expressed-junction evidence (taken from the task brief, `ca
 - PCAWG TCGA SV: 363 event key(s) shared by more than one screen event (same sample, genes and breakpoints); each key is one event here, all its rows are in the family-row output, and a key whose rows disagree on identity is rejected.
 - MSK-IMPACT 50k: 1 event key(s) shared by more than one screen event (same sample, genes and breakpoints); each key is one event here, all its rows are in the family-row output, and a key whose rows disagree on identity is rejected.
 - Retained products and splice evidence are built only for events the screen built a product for (a shared Pfam family); other events are located and flagged only.
-- The retained product assumes the whole junction intron is kept and every other intron is spliced normally; partial retention, other cryptic exons and NMD are not modelled.
+- The retained product assumes the whole junction intron is kept and every other intron is spliced normally; partial retention and other cryptic exons are not modelled. NMD is the 50 nt rule on the modelled exon structure only (no 3' UTR sequence, no EJC-independent NMD, no reinitiation).
+- Breakpoint resolution uses only what the sources give: no MSK end and no PCAWG end has an interval, so no end is `interval_within_single_intron` here.
+- The sequence layer's tier rules were written for two-parent chimeras; for a retained-intron protein `U7_junction_outside_hit` fires by construction when the domain ends before the junction.
 - MaxEntScan scores are for annotated-like sites; scoring chimeric sequence is unvalidated, the 3.0 cut-off is a reporting threshold, and the cryptic scan covers only 100 nt either side of the junction (plus a broken 3' coding exon).
 - The read-through gene list is GENCODE v19 tags; the adjacency rule uses GENCODE v19 gene bodies and a 200,000 nt gap, a documented choice rather than a validated one.
 - MSK partner SVs are linked within one sample; the same SV in a second sample of the same patient is not counted as a second junction.

@@ -1,5 +1,39 @@
 {
+  "breakpoint_resolution": {
+    "end_reasons": {
+      "no_interval_available: the PCAWG open consensus SV release gives single-base BEDPE breakends with no confidence interval (no CIPOS/CIEND or equivalent) and no precision field": 24396,
+      "not_assessed: the end has no located transcript": 1676
+    },
+    "ends": {
+      "no_interval_available": 24396,
+      "not_assessed": 1676
+    },
+    "rejected_events_not_counted": 7063,
+    "retained_product_events": {
+      "not_assessed": 496
+    },
+    "spliced_product_events": {
+      "not_assessed": 480
+    }
+  },
   "cohort": "pcawg_tcga_sv",
+  "domain_survival": {
+    "all_retained_products_as_before": {
+      "any_domain_survives": 444,
+      "whole_domain_kept": 324
+    },
+    "also_requiring_a_determined_breakpoint": {
+      "any_domain_survives": 0,
+      "whole_domain_kept": 0
+    },
+    "excluding_nmd_predicted_and_nmd_not_assessed": {
+      "any_domain_survives": 17,
+      "whole_domain_kept": 12
+    },
+    "retained_assessed": 496,
+    "retained_products_escaping_nmd": 21,
+    "retained_products_escaping_nmd_with_determined_breakpoint": 0
+  },
   "ends": 40198,
   "events": 20099,
   "events_rejected_transcript": 7063,
@@ -72,6 +106,53 @@
       "not_assessed": 942
     },
     "unlocated_ends": 10201
+  },
+  "nmd": {
+    "retained": {
+      "nmd_predicted_at_50_nt": {
+        "no": 21,
+        "yes": 472
+      },
+      "nmd_predicted_at_55_nt": {
+        "no": 21,
+        "yes": 472
+      },
+      "not_assessed_reasons": {
+        "ENST00000253925: the CDS start is not inside an exon": 1,
+        "ENST00000376561: the CDS start is not inside an exon": 1,
+        "ENST00000394945: the CDS start is not inside an exon": 1
+      },
+      "products": 496,
+      "status": {
+        "assessed": 493,
+        "not_assessed": 3
+      }
+    },
+    "rule": "stop codon more than 50 nt upstream of the last exon-exon junction (50-55 nt rule: Nagy & Maquat 1998, Trends Biochem Sci 23:198; Lewis, Green & Brenner 2003, PNAS 100:189)",
+    "sensitivity_nt": 55,
+    "spliced": {
+      "nmd_predicted_at_50_nt": {
+        "no": 392,
+        "yes": 75
+      },
+      "nmd_predicted_at_55_nt": {
+        "no": 393,
+        "yes": 74
+      },
+      "not_assessed_reasons": {
+        "ENST00000253925: the CDS start is not inside an exon": 1,
+        "ENST00000376561: the CDS start is not inside an exon": 1,
+        "ENST00000394945: the CDS start is not inside an exon": 1,
+        "no stop codon within the fused coding sequence; the 3' UTR sequence it would read into is not modelled": 3,
+        "the spliced 3' side does not start at an exon boundary": 7
+      },
+      "products": 480,
+      "status": {
+        "assessed": 467,
+        "not_assessed": 13
+      }
+    },
+    "threshold_nt": 50
   },
   "products": {
     "alternative_retained_status": {
@@ -197,6 +278,20 @@
     "rejected_events_not_counted": 7063
   },
   "qc_inputs": {
+    "breakpoint_interval_source": {
+      "archive": "https://object.genomeinformatics.org/icgc25k-open/PCAWG/consensus_sv/final_consensus_sv_bedpe_passonly.tcga.public.tgz",
+      "archive_sha256": "3be5502baa2726142137ac83c234623ca215fb356b8645c63933ee516e5c94f6",
+      "bedpe_headers": {
+        "chrom1\tstart1\tend1\tchrom2\tstart2\tend2\tsv_id\tpe_support\tstrand1\tstrand2\tsvclass\tsvmethod": 822
+      },
+      "bedpe_rows": 129273,
+      "bedpe_rows_with_single_base_breakends": 129273,
+      "interval_or_precision_columns": [],
+      "members_by_kind": {
+        "bedpe.gz": 822,
+        "md5": 822
+      }
+    },
     "events_with_contested_identity_all_ends_voided": 93,
     "per_end_check_vs_screen": {
       "both_accept": 13116,

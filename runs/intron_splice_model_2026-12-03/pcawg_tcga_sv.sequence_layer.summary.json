@@ -1,0 +1,92 @@
+{
+  "afdb_model_versions": [
+    "6"
+  ],
+  "afdb_problems": {},
+  "cohort": "pcawg_tcga_sv",
+  "hmm_problems": {},
+  "pcawg_committed_spliced_tier_cross_check": {
+    "committed_records": 7,
+    "recomputed_spliced_records": 7,
+    "same_record_id": 7,
+    "same_tier": 7,
+    "tier_changes": {}
+  },
+  "pfam_release": {
+    "interpro_release_date": "2026-11-05T00:00:00Z",
+    "interpro_version": "111.0",
+    "pfam_release_date": "2026-10-01T00:00:00Z",
+    "pfam_version": "39.0"
+  },
+  "records_assessed": 204,
+  "rejected_family_rows_not_counted": 108,
+  "retained_status": {
+    "domain_absent": 190,
+    "not_assessed": 227,
+    "record": 717
+  },
+  "retained_tier_by_nmd": {
+    "no": {
+      "likely_broken": 1,
+      "likely_intact": 2,
+      "uncertain": 16
+    },
+    "not_assessed": {},
+    "yes": {
+      "likely_broken": 64,
+      "likely_intact": 1,
+      "not_assessed": 7,
+      "uncertain": 626
+    }
+  },
+  "retained_tier_rules_fired": {
+    "B1_below_GA": 28,
+    "B2_low_coverage": 55,
+    "B3_point_feature_lost": 14,
+    "I1_all_pass": 3,
+    "N1_missing": 7,
+    "U1_parent_below_GA": 11,
+    "U2_bit_drop": 71,
+    "U3_partial_coverage": 79,
+    "U7_junction_outside_hit": 603,
+    "U8_domain_split": 2
+  },
+  "spliced_status": {
+    "no_chimeric_domain": 1127,
+    "record": 7
+  },
+  "spliced_tier": {
+    "likely_broken": 4,
+    "uncertain": 3
+  },
+  "spliced_vs_retained": {
+    "likely_broken | likely_broken": 4,
+    "no_chimeric_domain | domain_absent": 190,
+    "no_chimeric_domain | likely_broken": 60,
+    "no_chimeric_domain | likely_intact": 3,
+    "no_chimeric_domain | not_assessed": 234,
+    "no_chimeric_domain | uncertain": 640,
+    "uncertain | likely_broken": 1,
+    "uncertain | uncertain": 2
+  },
+  "uniprot_genes_without_entry": [
+    "AKAP2",
+    "ANKHD1-EIF4EBP3",
+    "ARPC4-TTLL3",
+    "C15orf38-AP3S2",
+    "C8orf44-SGK3",
+    "CCDC169-SOHLH2",
+    "CHURC1-FNTB",
+    "CORO7-PAM16",
+    "FPGT-TNNI3K",
+    "GCOM1",
+    "ISY1-RAB43",
+    "LY75-CD302",
+    "PRR5-ARHGAP8",
+    "STON1-GTF2A1L",
+    "TMEM110-MUSTN1",
+    "TMEM189-UBE2V1"
+  ],
+  "uniprot_release": "2026_04",
+  "validated_event_family_pairs": 1134
+}

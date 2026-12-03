@@ -1,0 +1,181 @@
+{
+  "after_class_of_those_events": {
+    "sense_sense": 927
+  },
+  "before_commit": "d07f95f4c2cc9c6c843857332866209111791ca3",
+  "events_before_flagged_reversed": 927,
+  "events_with_gene": {
+    "ETV6": 8,
+    "FGFR2": 24
+  },
+  "of_which_symbols_swapped_relative_to_site_coordinates": 927,
+  "orientation_class_after": {
+    "None": 218,
+    "five_to_five": 2,
+    "sense_sense": 4979,
+    "three_to_three": 1
+  },
+  "orientation_class_before": {
+    "None": 159,
+    "five_to_five": 3,
+    "sense_sense": 4109,
+    "sense_sense_reversed_partners": 927,
+    "three_to_three": 2
+  },
+  "orientation_flag_after": {
+    "flagged": 3,
+    "not_assessed": 218,
+    "pass": 4979
+  },
+  "orientation_flag_before": {
+    "flagged": 932,
+    "not_assessed": 159,
+    "pass": 4109
+  },
+  "raw_sv_symbol_layout": {
+    "description_names_no_symbol_or_one_side_only": 1326,
+    "same_gene_or_blank_symbol": 8213,
+    "symbols_in_site_order": 4809,
+    "symbols_swapped_relative_to_sites": 1439
+  },
+  "sv_class_and_connection": {
+    "DELETION 3to5": 508,
+    "DUPLICATION 5to3": 274,
+    "TRANSLOCATION 3to5": 85,
+    "TRANSLOCATION 5to3": 60
+  },
+  "top_fusions": [
+    [
+      "TMPRSS2::ERG",
+      324
+    ],
+    [
+      "FGFR3::TACC3",
+      81
+    ],
+    [
+      "CD74::ROS1",
+      24
+    ],
+    [
+      "DNAJB1::PRKACA",
+      11
+    ],
+    [
+      "CREBBP::SLX4",
+      9
+    ],
+    [
+      "XPO1::USP34",
+      5
+    ],
+    [
+      "CREBBP::TRAP1",
+      5
+    ],
+    [
+      "EZR::ROS1",
+      4
+    ],
+    [
+      "CDKN2B::CDKN2A",
+      4
+    ],
+    [
+      "STRN::ALK",
+      4
+    ],
+    [
+      "RAB11FIP4::NF1",
+      4
+    ],
+    [
+      "NCOA4::RET",
+      3
+    ],
+    [
+      "SPEN::DDI2",
+      3
+    ],
+    [
+      "ERBB2::CDK12",
+      3
+    ],
+    [
+      "ST7::MET",
+      3
+    ]
+  ],
+  "top_genes": [
+    [
+      "TMPRSS2",
+      331
+    ],
+    [
+      "ERG",
+      325
+    ],
+    [
+      "FGFR3",
+      83
+    ],
+    [
+      "TACC3",
+      82
+    ],
+    [
+      "ROS1",
+      32
+    ],
+    [
+      "CD74",
+      25
+    ],
+    [
+      "FGFR2",
+      24
+    ],
+    [
+      "CREBBP",
+      15
+    ],
+    [
+      "EWSR1",
+      11
+    ],
+    [
+      "DNAJB1",
+      11
+    ],
+    [
+      "PRKACA",
+      11
+    ],
+    [
+      "SLX4",
+      11
+    ],
+    [
+      "CDK12",
+      10
+    ],
+    [
+      "BRD4",
+      10
+    ],
+    [
+      "EGFR",
+      9
+    ]
+  ],
+  "transitions": {
+    "None -> None": 159,
+    "five_to_five -> None": 1,
+    "five_to_five -> five_to_five": 2,
+    "sense_sense -> None": 57,
+    "sense_sense -> sense_sense": 4052,
+    "sense_sense_reversed_partners -> sense_sense": 927,
+    "three_to_three -> None": 1,
+    "three_to_three -> three_to_three": 1
+  }
+}

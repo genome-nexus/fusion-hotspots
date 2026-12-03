@@ -1,5 +1,45 @@
 {
+  "breakpoint_resolution": {
+    "end_reasons": {
+      "determined_precise_call: the caller reports a precise breakpoint": 9342,
+      "no_interval_available: imprecise call; the source gives no breakpoint range": 964,
+      "no_interval_available: the source gives no precision": 16,
+      "no_interval_available: unrecognised precision value '35333463-N_BC28'": 2,
+      "not_assessed: the end has no located transcript": 76
+    },
+    "ends": {
+      "determined_precise_call": 9342,
+      "no_interval_available": 982,
+      "not_assessed": 76
+    },
+    "rejected_events_not_counted": 0,
+    "retained_product_events": {
+      "determined": 30,
+      "not_assessed": 7
+    },
+    "spliced_product_events": {
+      "determined": 26,
+      "not_assessed": 12
+    }
+  },
   "cohort": "msk_impact_50k_2026",
+  "domain_survival": {
+    "all_retained_products_as_before": {
+      "any_domain_survives": 25,
+      "whole_domain_kept": 23
+    },
+    "also_requiring_a_determined_breakpoint": {
+      "any_domain_survives": 1,
+      "whole_domain_kept": 1
+    },
+    "excluding_nmd_predicted_and_nmd_not_assessed": {
+      "any_domain_survives": 1,
+      "whole_domain_kept": 1
+    },
+    "retained_assessed": 37,
+    "retained_products_escaping_nmd": 4,
+    "retained_products_escaping_nmd_with_determined_breakpoint": 4
+  },
   "ends": 10400,
   "events": 5200,
   "events_rejected_transcript": 0,
@@ -71,6 +111,45 @@
     },
     "unlocated_ends": 76
   },
+  "nmd": {
+    "retained": {
+      "nmd_predicted_at_50_nt": {
+        "no": 4,
+        "yes": 33
+      },
+      "nmd_predicted_at_55_nt": {
+        "no": 4,
+        "yes": 33
+      },
+      "not_assessed_reasons": {},
+      "products": 37,
+      "status": {
+        "assessed": 37
+      }
+    },
+    "rule": "stop codon more than 50 nt upstream of the last exon-exon junction (50-55 nt rule: Nagy & Maquat 1998, Trends Biochem Sci 23:198; Lewis, Green & Brenner 2003, PNAS 100:189)",
+    "sensitivity_nt": 55,
+    "spliced": {
+      "nmd_predicted_at_50_nt": {
+        "no": 25,
+        "yes": 9
+      },
+      "nmd_predicted_at_55_nt": {
+        "no": 25,
+        "yes": 9
+      },
+      "not_assessed_reasons": {
+        "no stop codon within the fused coding sequence; the 3' UTR sequence it would read into is not modelled": 2,
+        "the spliced 3' side does not start at an exon boundary": 2
+      },
+      "products": 38,
+      "status": {
+        "assessed": 34,
+        "not_assessed": 4
+      }
+    },
+    "threshold_nt": 50
+  },
   "products": {
     "alternative_retained_status": {
       "assessed": 37,
@@ -121,16 +200,15 @@
   },
   "qc": {
     "orientation_class": {
-      "None": 159,
-      "five_to_five": 3,
-      "sense_sense": 4109,
-      "sense_sense_reversed_partners": 927,
-      "three_to_three": 2
+      "None": 218,
+      "five_to_five": 2,
+      "sense_sense": 4979,
+      "three_to_three": 1
     },
     "orientation_flag": {
-      "flagged": 932,
-      "not_assessed": 159,
-      "pass": 4109
+      "flagged": 3,
+      "not_assessed": 218,
+      "pass": 4979
     },
     "partner_sv_flag": {
       "flagged": 6,
@@ -154,6 +232,41 @@
       "unmatched": 25
     },
     "events_with_contested_identity_all_ends_voided": 0,
+    "raw_breakpoint_type_values": {
+      "": 2,
+      "35332045-N_bc40": 1,
+      "35333463-N_bc28": 1,
+      "35399162-N_bc20": 1,
+      "IMPPRECISE": 1392,
+      "IMPRECISE": 162,
+      "PRECISE": 14228
+    },
+    "raw_sv_columns": [
+      "Sample_Id",
+      "SV_Status",
+      "Site1_Hugo_Symbol",
+      "Site2_Hugo_Symbol",
+      "Site1_Chromosome",
+      "Site2_Chromosome",
+      "Site1_Position",
+      "Site2_Position",
+      "Site1_Description",
+      "Site2_Description",
+      "NCBI_Build",
+      "Class",
+      "Annotation",
+      "Breakpoint_Type",
+      "Comments",
+      "Confidence_Class",
+      "Connection_Type",
+      "Event_Info",
+      "SV_Length",
+      "Mapq",
+      "Normal_Variant_Count",
+      "Paired_End_Read_Support",
+      "Split_Read_Support",
+      "Tumor_Variant_Count"
+    ],
     "raw_sv_rows": 15787
   },
   "screen_rows": 5238,

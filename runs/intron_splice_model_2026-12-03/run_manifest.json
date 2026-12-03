@@ -38,6 +38,14 @@
       "path": "runs/.intron_splice_work/inputs/maxentpy_b5e69aa.tar.gz",
       "sha256": "e7ecdb803b13771c5a0176825f6d6d6afb7252b17119059ccbbfa0e34e05448c"
     },
+    "pcawg_consensus_sv_open_archive": {
+      "path": "runs/.intron_splice_work/inputs/pcawg_consensus_sv_tcga_open.tgz",
+      "sha256": "3be5502baa2726142137ac83c234623ca215fb356b8645c63933ee516e5c94f6"
+    },
+    "pcawg_committed_sequence_tiers": {
+      "path": "runs/pcawg_tcga_sv_screen_2026-11-13/domain_function_metrics.tsv.gz",
+      "sha256": "4ecfb0cf4cf877c1cc252a400a3252f563a4a0ad0f567ff81cf72939af69e88f"
+    },
     "rna_screen_tcga_gtex": {
       "path": "runs/screen_coverage_fixes_2026-11-30/tcga_gtex.domain_screen.tsv.gz",
       "sha256": "e04bf85db95467ba139f52e64de08b077d5045bb4f48f55595df9d6b09088a67"
@@ -58,6 +66,7 @@
   "input_notes": {
     "msk_all_events_domain_screen": "domain-screen re-run on msk_archive without --omit-unshared-rows; its shared-family rows are checked content-identical to the committed MSK screen before every events stage",
     "gencode_v19_tags": "http://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/wgEncodeGencodeTagV19.txt.gz, downloaded 2026-12-03",
+    "pcawg_consensus_sv_open_archive": "https://object.genomeinformatics.org/icgc25k-open/PCAWG/consensus_sv/final_consensus_sv_bedpe_passonly.tcga.public.tgz (the archive the PCAWG screen read; scanned for breakpoint-interval fields)",
     "maxentpy_source_archive": "https://github.com/kepbod/maxentpy commit b5e69aadd745fcd9ee65c9dd0ff21b902a63a825 (MIT); its maxent/ directory holds the original Burge lab Perl scripts used for the parity check"
   },
   "caches": {
@@ -65,6 +74,7 @@
     "transcripts_msk": "runs/.intron_splice_work/cache_msk_GRCh37",
     "transcripts_rna_GRCh38": "runs/.intron_splice_work/cache_rna_GRCh38",
     "ensembl_windows": "runs/.intron_splice_work/cache_windows/ensembl_region/GRCh37",
+    "sequence_layer": "runs/.intron_splice_work/sequence_cache",
     "note": "transcript caches are build-stamped copies of the caches the committed screens used; window cache holds only validated windows"
   },
   "commands": [
@@ -72,6 +82,9 @@
     "uv run python scripts/maxentscan_parity.py --perl-dir runs/.intron_splice_work/maxentscan_perl --out runs/intron_splice_model_2026-12-03",
     "uv run python scripts/intron_splice_model.py --stage events --cohort msk_impact_50k_2026",
     "uv run python scripts/intron_splice_model.py --stage events --cohort pcawg_tcga_sv",
+    "uv run python scripts/intron_splice_model.py --stage sequence --cohort msk_impact_50k_2026",
+    "uv run python scripts/intron_splice_model.py --stage sequence --cohort pcawg_tcga_sv",
+    "uv run python scripts/intron_splice_model.py --stage orientation-audit",
     "uv run python scripts/intron_splice_model.py --stage census --extra-genes FEV",
     "uv run python scripts/intron_splice_model.py --stage manifest",
     "uv run python scripts/intron_splice_model_report.py"
