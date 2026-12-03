@@ -1252,6 +1252,12 @@ def _rescue_kind(item: str) -> str:
         return f"inserted intron > {RESCUE_MAX_INSERT_NT} nt"
     if "fetch failed" in item:
         return "sequence fetch failed"
+    if "non-coding exon before the CDS" in item:
+        return "acceptor in a non-coding exon before the CDS (previously called negative)"
+    if "would need an exon that is not modelled" in item:
+        return "acceptor past a non-final coding exon (previously skipped silently)"
+    if "could be a stop" in item:
+        return "possible stop (ambiguous base) before the 3' CDS"
     if "is not modelled" in item:
         return "3' break in a UTR or outside the transcript (previously skipped silently)"
     if "outside ACGT" in item:
@@ -1463,6 +1469,11 @@ def review_audit_stage(round_name: str) -> None:
     log("review audit done")
 
 
+SITE_ORDER_COMMIT = "7395365cdc31b37aa47385af7cd4759645a03b1b"
+"""Last export whose orientation columns are the site-pairing fix alone (before round 3's
+missing-transcript QC voiding)."""
+
+
 def orientation_audit_stage() -> None:
     """Why the first MSK run flagged events as reversed partners, and what the fix changed."""
     old_path = "runs/intron_splice_model_2026-12-03/msk_impact_50k_2026.events.tsv.gz"
@@ -1493,6 +1504,14 @@ def orientation_audit_stage() -> None:
             layout["symbols_swapped_relative_to_sites"] += 1
         else:
             layout["description_names_no_symbol_or_one_side_only"] += 1
+    # The site-pairing fix's own result is the classification as exported at
+    # SITE_ORDER_COMMIT; later rounds void QC for other reasons (a missing
+    # transcript), which the current-export fields below show separately.
+    exported = new
+    new = {
+        e["event_key"]: e
+        for e in _rows_at(SITE_ORDER_COMMIT, str(OUT / "msk_impact_50k_2026.events.tsv.gz"))
+    }
     rows = []
     for key, before in sorted(old.items()):
         if before["orientation_class"] != OLD_REVERSED:
@@ -1509,6 +1528,8 @@ def orientation_audit_stage() -> None:
                 "before_orientation_class": before["orientation_class"],
                 "after_orientation_class": after["orientation_class"],
                 "after_orientation_reason": after["orientation_reason"],
+                "exported_orientation_flag_now": exported[key]["orientation_flag"],
+                "qc_exclusion_reason_now": exported[key].get(QC_EXCLUSION_COLUMN) or "",
                 "sv_class": sv.get("Class"),
                 "connection_type": sv.get("Connection_Type"),
                 "site1_hugo_symbol": sv.get("Site1_Hugo_Symbol"),
@@ -1535,6 +1556,18 @@ def orientation_audit_stage() -> None:
         "events_before_flagged_reversed": len(rows),
         "of_which_symbols_swapped_relative_to_site_coordinates": swapped,
         "after_class_of_those_events": _count(r["after_orientation_class"] for r in rows),
+        "site_order_result_commit": SITE_ORDER_COMMIT,
+        "of_those_events_qc_now_void": _count(
+            r["qc_exclusion_reason_now"].split(" (")[0]
+            for r in rows
+            if r["qc_exclusion_reason_now"]
+        ),
+        "orientation_flag_exported_now": dict(
+            Counter(e["orientation_flag"] for e in exported.values())
+        ),
+        "orientation_class_exported_now": dict(
+            Counter(e["orientation_class"] or "None" for e in exported.values())
+        ),
         "sv_class_and_connection": _count(f"{r['sv_class']} {r['connection_type']}" for r in rows),
         "top_genes": genes.most_common(15),
         "top_fusions": Counter(r["fusion_name"] for r in rows).most_common(15),
