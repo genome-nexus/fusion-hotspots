@@ -47,6 +47,28 @@ Two false-clean / silent-suppression paths found by the round-2 review are fixed
 
 **Headline still holds:** no convincing clean domain-completing fusion in any cohort.
 
+## Review round 7
+
+Code fix in `2455dd6`. Every regression test below fails at `e015520` and passes now.
+
+| Finding | Fix | Regression test |
+|---|---|---|
+| The blind-spot bound read an incomplete or empty cached Pfam record as "no domains" (cannot share) and stopped searching at that file | `pfam_record()` classifies each cached payload. Only a **well-formed record** is evidence: a JSON object whose `pfamDomains` is a non-empty list with a `pfamDomainId` on every entry. Every other state is **unknown**: not an object, missing field, not a list, an entry without an accession (`[{}]`), or an empty list. The lookup then continues through the other caches. Each record examined and rejected is listed in `blind_spot_bound.json` (`unusable_records`). | `test_r7_only_a_well_formed_pfam_record_is_evidence` (well-formed set, omitted field, `[{}]`, partly incomplete, empty list, non-list, non-object); `test_r7_cross_cache_lookup_skips_unknown_records` (absent file, DPCR1 `[{}]` then a later cache); committed output: `test_r7_committed_bound_never_cites_an_unusable_record` |
+| Nit: the round-5 text and manifest cited uncommitted script paths | Both now cite `scripts/screen_coverage_blind_spot_bound.py`. | — |
+
+**Why an empty list is unknown too.** Its upstream meaning cannot be established, so it is not read as "confirmed no domains". Across the three local caches, 27,646 canonical-transcript payloads are well-formed, 5,862 omit `pfamDomains` and 2,015 hold an entry without an accession; none has an explicit empty list. The partner side is unchanged on purpose: it uses the run's own parsed model, which is what the screen compares, so a partner with no parsed domain is a `no_shared_family` call whatever the retired gene carries.
+
+**Before → after** (`blind_spot_bound.json`, regenerated offline; same input hashes and cache digests). Only DPCR1 changes. Its one cached record (PCAWG GRCh37 cache) is `{"pfamDomains": [{}]}`, so its Pfam set is now unknown and its 2 TCGA+GTEx events move from "cannot share" into the upper bound. The other 6 symbols found in another cache have well-formed records.
+
+| TCGA+GTEx | Before | After |
+|---|---:|---:|
+| cannot share | 4,086 | **4,084** |
+| could share (upper bound) | 15,415 | **15,417** |
+| … other symbols (non-Ig) | 38 | **40** |
+| … IGH@ / IGL@ | 15,377 | 15,377 |
+
+MSK, both TARGET tables and DepMap are unchanged. No screen was re-run, and no candidate row, tier or named case moved.
+
 ## Review round 6
 
 Code fixes in `4913076`. Every regression test below fails at `be28a97` and passes now, except the control noted.
@@ -58,7 +80,7 @@ Code fixes in `4913076`. Every regression test below fails at `be28a97` and pass
 | 3. A voided open-table row kept `Open_ffpm` through passthrough | Support-like passthroughs are blanked on every void path, including missing-model rows with unshared rows kept: `Open_ffpm`, `Open_fi_validated`, and (from the audit) PCAWG `pe_support` and `caller_support`. Kept, because they record what was reported rather than what supports it: source table, tissue, tumor type, caller, splice type, reported strands, and PCAWG SV identity, coordinates and `svmethod`. | `test_r6_voided_open_rows_keep_no_normalized_support` (bogus strand; missing model; 7 split / 3 spanning reads, FFPM 1.25); PCAWG: `test_r6_pcawg_void_blanks_sv_support_passthrough`, committed output `test_r6_committed_pcawg_rejected_rows_carry_no_sv_support`; control (passes at `be28a97` too): `test_r6_assessed_open_row_keeps_its_support` |
 | Nit: inventory omissions | Added below. | — |
 | Nit: stale `annotate_rows` docstring | It now says burden counts only `known_family` rows. | — |
-| Nit: the blind-spot replay was uncommitted | Committed as `scripts/screen_coverage_blind_spot_bound.py`; output `blind_spot_bound.json` in this run. Its inputs are not committed: the four normalized tables are hundreds of MB, and the caches hold 2,537–38,538 payload files each. They are pinned instead: each table's SHA-256 is recorded and matches `run_manifest.json`, and each cache's file count and content digest (SHA-256 over sorted `name<TAB>sha256` lines) is recorded. Re-running it reproduces every round-5 number. | — |
+| Nit: the blind-spot replay was uncommitted | Committed as `scripts/screen_coverage_blind_spot_bound.py`; output `blind_spot_bound.json` in this run. Its inputs are not committed: the four normalized tables are hundreds of MB, and the caches hold 2,537–38,538 payload files each. They are pinned instead: each table's SHA-256 is recorded and matches `run_manifest.json`, and each cache's file count and content digest (SHA-256 over sorted `name<TAB>sha256` lines) is recorded. Re-running it reproduced every round-5 number; review round 7 then corrected the bound (TCGA+GTEx 15,415 → 15,417). | — |
 
 **Before → after (committed figures):**
 
@@ -123,7 +145,7 @@ Code fixes in `aa2c00a`. Every regression test below fails at `85bc89b` and pass
 | `domain_function` record/run/handoff, PLM, structure | translated-class records | class-based; rejected rows are never translated |
 | `cohort/outputs.by_pfam_family` | cohort-scan Pfam table | separate pipeline (`real_benchmark`), unchanged |
 
-**Re-runs (full, at `aa2c00a`).** Finding 4 changes the summary class counts of every open table and MSK, and finding 1 changes the PCAWG summaries, so all five open/MSK screens and PCAWG (screen, flags, sequence, report) were re-run. An offline replay (`runs/.coverage_fixes_work/r5/missing_model_replay.py`, 0 network calls) predicted the moved count in each cohort, and every screen matched it exactly:
+**Re-runs (full, at `aa2c00a`).** Finding 4 changes the summary class counts of every open table and MSK, and finding 1 changes the PCAWG summaries, so all five open/MSK screens and PCAWG (screen, flags, sequence, report) were re-run. An offline replay (now committed as `scripts/screen_coverage_blind_spot_bound.py`, 0 network calls) predicted the moved count in each cohort, and every screen matched it exactly:
 
 | Summary `class_counts` | MSK | TARGET SF | TARGET cons. | DepMap | TCGA+GTEx | PCAWG |
 |---|---:|---:|---:|---:|---:|---:|
@@ -142,18 +164,18 @@ PCAWG was already correct here: its own check marks a missing canonical mapping 
 - **PCAWG rows.** `domain_screen.tsv.gz` differs only in `pre_annotation_class`: 6,837 rows read `no_transcript_model` instead of `no_shared_family`, because the screen now records the missing model before the identity check. Final classes are unchanged. The breakend audit, flags, records, metrics and sequence provenance are content-identical, so the committed bytes were kept and the PLM run's input hashes still match.
 - **Findings 2 and 3 had no committed impact.** Every committed export has 0 rejected rows, and no retained row lacks a Pfam label, so `known_family()` holds for every row the flag pass reads and every burden is unchanged. Every strand value in the four normalized RNA inputs is ASCII `+`, `-` or blank, so no row reaches the new strand rejection (`transcript_rejected_rows` = 0 in all five screens).
 
-**Blind spot: retired symbols that resolve under neither name** (`runs/.coverage_fixes_work/r5/blind_spot_bound.py`, cached data only). These events are now `not_assessed`. Could their two genes share a family? The script takes the partner's Pfam set from the run's cache. It takes the retired gene's set from any other local Genome Nexus cache (the PCAWG GRCh37 cache holds 7 of the 16 symbols; Pfam is build-independent).
+**Blind spot: retired symbols that resolve under neither name** (`scripts/screen_coverage_blind_spot_bound.py`, output `blind_spot_bound.json`; cached data only; corrected in review round 7). These events are now `not_assessed`. Could their two genes share a family? The script takes the partner's Pfam set from the run's cache. It takes the retired gene's set from any other local Genome Nexus cache (Pfam is build-independent). The PCAWG GRCh37 cache holds records for 7 of the 16 symbols; 6 are well-formed. DPCR1's is incomplete (`[{}]`), so DPCR1 counts as unknown (review round 7).
 
 | | MSK | TARGET SF | TARGET cons. | DepMap | TCGA+GTEx |
 |---|---:|---:|---:|---:|---:|
 | events | 1 | 35 | 35 | 695 | 19,501 |
-| cannot share (no partner Pfam, or no overlap with the cached Pfam set) | 0 | 24 | 24 | 167 | 4,086 |
+| cannot share (no partner Pfam, or no overlap with a well-formed cached Pfam set) | 0 | 24 | 24 | 167 | 4,084 |
 | shown to share | 0 | 0 | 0 | 0 | 0 |
-| could share (upper bound) | 1 | 11 | 11 | 528 | 15,415 |
+| could share (upper bound) | 1 | 11 | 11 | 528 | 15,417 |
 | … of which IGH@ / IGL@ | 0 | 0 | 0 | 523 | 15,377 |
-| … of which other symbols | 1 | 11 | 11 | 5 | 38 |
+| … of which other symbols | 1 | 11 | 11 | 5 | 40 |
 
-So between 0 and the upper bound join two genes that would share a family. Outside the immunoglobulin loci the open question is at most 1, 11, 11, 5 and 38 events. **IGH@ and IGL@ cannot be bounded from cached data:** they are multi-gene loci with no single canonical transcript, so no Pfam set exists to compare. Their 15,377 TCGA+GTEx and 523 DepMap events remain an unquantified gap.
+So between 0 and the upper bound join two genes that would share a family. Outside the immunoglobulin loci the open question is at most 1, 11, 11, 5 and 40 events. **IGH@ and IGL@ cannot be bounded from cached data:** they are multi-gene loci with no single canonical transcript, so no Pfam set exists to compare. Their 15,377 TCGA+GTEx and 523 DepMap events remain an unquantified gap.
 
 **Headline still holds:** no convincing clean domain-completing fusion in any cohort. No candidate row, tier or named case moved: FLI1::ERG, STAT5B::STAT5A, the glypicans, LPO::MPO, PIM3::ULK1, MAP3K3::STRADA, ISY1::ISY1-RAB43, CHURC1::CHURC1-FNTB.
 

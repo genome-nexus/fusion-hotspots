@@ -45,27 +45,32 @@
       "retired_pfam_source": {
         "C12orf54": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "FAM83G": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/FAM83G.json",
           "pfam": [
             "PF07894"
-          ]
+          ],
+          "unusable_records": []
         },
         "IGH@": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "IGL@": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "WRB": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/WRB.json",
           "pfam": [
             "PF04420"
-          ]
+          ],
+          "unusable_records": []
         }
       },
       "shares": 0,
@@ -114,7 +119,8 @@
       "retired_pfam_source": {
         "HIST1H2BM": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         }
       },
       "shares": 0,
@@ -190,7 +196,8 @@
           "pfam": [
             "PF00030",
             "PF00652"
-          ]
+          ],
+          "unusable_records": []
         },
         "BAI1": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/BAI1.json",
@@ -200,48 +207,57 @@
             "PF01825",
             "PF02793",
             "PF12003"
-          ]
+          ],
+          "unusable_records": []
         },
         "C12orf54": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "C4orf29": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "FAM83G": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/FAM83G.json",
           "pfam": [
             "PF07894"
-          ]
+          ],
+          "unusable_records": []
         },
         "HIST1H2BN": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "HRASLS": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "LINC00444": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/SUCLA2.json",
           "pfam": [
             "PF00549",
             "PF08442"
-          ]
+          ],
+          "unusable_records": []
         },
         "LRRC48": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/LRRC48.json",
           "pfam": [
             "PF14580"
-          ]
+          ],
+          "unusable_records": []
         },
         "WRB": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/WRB.json",
           "pfam": [
             "PF04420"
-          ]
+          ],
+          "unusable_records": []
         }
       },
       "shares": 0,
@@ -329,7 +345,8 @@
           "pfam": [
             "PF00030",
             "PF00652"
-          ]
+          ],
+          "unusable_records": []
         },
         "BAI1": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/BAI1.json",
@@ -339,48 +356,57 @@
             "PF01825",
             "PF02793",
             "PF12003"
-          ]
+          ],
+          "unusable_records": []
         },
         "C12orf54": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "C4orf29": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "FAM83G": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/FAM83G.json",
           "pfam": [
             "PF07894"
-          ]
+          ],
+          "unusable_records": []
         },
         "HIST1H2BN": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "HRASLS": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "LINC00444": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/SUCLA2.json",
           "pfam": [
             "PF00549",
             "PF08442"
-          ]
+          ],
+          "unusable_records": []
         },
         "LRRC48": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/LRRC48.json",
           "pfam": [
             "PF14580"
-          ]
+          ],
+          "unusable_records": []
         },
         "WRB": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/WRB.json",
           "pfam": [
             "PF04420"
-          ]
+          ],
+          "unusable_records": []
         }
       },
       "shares": 0,
@@ -446,8 +472,8 @@
           "could_share: retired gene's Pfam set unknown": 14
         },
         "DPCR1": {
-          "cannot_share: no overlap with cached Pfam set": 2,
-          "could_share: partner has no model": 1
+          "could_share: partner has no model": 1,
+          "could_share: retired gene's Pfam set unknown": 2
         },
         "FAM83G": {
           "cannot_share: no overlap with cached Pfam set": 6,
@@ -497,7 +523,8 @@
           "pfam": [
             "PF00030",
             "PF00652"
-          ]
+          ],
+          "unusable_records": []
         },
         "BAI1": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/BAI1.json",
@@ -507,82 +534,98 @@
             "PF01825",
             "PF02793",
             "PF12003"
-          ]
+          ],
+          "unusable_records": []
         },
         "C12orf54": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "C15orf59": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/C15ORF59.json",
           "pfam": [
             "PF15252"
-          ]
+          ],
+          "unusable_records": []
         },
         "C4orf29": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "DPCR1": {
-          "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/DPCR1.json",
-          "pfam": []
+          "from": null,
+          "pfam": null,
+          "unusable_records": [
+            "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/DPCR1.json: incomplete_entry"
+          ]
         },
         "FAM83G": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/FAM83G.json",
           "pfam": [
             "PF07894"
-          ]
+          ],
+          "unusable_records": []
         },
         "GPR144": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "HIST1H2BN": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "HRASLS": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "IGH@": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "IGL@": {
           "from": null,
-          "pfam": null
+          "pfam": null,
+          "unusable_records": []
         },
         "LINC00444": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/SUCLA2.json",
           "pfam": [
             "PF00549",
             "PF08442"
-          ]
+          ],
+          "unusable_records": []
         },
         "LRRC48": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/LRRC48.json",
           "pfam": [
             "PF14580"
-          ]
+          ],
+          "unusable_records": []
         },
         "WRB": {
           "from": "runs/.pcawg_tcga_sv_work/transcripts_GRCh37/genome_nexus_canonical_transcripts_mskcc/GRCh37/WRB.json",
           "pfam": [
             "PF04420"
-          ]
+          ],
+          "unusable_records": []
         }
       },
       "shares": 0,
-      "upper_bound_could_share": 15415,
+      "upper_bound_could_share": 15417,
       "upper_bound_immunoglobulin_loci": 15377,
-      "upper_bound_other_symbols": 38,
+      "upper_bound_other_symbols": 40,
       "verdicts": {
-        "cannot_share: no overlap with cached Pfam set": 85,
+        "cannot_share: no overlap with cached Pfam set": 83,
         "cannot_share: partner has no Pfam domain": 4001,
         "could_share: both partners unresolved": 863,
         "could_share: partner has no model": 927,
-        "could_share: retired gene's Pfam set unknown": 13625
+        "could_share: retired gene's Pfam set unknown": 13627
       }
     },
     "build": "GRCh38",
