@@ -61,6 +61,7 @@ from cfh.mapping.intron_retention import (
     WindowSource,
     retained_intron_product,
 )
+from cfh.mapping.junction_domain_classifier import NO_TRANSCRIPT_MODEL
 from cfh.mapping.junction_event import JUNCTION_EVIDENCE_RNA, REJECTION_COLUMN, known_family
 from cfh.mapping.junction_translation import (
     MECHANISM_MID_EXON,
@@ -120,6 +121,9 @@ def _position(value: object) -> int | None:
     return None
 
 
+NO_MODEL_BASIS = "not_assessed: the screen had no transcript model, so it made no prediction"
+
+
 def spliced_product_basis(row: Mapping[str, Any]) -> str:
     """How the screen's own product for ``row`` was built (a label, never a call)."""
     mechanism = row.get("junction_mechanism") or ""
@@ -129,6 +133,8 @@ def spliced_product_basis(row: Mapping[str, Any]) -> str:
         return DIRECT_JOIN_LABEL
     if mechanism == MECHANISM_SPLICE_SITE_UNRESOLVED:
         return "no spliced product: a break is inside the splice site it relies on"
+    if row.get("reconstitution_class") == NO_TRANSCRIPT_MODEL:
+        return NO_MODEL_BASIS
     return "no product predicted by the screen"
 
 
@@ -553,10 +559,13 @@ def screen_product_fields(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             "screen_predicts_product": None,
             "spliced_product_basis": f"not_assessed: event rejected ({rejection})",
         }
+    predicts = any(
+        r.get("junction_mechanism") in (MECHANISM_SPLICE, MECHANISM_MID_EXON) for r in rows
+    )
+    unavailable = any(r.get("reconstitution_class") == NO_TRANSCRIPT_MODEL for r in rows)
     return {
-        "screen_predicts_product": any(
-            r.get("junction_mechanism") in (MECHANISM_SPLICE, MECHANISM_MID_EXON) for r in rows
-        ),
+        # Blank, not False, when the screen could not predict (no transcript model).
+        "screen_predicts_product": True if predicts else (None if unavailable else False),
         "spliced_product_basis": ";".join(sorted({spliced_product_basis(r) for r in rows})),
     }
 
@@ -579,6 +588,31 @@ def family_row_fields(row: Mapping[str, Any], rejection: str | None) -> dict[str
         EVENT_REJECTION_COLUMN: "",
         SUPPORT_STATUS_COLUMN: SUPPORT_AS_REPORTED,
     }
+
+
+QC_EXCLUSION_COLUMN = "qc_exclusion_reason"
+"""New column: why an event's QC flags are void (blank when they count)."""
+
+
+def qc_exclusion(rejection: str | None, columns: Mapping[str, Any]) -> str | None:
+    """Why QC must not be reported for an event, else ``None``.
+
+    The rule stated in REPORT.md: an event with a rejected **or missing**
+    transcript has every QC flag ``not_assessed`` and is left out of the QC
+    totals. A missing transcript is an end placed as ``no_transcript_model``
+    (no canonical transcript, or a non-coding one): the event is not a
+    protein-coding fusion of the genes the flags describe.
+    """
+    if rejection:
+        return f"event rejected: {rejection}"
+    missing = [
+        f"{side.replace('_', ' ')}: {columns.get(f'{side}_location_reason') or 'no transcript'}"
+        for side in ("five_prime", "three_prime")
+        if columns.get(f"{side}_region") == REGION_NO_TRANSCRIPT_MODEL
+    ]
+    if missing:
+        return "transcript missing (" + "; ".join(missing) + ")"
+    return None
 
 
 def counts_in_family_aggregate(row: Mapping[str, Any]) -> bool:

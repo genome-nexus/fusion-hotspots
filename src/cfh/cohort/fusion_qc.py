@@ -73,7 +73,11 @@ def void_qc(columns: Mapping[str, Any], rejection: str | None) -> dict[str, Any]
     """
     if not rejection:
         return dict(columns)
-    reason = f"event rejected: {rejection}"
+    reason = (
+        rejection
+        if rejection.startswith(("event rejected", "transcript missing"))
+        else f"event rejected: {rejection}"
+    )
     void: dict[str, Any] = {}
     for flag in ("orientation", "readthrough", "partner_sv"):
         void[f"{flag}_flag"] = FLAG_NOT_ASSESSED

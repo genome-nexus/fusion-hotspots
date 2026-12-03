@@ -42,7 +42,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from cfh.mapping.intron_retention import WindowSource, translate_through_stop
+from cfh.mapping.intron_retention import WindowSource, stop_scan
 from cfh.mapping.junction_translation import (
     DOMAIN_INTACT,
     DOMAIN_TRUNCATED,
@@ -403,6 +403,11 @@ def _site(
     return SiteScore(STATUS_ASSESSED, wild, joined, wild_score, joined_score, note)
 
 
+def _past_last_coding(segment, segments) -> bool:
+    """Whether ``segment`` is the transcript's last coding segment (past it: 3' UTR)."""
+    return bool(segments) and segment.rank == max(s.rank for s in segments)
+
+
 def _rescue(
     five: TranscriptModel,
     five_breakpoint: int,
@@ -430,12 +435,29 @@ def _rescue(
             assert location.cds_position is not None
             start = location.cds_position + offset
             if start > exonic_segment.cds_last:
+                if _past_last_coding(exonic_segment, segments):
+                    details.append(f"{value:.2f} at {offset:+d}: past the 3' CDS end")
+                else:
+                    details.append(
+                        f"{value:.2f} at {offset:+d}: past exon {exonic_segment.rank}'s coding "
+                        "bases; the product would need an exon that is not modelled "
+                        "(not assessed)"
+                    )
+                    unassessed += 1
                 continue
             inserted = ""
         elif location.region == REGION_INTRON:
             segment = next((s for s in segments if s.rank == location.downstream_exon_rank), None)
             if segment is None:
-                details.append(f"{value:.2f} at {offset:+d}: 3' side is outside the CDS")
+                downstream = location.downstream_exon_rank or 0
+                if segments and downstream > max(s.rank for s in segments):
+                    details.append(f"{value:.2f} at {offset:+d}: 3' side is past the CDS")
+                else:
+                    details.append(
+                        f"{value:.2f} at {offset:+d}: 3' side is in a non-coding exon before "
+                        "the CDS, which the rescue check does not model (not assessed)"
+                    )
+                    unassessed += 1
                 continue
             exons = {e.rank: e for e in three.exons}
             exon = exons[segment.rank]
@@ -446,6 +468,15 @@ def _rescue(
                 # The new exon starts inside the downstream coding exon itself.
                 start = segment.cds_first - length
                 if start > segment.cds_last:
+                    if _past_last_coding(segment, segments):
+                        details.append(f"{value:.2f} at {offset:+d}: past the 3' CDS end")
+                    else:
+                        details.append(
+                            f"{value:.2f} at {offset:+d}: past exon {segment.rank}'s coding "
+                            "bases; the product would need an exon that is not modelled "
+                            "(not assessed)"
+                        )
+                        unassessed += 1
                     continue
                 inserted = ""
             elif length > RESCUE_MAX_INSERT_NT:
@@ -488,7 +519,17 @@ def _rescue(
         phase = (start - 1) % 3
         frame_ok = (len(prefix) + len(inserted)) % 3 == phase
         joined = prefix + inserted + three.cds_sequence[start - 1 :]
-        stop_free = len(translate_through_stop(joined)) * 3 >= len(prefix) + len(inserted)
+        boundary = len(prefix) + len(inserted)
+        stop, ambiguous = stop_scan(joined)
+        if frame_ok and ambiguous is not None and ambiguous * 3 < boundary:
+            # A codon of the kept 5' CDS or the inserted bases could be a stop.
+            details.append(
+                f"{value:.2f} at {offset:+d}: codon {ambiguous + 1} has a base outside ACGT "
+                "and could be a stop before the 3' CDS (not assessed)"
+            )
+            unassessed += 1
+            continue
+        stop_free = stop is None or stop * 3 >= boundary
         if not frame_ok or not stop_free:
             problem = "out of frame" if not frame_ok else "stop codon before the 3' CDS"
             details.append(f"{value:.2f} at {offset:+d}: {problem}")

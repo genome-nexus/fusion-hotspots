@@ -28,18 +28,69 @@ not reach the junction), so tier counts are reported with the rules that fired.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from cfh.domain_function.record import (
     NOT_ASSESSED_SELENOPROTEIN,
+    TRANSLATED_CLASSES,
     ChimeraRecord,
     ParentDomain,
     record_key,
     sequence_key,
 )
-from cfh.mapping.junction_translation import TranscriptModel
+from cfh.mapping.junction_domain_classifier import (
+    NOT_SPLIT_ON_BOTH,
+    OUT_OF_FRAME,
+    PREMATURE_STOP_AT_JUNCTION,
+)
+from cfh.mapping.junction_translation import (
+    MECHANISM_MID_EXON,
+    MECHANISM_SPLICE,
+    TranscriptModel,
+)
 
 RETAINED_CLASS = "retained_intron_product"
+
+SPLICED_RECORD = "record"
+SPLICED_NO_CHIMERIC_DOMAIN = "no_chimeric_domain"
+SPLICED_NOT_ASSESSED = "not_assessed"
+MEASURED_WITHOUT_CHIMERA = frozenset({OUT_OF_FRAME, NOT_SPLIT_ON_BOTH, PREMATURE_STOP_AT_JUNCTION})
+"""Screen classes that are a measured result with no in-frame chimeric domain.
+
+Every other untranslated class (``no_transcript_model``, ``splice_site_unresolved``,
+``frame_convention_dependent``) means the screen could not make the prediction, so
+the sequence layer has nothing to score: ``not_assessed``, never a negative.
+"""
+
+
+def spliced_sequence_status(row: Mapping[str, Any]) -> tuple[str, str] | None:
+    """Sequence-layer status of the screen's spliced product for an untranslated class.
+
+    ``None`` for a translated class (it is scored). A measured class gives
+    ``no_chimeric_domain`` only when the screen built a product (splice-mediated or a
+    direct DNA join); anything else is ``not_assessed`` with the reason.
+    """
+    screen_class = row.get("reconstitution_class")
+    if screen_class in TRANSLATED_CLASSES:
+        return None
+    mechanism = row.get("junction_mechanism")
+    if screen_class in MEASURED_WITHOUT_CHIMERA and mechanism in (
+        MECHANISM_SPLICE,
+        MECHANISM_MID_EXON,
+    ):
+        return (
+            SPLICED_NO_CHIMERIC_DOMAIN,
+            f"screen class {screen_class} has no in-frame chimeric domain (the sequence "
+            "layer scores translated classes only)",
+        )
+    return (
+        SPLICED_NOT_ASSESSED,
+        f"the screen made no spliced prediction to score (class {screen_class}, "
+        f"mechanism {mechanism})",
+    )
+
 
 STATUS_RECORD = "record"
 STATUS_DOMAIN_ABSENT = "domain_absent"

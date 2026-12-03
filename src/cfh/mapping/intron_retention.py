@@ -407,6 +407,24 @@ def could_be_stop(codon: str) -> bool:
     return any(a + b + c in _STOPS for a in options[0] for b in options[1] for c in options[2])
 
 
+def stop_scan(cds: str) -> tuple[int | None, int | None]:
+    """``(first stop codon index, None)``, ``(None, first ambiguous codon index)`` or
+    ``(None, None)``.
+
+    Codons are scanned in frame from the first base. A codon with a base outside
+    ACGT that could be a stop (:func:`could_be_stop`) ends the scan as ambiguous:
+    the first stop cannot then be placed, and nothing read after it is known to be
+    stop-free.
+    """
+    for index in range(0, len(cds) - 2, 3):
+        codon = cds[index : index + 3].upper()
+        if codon in _STOPS:
+            return index // 3, None
+        if could_be_stop(codon):
+            return None, index // 3
+    return None, None
+
+
 def translate_through_stop(cds: str) -> str:
     """Translation to the first stop (exclusive); unknown codons are ``X``."""
     protein = []

@@ -1022,3 +1022,153 @@ def test_nmd_positive_product_is_not_domain_survival_in_the_headline():
     )
     assert columns["retained_domain_survival_evidence"] == domain_survival_evidence(columns)
     assert EVENT_REJECTION_COLUMN == "event_annotation_problem"
+
+
+# ----------------------------------------------------------------------------- review round 3
+# Each test below fails on 7395365 (Codex's round-3 blockers and the audit they asked for).
+
+
+def test_unavailable_screen_prediction_is_not_a_domain_absence():
+    from cfh.cohort.retained_sequence import spliced_sequence_status
+
+    # MSK CASP8::CASP10: no screen 3' breakpoint, class no_transcript_model.
+    no_model = _row(
+        reconstitution_class="no_transcript_model", junction_mechanism="no_credible_product"
+    )
+    assert spliced_sequence_status(no_model)[0] == "not_assessed"
+    # Even with a splice mechanism the screen had no model to classify with.
+    assert spliced_sequence_status(_row(reconstitution_class="no_transcript_model"))[0] == (
+        "not_assessed"
+    )
+    for unresolved in ("splice_site_unresolved", "frame_convention_dependent"):
+        assert spliced_sequence_status(_row(reconstitution_class=unresolved))[0] == "not_assessed"
+    # A measured class with a screen product is a real negative ...
+    measured = _row(reconstitution_class="not_split_on_both", junction_mechanism="mid_exon_dna")
+    assert spliced_sequence_status(measured)[0] == "no_chimeric_domain"
+    assert spliced_sequence_status(_row(reconstitution_class="out_of_frame"))[0] == (
+        "no_chimeric_domain"
+    )
+    # ... but not without one.
+    bare = _row(reconstitution_class="not_split_on_both", junction_mechanism="no_credible_product")
+    assert spliced_sequence_status(bare)[0] == "not_assessed"
+    assert spliced_sequence_status(_row(reconstitution_class="gap_or_deletion")) is None
+
+
+def test_missing_transcript_end_voids_qc_like_a_rejection():
+    from cfh.cohort.intron_splice_model import qc_exclusion
+
+    # PCAWG PLEKHM2::BCYRN1: the 3' transcript is non-coding.
+    columns = {
+        "five_prime_region": "intron",
+        "three_prime_region": "no_transcript_model",
+        "three_prime_location_reason": "ENST00000418539 is not protein coding",
+    }
+    reason = qc_exclusion(None, columns)
+    assert reason is not None and reason.startswith("transcript missing")
+    assert "ENST00000418539" in reason
+    clean = {"orientation_flag": "pass", "orientation_class": "sense_sense"}
+    clean |= {
+        c: "pass" if c.endswith("_flag") else "x" for c in fusion_qc.QC_COLUMNS if c not in clean
+    }
+    voided = fusion_qc.void_qc(clean, reason)
+    assert {voided[f] for f in ("orientation_flag", "readthrough_flag", "partner_sv_flag")} == {
+        "not_assessed"
+    }
+    assert voided["orientation_reason"] == reason
+    assert qc_exclusion("bad identity", columns) == "event rejected: bad identity"
+    assert (
+        qc_exclusion(None, {"five_prime_region": "intron", "three_prime_region": "coding_exon"})
+        is None
+    )
+
+
+def _tan_five(codon: str) -> TranscriptModel:
+    model = five_model()
+    cds = "ATG" + codon + model.cds_sequence[6:]
+    return TranscriptModel(
+        gene=model.gene,
+        transcript_id=model.transcript_id,
+        genome_build=model.genome_build,
+        strand=model.strand,
+        exons=model.exons,
+        cds_start=model.cds_start,
+        cds_end=model.cds_end,
+        cds_sequence=cds,
+        domains=model.domains,
+    )
+
+
+def test_possible_stop_in_the_kept_five_prime_cds_is_not_a_rescue():
+    from cfh.mapping.junction_translation import locate_breakpoint
+
+    # One in-frame acceptor at the start of the 3' CDS, zero inserted bases.
+    offset = locate_breakpoint(three_model(), 151).distance_to_downstream_exon_nt
+    calls = {}
+    for codon in ("TAN", "TAA", "TAC"):
+        calls[codon] = se._rescue(
+            _tan_five(codon),
+            160,
+            three_model(),
+            151,
+            "2",
+            FakeWindows({}),
+            "",
+            None,
+            [(8.0, offset, False)],
+        )
+    assert calls["TAC"][0] == "rescuing_acceptor_found"
+    assert calls["TAA"][0] == "no_rescuing_acceptor"
+    assert calls["TAN"][0] == "not_assessed"  # 7395365: rescuing_acceptor_found
+    assert any("could be a stop" in item for item in calls["TAN"][1])
+
+
+def test_possible_stop_in_the_fused_cds_makes_spliced_nmd_not_assessed():
+    three = three_exon_model()
+    for codon, expected in (("TAN", "not_assessed"), ("GCT", "assessed")):
+        cds = "ATG" + codon + five_model().cds_sequence[6:30] + three.cds_sequence[30:]
+        prediction = JunctionPrediction(
+            "FIVE",
+            "THREE3",
+            "GRCh37",
+            "both",
+            mechanism=MECHANISM_SPLICE,
+            five_prime_cds_retained=30,
+            three_prime_cds_start=31,
+            chimeric_cds=cds,
+        )
+        assert nmd.spliced_nmd(prediction, five_model(), three).status == expected
+
+
+def test_acceptor_in_a_noncoding_exon_before_the_cds_is_not_a_negative_rescue():
+    # Plus strand: 5' UTR exons 1 and 2, coding exon 3; the 3' break is in intron 1.
+    three = TranscriptModel(
+        gene="UTR3",
+        transcript_id="ENST00000000009",
+        genome_build="GRCh37",
+        strand=1,
+        exons=(TranscriptExon(1, 1, 30), TranscriptExon(2, 101, 130), TranscriptExon(3, 201, 260)),
+        cds_start=201,
+        cds_end=260,
+        cds_sequence="ATG" + "GCA" * 18 + "TGA",
+    )
+    rescue, detail = se._rescue(
+        five_model(), 160, three, 50, "2", FakeWindows({}), "", None, [(8.0, 10, False)]
+    )
+    assert rescue == "not_assessed"  # 7395365: no_rescuing_acceptor
+    assert "non-coding exon before the CDS" in detail[1]
+
+
+def test_no_transcript_model_screen_rows_are_not_a_negative_product_call():
+    from cfh.cohort.intron_splice_model import screen_product_fields
+
+    no_model = _row(
+        reconstitution_class="no_transcript_model", junction_mechanism="no_credible_product"
+    )
+    # 7395365: False and "no product predicted by the screen" (a negative-looking call).
+    assert screen_product_fields([no_model])["screen_predicts_product"] is None
+    assert spliced_product_basis(no_model).startswith("not_assessed")
+    unresolved = _row(
+        reconstitution_class="splice_site_unresolved", junction_mechanism="splice_site_unresolved"
+    )
+    assert screen_product_fields([unresolved])["screen_predicts_product"] is False
+    assert screen_product_fields([no_model, _row()])["screen_predicts_product"] is True

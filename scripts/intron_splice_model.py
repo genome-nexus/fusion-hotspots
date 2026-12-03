@@ -58,6 +58,7 @@ from cfh.cohort.intron_splice_model import (
     EVENT_REJECTION_COLUMN,
     PROBLEM_MISSING,
     PROBLEM_REJECTED,
+    QC_EXCLUSION_COLUMN,
     EndInput,
     EventContext,
     contested_identity,
@@ -68,13 +69,18 @@ from cfh.cohort.intron_splice_model import (
     family_retained_status,
     family_row_fields,
     in_product_scope,
+    qc_exclusion,
     screen_product_fields,
     void_contested_ends,
 )
 from cfh.cohort.retained_sequence import STATUS_NOT_ASSESSED as RETAINED_NOT_ASSESSED
-from cfh.cohort.retained_sequence import RetainedRecord, retained_record
+from cfh.cohort.retained_sequence import (
+    RetainedRecord,
+    retained_record,
+    spliced_sequence_status,
+)
 from cfh.domain_function.pfam_hmm import fetch_pfam_release
-from cfh.domain_function.record import TRANSLATED_CLASSES, ChimeraRecord, build_core
+from cfh.domain_function.record import ChimeraRecord, build_core
 from cfh.domain_function.run import assess_all, load_hmms, load_structures, write_tsv
 from cfh.domain_function.uniprot import UniProtClient
 from cfh.mapping.breakpoint_context import parse_strand, valid_gene_id
@@ -606,10 +612,12 @@ def events_stage(cohort: str, workers: int) -> None:
     for key, event in grouped.items():
         first = event[0]
         rejection = event_rejection(event)
+        exclusion = qc_exclusion(rejection, computed[key])
         new = {
             **computed[key],
-            **void_qc(qc[key], rejection),
+            **void_qc(qc[key], exclusion),
             EVENT_REJECTION_COLUMN: rejection or "",
+            QC_EXCLUSION_COLUMN: exclusion or "",
         }
         events.append(
             {
@@ -888,7 +896,7 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
             ),
         },
         "qc": {
-            flag: _count((e[flag] for e in events if not e[REJECTION_COLUMN]))
+            flag: _count((e[flag] for e in events if not e[QC_EXCLUSION_COLUMN]))
             for flag in (
                 "orientation_flag",
                 "orientation_class",
@@ -901,10 +909,13 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
                 Counter(
                     e["partner_sv_kind"]
                     for e in events
-                    if not e[REJECTION_COLUMN] and e["partner_sv_flag"] == "flagged"
+                    if not e[QC_EXCLUSION_COLUMN] and e["partner_sv_flag"] == "flagged"
                 )
             ),
             "rejected_events_not_counted": len(rejected_events),
+            "missing_transcript_events_not_counted": sum(
+                bool(e[QC_EXCLUSION_COLUMN]) and not e[REJECTION_COLUMN] for e in events
+            ),
         },
         **additions_summary(events),
     }
@@ -1041,7 +1052,8 @@ def sequence_stage(cohort: str) -> None:
             "pfam_family": family_id,
             "screen_class": row["reconstitution_class"],
         }
-        if row["reconstitution_class"] in TRANSLATED_CLASSES:
+        untranslated = spliced_sequence_status(row)
+        if untranslated is None:
             core, problem = build_core(row, source)
             if core is not None:
                 records[core.record_id] = core
@@ -1053,9 +1065,8 @@ def sequence_stage(cohort: str) -> None:
         else:
             entry.update(
                 spliced_record=None,
-                spliced_status="no_chimeric_domain",
-                spliced_reason=f"screen class {row['reconstitution_class']} has no in-frame "
-                "chimeric domain (the sequence layer scores translated classes only)",
+                spliced_status=untranslated[0],
+                spliced_reason=untranslated[1],
             )
         if event["retained_status"] != "assessed":
             outcome = RetainedRecord(
@@ -1248,15 +1259,56 @@ def _rescue_kind(item: str) -> str:
     return "other"
 
 
-def review_audit_stage() -> None:
-    """Before/after of review round 2, from the committed outputs at REVIEW_BASE_COMMIT."""
-    out: dict[str, Any] = {"base_commit": REVIEW_BASE_COMMIT, "cohorts": {}}
+REVIEW_ROUNDS = {
+    "round2": (REVIEW_BASE_COMMIT, "review_round2_changes.summary.json"),
+    "round3": (
+        "7395365cdc31b37aa47385af7cd4759645a03b1b",
+        "review_round3_changes.summary.json",
+    ),
+}
+TRANSITION_COLUMNS = (
+    "orientation_flag",
+    "readthrough_flag",
+    "partner_sv_flag",
+    "screen_predicts_product",
+    "spliced_product_basis",
+    "cryptic_acceptor_rescue",
+    "spliced_nmd_status",
+    "retained_nmd_status",
+    "retained_status",
+    "splice_evidence_status",
+    "five_prime_donor_status",
+    "three_prime_acceptor_status",
+    "spliced_breakpoint_status",
+    "retained_breakpoint_status",
+)
+
+
+def _transitions(
+    old: list[dict[str, str]], new: list[dict[str, str]], columns: tuple[str, ...]
+) -> dict[str, dict[str, int]]:
+    found = {}
+    for column in columns:
+        moved = _count(
+            f"{a.get(column, '')} -> {b.get(column, '')}"
+            for a, b in zip(old, new, strict=True)
+            if a.get(column, "") != b.get(column, "")
+        )
+        if moved:
+            found[column] = moved
+    return found
+
+
+def review_audit_stage(round_name: str) -> None:
+    """Before/after of one review round, from the committed outputs at its base commit."""
+    base_commit, out_name = REVIEW_ROUNDS[round_name]
+    out: dict[str, Any] = {"base_commit": base_commit, "cohorts": {}}
     for cohort in KEY_COLUMNS:
         events_path = OUT / f"{cohort}.events.tsv.gz"
         family_path = OUT / f"{cohort}.family_rows.tsv.gz"
-        old = _rows_at(REVIEW_BASE_COMMIT, str(events_path))
+        old = _rows_at(base_commit, str(events_path))
         new = read_rows(require(events_path))
-        old_family = _rows_at(REVIEW_BASE_COMMIT, str(family_path))
+        old_family = _rows_at(base_commit, str(family_path))
         new_family = read_rows(require(family_path))
         if [e["event_key"] for e in old] != [e["event_key"] for e in new]:
             raise ValueError(f"{cohort}: event order changed")
@@ -1314,7 +1366,34 @@ def review_audit_stage() -> None:
             for r in new_family
             if r[EVENT_REJECTION_COLUMN] and not r[REJECTION_COLUMN]
         ]
+        missing = [
+            (a, b)
+            for a, b in zip(old, new, strict=True)
+            if (b.get(QC_EXCLUSION_COLUMN) or "").startswith("transcript missing")
+        ]
         out["cohorts"][cohort] = {
+            "event_transitions": _transitions(old, new, TRANSITION_COLUMNS),
+            "family_row_transitions": _transitions(
+                old_family, new_family, ("spliced_product_basis", "cryptic_acceptor_rescue")
+            ),
+            "missing_transcript_events": len(missing),
+            "qc_on_missing_transcript_events": {
+                flag: {
+                    "pass_before": sum(a[flag] == "pass" for a, _ in missing),
+                    "flagged_before": sum(a[flag] == "flagged" for a, _ in missing),
+                    "not_assessed_before": sum(a[flag] == "not_assessed" for a, _ in missing),
+                    "pass_after": sum(b[flag] == "pass" for _, b in missing),
+                    "flagged_after": sum(b[flag] == "flagged" for _, b in missing),
+                }
+                for flag in ("orientation_flag", "readthrough_flag", "partner_sv_flag")
+            },
+            "events_with_three_passes_before_voided": sum(
+                all(
+                    a[f] == "pass"
+                    for f in ("orientation_flag", "readthrough_flag", "partner_sv_flag")
+                )
+                for a, _ in missing
+            ),
             "rejected_events": len(rejected),
             "qc_on_rejected_events": qc,
             "rejected_events_publishing_a_screen_product_before": product,
@@ -1349,14 +1428,38 @@ def review_audit_stage() -> None:
                 ),
             },
         }
+        old_sequence = _rows_at(base_commit, str(OUT / f"{cohort}.sequence_layer.tsv.gz"))
+        new_sequence = read_rows(require(OUT / f"{cohort}.sequence_layer.tsv.gz"))
+        out["cohorts"][cohort]["sequence_spliced_status_by_screen_class"] = _count(
+            f"{a['screen_class']}: {a['spliced_status']} -> {b['spliced_status']}"
+            for a, b in zip(old_sequence, new_sequence, strict=True)
+            if a["spliced_status"] != b["spliced_status"]
+        )
+        for name in ("sequence_layer.summary.json",):
+            then = json.loads(
+                subprocess.run(
+                    ["git", "show", f"{base_commit}:{OUT / f'{cohort}.{name}'}"],
+                    capture_output=True,
+                    check=True,
+                ).stdout
+            )
+            now = json.loads((OUT / f"{cohort}.{name}").read_text())
+            out["cohorts"][cohort]["sequence_summary_before_after"] = {
+                key: {"before": then.get(key), "after": now.get(key)}
+                for key in (
+                    "spliced_status",
+                    "spliced_tier",
+                    "spliced_vs_retained",
+                    "retained_status",
+                )
+                if then.get(key) != now.get(key)
+            }
         for suffix in ("sequence_layer", "sequence_layer_metrics"):
             path = OUT / f"{cohort}.{suffix}.tsv.gz"
             out["cohorts"][cohort][f"{suffix}_vs_review_base"] = _column_changes(
-                _rows_at(REVIEW_BASE_COMMIT, str(path)), read_rows(require(path))
+                _rows_at(base_commit, str(path)), read_rows(require(path))
             )
-    (OUT / "review_round2_changes.summary.json").write_text(
-        json.dumps(out, indent=2, sort_keys=True) + "\n"
-    )
+    (OUT / out_name).write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
     log("review audit done")
 
 
@@ -1638,7 +1741,10 @@ def manifest_stage() -> None:
             "msk_impact_50k_2026",
             "uv run python scripts/intron_splice_model.py --stage sequence --cohort pcawg_tcga_sv",
             "uv run python scripts/intron_splice_model.py --stage orientation-audit",
-            "uv run python scripts/intron_splice_model.py --stage review-audit",
+            "uv run python scripts/intron_splice_model.py --stage review-audit "
+            "--review-round round2  # recorded at 7395365; not rerun after round 3",
+            "uv run python scripts/intron_splice_model.py --stage review-audit "
+            "--review-round round3",
             "uv run python scripts/intron_splice_model.py --stage census --extra-genes FEV",
             "uv run python scripts/intron_splice_model.py --stage manifest",
             "uv run python scripts/intron_splice_model_report.py",
@@ -1662,6 +1768,7 @@ if __name__ == "__main__":
         required=True,
     )
     parser.add_argument("--cohort", choices=tuple(KEY_COLUMNS))
+    parser.add_argument("--review-round", choices=tuple(REVIEW_ROUNDS), default="round3")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--extra-genes", nargs="*", default=[])
     args = parser.parse_args()
@@ -1676,7 +1783,7 @@ if __name__ == "__main__":
     elif args.stage == "orientation-audit":
         orientation_audit_stage()
     elif args.stage == "review-audit":
-        review_audit_stage()
+        review_audit_stage(args.review_round)
     elif args.stage == "census":
         census_stage(args.extra_genes)
     else:

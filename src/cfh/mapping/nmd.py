@@ -28,13 +28,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from cfh.mapping.intron_retention import stop_scan
 from cfh.mapping.junction_translation import (
     MECHANISM_MID_EXON,
     MECHANISM_SPLICE,
     JunctionPrediction,
     TranscriptModel,
     transcript_model_problem,
-    translate,
 )
 
 NMD_THRESHOLD_NT = 50
@@ -179,8 +179,13 @@ def spliced_nmd(
         for index, (first, last) in enumerate(three_bounds)
         if index < len(three_bounds) - 1 and last >= three_first
     ]
-    stop = translate(prediction.chimeric_cds).find("*")
-    if stop < 0:
+    stop, ambiguous = stop_scan(prediction.chimeric_cds)
+    if ambiguous is not None:
+        return not_assessed(
+            f"codon {ambiguous + 1} of the fused coding sequence has a base outside ACGT and "
+            "could be a stop: the first stop cannot be placed"
+        )
+    if stop is None:
         return not_assessed(
             "no stop codon within the fused coding sequence; the 3' UTR sequence it would "
             "read into is not modelled"
