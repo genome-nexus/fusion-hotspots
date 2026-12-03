@@ -159,16 +159,16 @@
       "not_assessed": 5
     },
     "cryptic_acceptor_rescue": {
-      "no_rescuing_acceptor": 26,
-      "not_assessed": 19,
+      "no_rescuing_acceptor": 23,
+      "not_assessed": 22,
       "rescuing_acceptor_found": 8
     },
     "events_in_product_scope": 53,
     "family_rows": 90,
     "family_rows_spliced_basis": {
       "direct DNA join of two coding exons (no splicing assumed)": 17,
-      "no product predicted by the screen": 17,
       "no spliced product: a break is inside the splice site it relies on": 1,
+      "not_assessed: the screen had no transcript model, so it made no prediction": 17,
       "predicted, assumes canonical splicing": 55
     },
     "retained_any_domain_in_model_before_nmd": {
@@ -206,29 +206,30 @@
     }
   },
   "qc": {
+    "missing_transcript_events_not_counted": 73,
     "orientation_class": {
-      "None": 218,
+      "None": 187,
       "five_to_five": 2,
-      "sense_sense": 4979,
+      "sense_sense": 4937,
       "three_to_three": 1
     },
     "orientation_flag": {
       "flagged": 3,
-      "not_assessed": 218,
-      "pass": 4979
+      "not_assessed": 187,
+      "pass": 4937
     },
     "partner_sv_flag": {
       "flagged": 6,
-      "not_assessed": 26,
-      "pass": 5168
+      "not_assessed": 20,
+      "pass": 5101
     },
     "partner_sv_kind": {
       "reciprocal": 6
     },
     "readthrough_flag": {
-      "flagged": 181,
-      "not_assessed": 142,
-      "pass": 4877
+      "flagged": 176,
+      "not_assessed": 116,
+      "pass": 4835
     },
     "rejected_events_not_counted": 0
   },

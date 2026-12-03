@@ -8,6 +8,9 @@
     "ETV6": 8,
     "FGFR2": 24
   },
+  "of_those_events_qc_now_void": {
+    "transcript missing": 4
+  },
   "of_which_symbols_swapped_relative_to_site_coordinates": 927,
   "orientation_class_after": {
     "None": 218,
@@ -22,6 +25,12 @@
     "sense_sense_reversed_partners": 927,
     "three_to_three": 2
   },
+  "orientation_class_exported_now": {
+    "None": 260,
+    "five_to_five": 2,
+    "sense_sense": 4937,
+    "three_to_three": 1
+  },
   "orientation_flag_after": {
     "flagged": 3,
     "not_assessed": 218,
@@ -32,12 +41,18 @@
     "not_assessed": 159,
     "pass": 4109
   },
+  "orientation_flag_exported_now": {
+    "flagged": 3,
+    "not_assessed": 260,
+    "pass": 4937
+  },
   "raw_sv_symbol_layout": {
     "description_names_no_symbol_or_one_side_only": 1326,
     "same_gene_or_blank_symbol": 8213,
     "symbols_in_site_order": 4809,
     "symbols_swapped_relative_to_sites": 1439
   },
+  "site_order_result_commit": "7395365cdc31b37aa47385af7cd4759645a03b1b",
   "sv_class_and_connection": {
     "DELETION 3to5": 508,
     "DUPLICATION 5to3": 274,

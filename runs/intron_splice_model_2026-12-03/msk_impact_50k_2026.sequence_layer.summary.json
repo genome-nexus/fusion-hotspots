@@ -38,17 +38,21 @@
     "U7_junction_outside_hit": 17
   },
   "spliced_status": {
-    "no_chimeric_domain": 88,
+    "no_chimeric_domain": 69,
+    "not_assessed": 19,
     "record": 2
   },
   "spliced_tier": {
     "uncertain": 2
   },
   "spliced_vs_retained": {
-    "no_chimeric_domain | domain_absent": 37,
+    "no_chimeric_domain | domain_absent": 34,
     "no_chimeric_domain | likely_broken": 5,
-    "no_chimeric_domain | not_assessed": 28,
-    "no_chimeric_domain | uncertain": 18,
+    "no_chimeric_domain | not_assessed": 14,
+    "no_chimeric_domain | uncertain": 16,
+    "not_assessed | domain_absent": 3,
+    "not_assessed | not_assessed": 14,
+    "not_assessed | uncertain": 2,
     "uncertain | not_assessed": 2
   },
   "uniprot_genes_without_entry": [],

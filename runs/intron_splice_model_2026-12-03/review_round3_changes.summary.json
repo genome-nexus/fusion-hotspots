@@ -1,0 +1,497 @@
+{
+  "base_commit": "7395365cdc31b37aa47385af7cd4759645a03b1b",
+  "cohorts": {
+    "msk_impact_50k_2026": {
+      "accepted_rows_of_rejected_events_event_keys": [],
+      "accepted_rows_of_rejected_events_with_support_voided": 0,
+      "columns_vs_before_additions": {
+        "events": {
+          "columns_after": 125,
+          "columns_before": 97,
+          "columns_removed": [],
+          "rows": 5200,
+          "rows_changed_by_column": {
+            "alternative_convention_retained_reason": 5147,
+            "cryptic_acceptor_rescue": 12,
+            "cryptic_acceptor_rescue_detail": 12,
+            "orientation_class": 1024,
+            "orientation_flag": 1024,
+            "orientation_reason": 1163,
+            "partner_sv_flag": 67,
+            "partner_sv_reason": 73,
+            "readthrough_flag": 47,
+            "readthrough_reason": 73,
+            "retained_reason": 5147,
+            "splice_evidence_reason": 5147,
+            "spliced_product_basis": 27
+          }
+        },
+        "family_rows": {
+          "columns_after": 174,
+          "columns_before": 146,
+          "columns_removed": [],
+          "rows": 90,
+          "rows_changed_by_column": {
+            "cryptic_acceptor_rescue": 20,
+            "cryptic_acceptor_rescue_detail": 20,
+            "orientation_class": 9,
+            "orientation_flag": 9,
+            "orientation_reason": 11,
+            "spliced_product_basis": 17
+          }
+        }
+      },
+      "columns_vs_review_base": {
+        "events": {
+          "columns_after": 125,
+          "columns_before": 124,
+          "columns_removed": [],
+          "rows": 5200,
+          "rows_changed_by_column": {
+            "cryptic_acceptor_rescue": 3,
+            "cryptic_acceptor_rescue_detail": 3,
+            "orientation_class": 42,
+            "orientation_flag": 42,
+            "orientation_reason": 73,
+            "partner_sv_flag": 67,
+            "partner_sv_reason": 73,
+            "readthrough_flag": 47,
+            "readthrough_reason": 73,
+            "screen_predicts_product": 27,
+            "spliced_product_basis": 27
+          }
+        },
+        "family_rows": {
+          "columns_after": 174,
+          "columns_before": 173,
+          "columns_removed": [],
+          "rows": 90,
+          "rows_changed_by_column": {
+            "cryptic_acceptor_rescue": 8,
+            "cryptic_acceptor_rescue_detail": 8,
+            "spliced_product_basis": 17
+          }
+        }
+      },
+      "event_transitions": {
+        "cryptic_acceptor_rescue": {
+          "no_rescuing_acceptor -> not_assessed": 3
+        },
+        "orientation_flag": {
+          "pass -> not_assessed": 42
+        },
+        "partner_sv_flag": {
+          "pass -> not_assessed": 67
+        },
+        "readthrough_flag": {
+          "flagged -> not_assessed": 5,
+          "pass -> not_assessed": 42
+        },
+        "screen_predicts_product": {
+          "False -> ": 27
+        },
+        "spliced_product_basis": {
+          "no product predicted by the screen -> not_assessed: the screen had no transcript model, so it made no prediction": 27
+        }
+      },
+      "events_with_three_passes_before_voided": 39,
+      "family_row_transitions": {
+        "cryptic_acceptor_rescue": {
+          "no_rescuing_acceptor -> not_assessed": 8
+        },
+        "spliced_product_basis": {
+          "no product predicted by the screen -> not_assessed: the screen had no transcript model, so it made no prediction": 17
+        }
+      },
+      "missing_transcript_events": 73,
+      "named_case_changes": [
+        {
+          "changes": {
+            "screen_predicts_product": [
+              "False",
+              ""
+            ],
+            "spliced_product_basis": [
+              "no product predicted by the screen",
+              "not_assessed: the screen had no transcript model, so it made no prediction"
+            ]
+          },
+          "fusion": "CDKN2B::CDKN2A",
+          "sample": "P-0031864-T01-IM6"
+        },
+        {
+          "changes": {
+            "screen_predicts_product": [
+              "False",
+              ""
+            ],
+            "spliced_product_basis": [
+              "no product predicted by the screen",
+              "not_assessed: the screen had no transcript model, so it made no prediction"
+            ]
+          },
+          "fusion": "GABPA::ERG",
+          "sample": "P-0023818-T01-IM6"
+        }
+      ],
+      "product_breakpoint_status_transitions": {
+        "retained": {},
+        "spliced": {}
+      },
+      "product_scope_true_on_rejected_events_before": 0,
+      "qc_on_missing_transcript_events": {
+        "orientation_flag": {
+          "flagged_after": 0,
+          "flagged_before": 0,
+          "not_assessed_before": 31,
+          "pass_after": 0,
+          "pass_before": 42
+        },
+        "partner_sv_flag": {
+          "flagged_after": 0,
+          "flagged_before": 0,
+          "not_assessed_before": 6,
+          "pass_after": 0,
+          "pass_before": 67
+        },
+        "readthrough_flag": {
+          "flagged_after": 0,
+          "flagged_before": 5,
+          "not_assessed_before": 26,
+          "pass_after": 0,
+          "pass_before": 42
+        }
+      },
+      "qc_on_rejected_events": {
+        "orientation_flag": {
+          "flagged_after": 0,
+          "flagged_before": 0,
+          "pass_after": 0,
+          "pass_before": 0
+        },
+        "partner_sv_flag": {
+          "flagged_after": 0,
+          "flagged_before": 0,
+          "pass_after": 0,
+          "pass_before": 0
+        },
+        "readthrough_flag": {
+          "flagged_after": 0,
+          "flagged_before": 0,
+          "pass_after": 0,
+          "pass_before": 0
+        }
+      },
+      "rejected_events": 0,
+      "rejected_events_publishing_a_screen_product_before": [],
+      "rescue_transitions": {
+        "no_rescuing_acceptor -> not_assessed": 3
+      },
+      "rescue_unassessed_kinds": {
+        "acceptor past a non-final coding exon (previously skipped silently)": 3
+      },
+      "retained_status_transitions": {},
+      "sequence_layer_metrics_vs_review_base": {
+        "columns_after": 148,
+        "columns_before": 148,
+        "columns_removed": [],
+        "rows": 24,
+        "rows_changed_by_column": {}
+      },
+      "sequence_layer_vs_review_base": {
+        "columns_after": 35,
+        "columns_before": 35,
+        "columns_removed": [],
+        "rows": 90,
+        "rows_changed_by_column": {
+          "spliced_reason": 19,
+          "spliced_status": 19,
+          "spliced_tier": 19
+        }
+      },
+      "sequence_spliced_status_by_screen_class": {
+        "frame_convention_dependent: no_chimeric_domain -> not_assessed": 1,
+        "no_transcript_model: no_chimeric_domain -> not_assessed": 17,
+        "splice_site_unresolved: no_chimeric_domain -> not_assessed": 1
+      },
+      "sequence_summary_before_after": {
+        "spliced_status": {
+          "after": {
+            "no_chimeric_domain": 69,
+            "not_assessed": 19,
+            "record": 2
+          },
+          "before": {
+            "no_chimeric_domain": 88,
+            "record": 2
+          }
+        },
+        "spliced_vs_retained": {
+          "after": {
+            "no_chimeric_domain | domain_absent": 34,
+            "no_chimeric_domain | likely_broken": 5,
+            "no_chimeric_domain | not_assessed": 14,
+            "no_chimeric_domain | uncertain": 16,
+            "not_assessed | domain_absent": 3,
+            "not_assessed | not_assessed": 14,
+            "not_assessed | uncertain": 2,
+            "uncertain | not_assessed": 2
+          },
+          "before": {
+            "no_chimeric_domain | domain_absent": 37,
+            "no_chimeric_domain | likely_broken": 5,
+            "no_chimeric_domain | not_assessed": 28,
+            "no_chimeric_domain | uncertain": 18,
+            "uncertain | not_assessed": 2
+          }
+        }
+      },
+      "splice_site_status_transitions": {}
+    },
+    "pcawg_tcga_sv": {
+      "accepted_rows_of_rejected_events_event_keys": [
+        "1021b60d-f7b2-43b0-b2cc-f282d619d533|SVMERGE600|C2|CFB",
+        "1021b60d-f7b2-43b0-b2cc-f282d619d533|SVMERGE600|CFB|C2",
+        "2bde43e2-fd4e-413e-adc7-c50bca75d358|SVMERGE102|ZNF763|ZNF439",
+        "44eebc04-c027-45ae-beca-c4012b494f29|SVMERGE22|CFB|C2",
+        "7a921087-8e62-4a93-a757-fd8cdbe1eb8f|SVMERGE291|ZNF177|ZNF559",
+        "7a921087-8e62-4a93-a757-fd8cdbe1eb8f|SVMERGE291|ZNF559|ZNF177",
+        "88e35d25-d98d-4576-8ebe-1cd74010ecd8|SVMERGE56|ZNF788|ZNF69",
+        "a2e67393-50d7-4bcc-9bbd-c695086a936a|SVMERGE93|F11R|PVRL4"
+      ],
+      "accepted_rows_of_rejected_events_with_support_voided": 19,
+      "columns_vs_before_additions": {
+        "events": {
+          "columns_after": 125,
+          "columns_before": 97,
+          "columns_removed": [],
+          "rows": 20099,
+          "rows_changed_by_column": {
+            "alternative_convention_retained_reason": 12384,
+            "cryptic_acceptor_rescue": 406,
+            "cryptic_acceptor_rescue_detail": 406,
+            "orientation_class": 7638,
+            "orientation_flag": 7638,
+            "orientation_reason": 8525,
+            "partner_sv_flag": 8525,
+            "partner_sv_kind": 1392,
+            "partner_sv_reason": 8525,
+            "product_scope": 8,
+            "readthrough_flag": 8525,
+            "readthrough_reason": 8525,
+            "retained_reason": 12384,
+            "splice_evidence_reason": 12384,
+            "spliced_product_basis": 7232
+          }
+        },
+        "family_rows": {
+          "columns_after": 208,
+          "columns_before": 180,
+          "columns_removed": [],
+          "rows": 1247,
+          "rows_changed_by_column": {
+            "cryptic_acceptor_rescue": 729,
+            "cryptic_acceptor_rescue_detail": 729,
+            "orientation_class": 38,
+            "orientation_flag": 38,
+            "orientation_reason": 108,
+            "partner_sv_flag": 108,
+            "partner_sv_kind": 14,
+            "partner_sv_reason": 108,
+            "product_scope": 38,
+            "readthrough_flag": 108,
+            "readthrough_reason": 108,
+            "spliced_product_basis": 368
+          }
+        }
+      },
+      "columns_vs_review_base": {
+        "events": {
+          "columns_after": 125,
+          "columns_before": 124,
+          "columns_removed": [],
+          "rows": 20099,
+          "rows_changed_by_column": {
+            "cryptic_acceptor_rescue": 8,
+            "cryptic_acceptor_rescue_detail": 8,
+            "orientation_class": 1392,
+            "orientation_flag": 1392,
+            "orientation_reason": 1462,
+            "partner_sv_flag": 1462,
+            "partner_sv_kind": 223,
+            "partner_sv_reason": 1462,
+            "readthrough_flag": 1462,
+            "readthrough_reason": 1462,
+            "screen_predicts_product": 169,
+            "spliced_product_basis": 169
+          }
+        },
+        "family_rows": {
+          "columns_after": 208,
+          "columns_before": 207,
+          "columns_removed": [],
+          "rows": 1247,
+          "rows_changed_by_column": {
+            "cryptic_acceptor_rescue": 15,
+            "cryptic_acceptor_rescue_detail": 15,
+            "spliced_product_basis": 260
+          }
+        }
+      },
+      "event_transitions": {
+        "cryptic_acceptor_rescue": {
+          "no_rescuing_acceptor -> not_assessed": 8
+        },
+        "orientation_flag": {
+          "pass -> not_assessed": 1392
+        },
+        "partner_sv_flag": {
+          "flagged -> not_assessed": 223,
+          "pass -> not_assessed": 1239
+        },
+        "readthrough_flag": {
+          "flagged -> not_assessed": 115,
+          "pass -> not_assessed": 1347
+        },
+        "screen_predicts_product": {
+          "False -> ": 169
+        },
+        "spliced_product_basis": {
+          "no product predicted by the screen -> not_assessed: the screen had no transcript model, so it made no prediction": 169
+        }
+      },
+      "events_with_three_passes_before_voided": 1114,
+      "family_row_transitions": {
+        "cryptic_acceptor_rescue": {
+          "no_rescuing_acceptor -> not_assessed": 15
+        },
+        "spliced_product_basis": {
+          "no product predicted by the screen -> not_assessed: the screen had no transcript model, so it made no prediction": 260
+        }
+      },
+      "missing_transcript_events": 1462,
+      "named_case_changes": [],
+      "product_breakpoint_status_transitions": {
+        "retained": {},
+        "spliced": {}
+      },
+      "product_scope_true_on_rejected_events_before": 0,
+      "qc_on_missing_transcript_events": {
+        "orientation_flag": {
+          "flagged_after": 0,
+          "flagged_before": 0,
+          "not_assessed_before": 70,
+          "pass_after": 0,
+          "pass_before": 1392
+        },
+        "partner_sv_flag": {
+          "flagged_after": 0,
+          "flagged_before": 223,
+          "not_assessed_before": 0,
+          "pass_after": 0,
+          "pass_before": 1239
+        },
+        "readthrough_flag": {
+          "flagged_after": 0,
+          "flagged_before": 115,
+          "not_assessed_before": 0,
+          "pass_after": 0,
+          "pass_before": 1347
+        }
+      },
+      "qc_on_rejected_events": {
+        "orientation_flag": {
+          "flagged_after": 0,
+          "flagged_before": 0,
+          "pass_after": 0,
+          "pass_before": 0
+        },
+        "partner_sv_flag": {
+          "flagged_after": 0,
+          "flagged_before": 0,
+          "pass_after": 0,
+          "pass_before": 0
+        },
+        "readthrough_flag": {
+          "flagged_after": 0,
+          "flagged_before": 0,
+          "pass_after": 0,
+          "pass_before": 0
+        }
+      },
+      "rejected_events": 7063,
+      "rejected_events_publishing_a_screen_product_before": [],
+      "rescue_transitions": {
+        "no_rescuing_acceptor -> not_assessed": 8
+      },
+      "rescue_unassessed_kinds": {
+        "acceptor in a non-coding exon before the CDS (previously called negative)": 5,
+        "acceptor past a non-final coding exon (previously skipped silently)": 3
+      },
+      "retained_status_transitions": {},
+      "sequence_layer_metrics_vs_review_base": {
+        "columns_after": 148,
+        "columns_before": 148,
+        "columns_removed": [],
+        "rows": 204,
+        "rows_changed_by_column": {}
+      },
+      "sequence_layer_vs_review_base": {
+        "columns_after": 35,
+        "columns_before": 35,
+        "columns_removed": [],
+        "rows": 1134,
+        "rows_changed_by_column": {
+          "spliced_reason": 967,
+          "spliced_status": 967,
+          "spliced_tier": 967
+        }
+      },
+      "sequence_spliced_status_by_screen_class": {
+        "no_transcript_model: no_chimeric_domain -> not_assessed": 963,
+        "splice_site_unresolved: no_chimeric_domain -> not_assessed": 4
+      },
+      "sequence_summary_before_after": {
+        "spliced_status": {
+          "after": {
+            "no_chimeric_domain": 160,
+            "not_assessed": 967,
+            "record": 7
+          },
+          "before": {
+            "no_chimeric_domain": 1127,
+            "record": 7
+          }
+        },
+        "spliced_vs_retained": {
+          "after": {
+            "likely_broken | likely_broken": 4,
+            "no_chimeric_domain | domain_absent": 74,
+            "no_chimeric_domain | likely_broken": 24,
+            "no_chimeric_domain | likely_intact": 2,
+            "no_chimeric_domain | not_assessed": 3,
+            "no_chimeric_domain | uncertain": 57,
+            "not_assessed | domain_absent": 116,
+            "not_assessed | likely_broken": 36,
+            "not_assessed | likely_intact": 1,
+            "not_assessed | not_assessed": 231,
+            "not_assessed | uncertain": 583,
+            "uncertain | likely_broken": 1,
+            "uncertain | uncertain": 2
+          },
+          "before": {
+            "likely_broken | likely_broken": 4,
+            "no_chimeric_domain | domain_absent": 190,
+            "no_chimeric_domain | likely_broken": 60,
+            "no_chimeric_domain | likely_intact": 3,
+            "no_chimeric_domain | not_assessed": 234,
+            "no_chimeric_domain | uncertain": 640,
+            "uncertain | likely_broken": 1,
+            "uncertain | uncertain": 2
+          }
+        }
+      },
+      "splice_site_status_transitions": {}
+    }
+  }
+}

@@ -52,7 +52,8 @@
     "U8_domain_split": 2
   },
   "spliced_status": {
-    "no_chimeric_domain": 1127,
+    "no_chimeric_domain": 160,
+    "not_assessed": 967,
     "record": 7
   },
   "spliced_tier": {
@@ -61,11 +62,16 @@
   },
   "spliced_vs_retained": {
     "likely_broken | likely_broken": 4,
-    "no_chimeric_domain | domain_absent": 190,
-    "no_chimeric_domain | likely_broken": 60,
-    "no_chimeric_domain | likely_intact": 3,
-    "no_chimeric_domain | not_assessed": 234,
-    "no_chimeric_domain | uncertain": 640,
+    "no_chimeric_domain | domain_absent": 74,
+    "no_chimeric_domain | likely_broken": 24,
+    "no_chimeric_domain | likely_intact": 2,
+    "no_chimeric_domain | not_assessed": 3,
+    "no_chimeric_domain | uncertain": 57,
+    "not_assessed | domain_absent": 116,
+    "not_assessed | likely_broken": 36,
+    "not_assessed | likely_intact": 1,
+    "not_assessed | not_assessed": 231,
+    "not_assessed | uncertain": 583,
     "uncertain | likely_broken": 1,
     "uncertain | uncertain": 2
   },

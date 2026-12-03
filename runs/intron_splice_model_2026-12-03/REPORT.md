@@ -68,9 +68,9 @@ For each event in scope, the retained-intron product is built from the same DNA 
 The three 'before NMD' columns describe the modelled sequence only and are **not** evidence that a domain survives: an NMD-predicted product (`likely_not_translated`, see *Follow-up additions, A*) is not expected to be translated. Only the 'domain survives NMD' column (`retained_domain_survival_evidence = yes`) counts as surviving-domain evidence.
 
 - PCAWG TCGA SV: not applicable — a break is outside the coding region or in a UTR: 62, neither break is intronic: 10; not assessed — ENST00000502978 exon structure gives a 1033 nt CDS but its sequence is 1035 nt: 2, ENST00000605528 CDS length 859 is not a whole codon: 2, a partner has no located transcript: 3, missing or invalid chromosome or breakpoint: 77. Window fetch failures recorded: 0.
-  Family rows by `spliced_product_basis`: 'direct DNA join of two coding exons (no splicing assumed)' 2, 'no product predicted by the screen' 260, 'no spliced product: a break is inside the splice site it relies on' 4, 'predicted, assumes canonical splicing' 873.
+  Family rows by `spliced_product_basis`: 'direct DNA join of two coding exons (no splicing assumed)' 2, 'no spliced product: a break is inside the splice site it relies on' 4, 'not_assessed: the screen had no transcript model, so it made no prediction' 260, 'predicted, assumes canonical splicing' 873.
 - MSK-IMPACT 50k: not applicable — a break is outside the coding region or in a UTR: 3, neither break is intronic: 8; not assessed — a partner has no located transcript: 1, missing or invalid chromosome or breakpoint: 4. Window fetch failures recorded: 0.
-  Family rows by `spliced_product_basis`: 'direct DNA join of two coding exons (no splicing assumed)' 17, 'no product predicted by the screen' 17, 'no spliced product: a break is inside the splice site it relies on' 1, 'predicted, assumes canonical splicing' 55.
+  Family rows by `spliced_product_basis`: 'direct DNA join of two coding exons (no splicing assumed)' 17, 'no spliced product: a break is inside the splice site it relies on' 1, 'not_assessed: the screen had no transcript model, so it made no prediction' 17, 'predicted, assumes canonical splicing' 55.
 
 The alternative coordinate convention (3' reported base dropped) is reported in `alternative_convention_retained_*`; first-stop region agrees with the default convention on 496 of 496 PCAWG TCGA SV events, 37 of 37 MSK-IMPACT 50k events.
 
@@ -107,32 +107,32 @@ Scope: the same product scope as section 2 (accepted events with an accepted sha
 
 | Cohort | events in scope | assessed | donor altered by the join | acceptor altered by the join | events with a cryptic donor >= 3 | with a cryptic acceptor >= 3 | with an in-frame rescuing cryptic acceptor | no rescuing acceptor (every candidate assessed) | rescue not assessed |
 |---|---|---|---|---|---|---|---|---|---|
-| PCAWG TCGA SV | 652 | 568 | 0 of 510 (0 weaker) | 3 of 541 (3 weaker) | 181 | 532 | 6 | 94 | 552 |
-| MSK-IMPACT 50k | 53 | 48 | 1 of 30 (1 weaker) | 1 of 27 (1 weaker) | 31 | 40 | 8 | 26 | 19 |
+| PCAWG TCGA SV | 652 | 568 | 0 of 510 (0 weaker) | 3 of 541 (3 weaker) | 181 | 532 | 6 | 86 | 560 |
+| MSK-IMPACT 50k | 53 | 48 | 1 of 30 (1 weaker) | 1 of 27 (1 weaker) | 31 | 40 | 8 | 23 | 22 |
 
 ## 5. QC flags (flags only; no tier changes)
 
-`orientation_flag`: from the breakend directions (PCAWG BEDPE strands; MSK `Connection_Type` read with the Delly convention, `3to5` = site 1 keeps its lower side, site 2 its higher side) and GENCODE v19 gene strands, a join is `sense_sense`, `five_to_five`, `three_to_three`, or `sense_join_opposite_to_named_order` (a sense join whose 5' gene is the screen's 3' partner; MSK sites are paired with genes by position, see *Follow-up additions, D*). Strands must be exactly ASCII `+`/`-`. `readthrough_flag`: an annotated read-through gene (every GENCODE v19 transcript tagged `readthrough_transcript`), or same chromosome and strand, 5' gene upstream, no protein-coding gene on that strand in between, gene bodies <= 200,000 nt apart. `partner_sv_flag`: another SV in the same tumour sample (PCAWG: one aliquot per donor) touching both genes — `reciprocal` (opposite 5'/3' order), `same_order`, or `other` (not a sense join). A rejected event (a rejected or missing transcript, or screen rows that disagree on identity) has every flag `not_assessed` in the exported rows, and the counts below exclude it (audit line below each table).
+`orientation_flag`: from the breakend directions (PCAWG BEDPE strands; MSK `Connection_Type` read with the Delly convention, `3to5` = site 1 keeps its lower side, site 2 its higher side) and GENCODE v19 gene strands, a join is `sense_sense`, `five_to_five`, `three_to_three`, or `sense_join_opposite_to_named_order` (a sense join whose 5' gene is the screen's 3' partner; MSK sites are paired with genes by position, see *Follow-up additions, D*). Strands must be exactly ASCII `+`/`-`. `readthrough_flag`: an annotated read-through gene (every GENCODE v19 transcript tagged `readthrough_transcript`), or same chromosome and strand, 5' gene upstream, no protein-coding gene on that strand in between, gene bodies <= 200,000 nt apart. `partner_sv_flag`: another SV in the same tumour sample (PCAWG: one aliquot per donor) touching both genes — `reciprocal` (opposite 5'/3' order), `same_order`, or `other` (not a sense join). An event with a rejected transcript, screen rows that disagree on identity, or a missing transcript (an end the screen could not place on a transcript model) has every flag `not_assessed` in the exported rows, with the cause in `qc_exclusion_reason`, and the counts below exclude it (audit line below each table).
 
 **PCAWG TCGA SV**
 
 | Flag | pass | flagged | not_assessed | detail |
 |---|---|---|---|---|
-| orientation | 12346 | 0 | 690 | sense_sense 12346 |
-| read-through | 12009 | 1027 | 0 |  |
-| partner SV | 11014 | 2022 | 0 | other 638, reciprocal 1126, same_order 258 |
+| orientation | 10954 | 0 | 620 | sense_sense 10954 |
+| read-through | 10662 | 912 | 0 |  |
+| partner SV | 9775 | 1799 | 0 | other 582, reciprocal 993, same_order 224 |
 
-Audit: 7063 events with a rejected or missing transcript are not counted.
+Audit: 7063 rejected events and 1462 further events with a missing transcript are not counted.
 
 **MSK-IMPACT 50k**
 
 | Flag | pass | flagged | not_assessed | detail |
 |---|---|---|---|---|
-| orientation | 4979 | 3 | 218 | five_to_five 2, sense_sense 4979, three_to_three 1 |
-| read-through | 4877 | 181 | 142 |  |
-| partner SV | 5168 | 6 | 26 | reciprocal 6 |
+| orientation | 4937 | 3 | 187 | five_to_five 2, sense_sense 4937, three_to_three 1 |
+| read-through | 4835 | 176 | 116 |  |
+| partner SV | 5101 | 6 | 20 | reciprocal 6 |
 
-Audit: 0 events with a rejected or missing transcript are not counted.
+Audit: 0 rejected events and 73 further events with a missing transcript are not counted.
 
 Check of the MSK `Connection_Type` reading on recurrent fusions: EML4::ALK 217 of 217 sense-sense; KIAA1549::BRAF 43 of 43 sense-sense; CCDC6::RET 48 of 48 sense-sense; EWSR1::FLI1 110 of 110 sense-sense; TMPRSS2::ERG 736 of 737 sense-sense. In PCAWG the screened pairs were built as sense pairs, so this re-derivation is a consistency check.
 
@@ -216,8 +216,8 @@ The PR #155 sequence layer (`cfh.domain_function`: Pfam/HMMER bit score against 
 
 | Cohort | event x family pairs | rejected rows (not counted) | retained record | spliced record | genes without a UniProt entry |
 |---|---|---|---|---|---|
-| PCAWG TCGA SV | 1134 | 108 | domain_absent 190, not_assessed 227, record 717 | no_chimeric_domain 1127, record 7 | AKAP2, ANKHD1-EIF4EBP3, ARPC4-TTLL3, C15orf38-AP3S2, C8orf44-SGK3, CCDC169-SOHLH2, CHURC1-FNTB, CORO7-PAM16, FPGT-TNNI3K, GCOM1, ISY1-RAB43, LY75-CD302, PRR5-ARHGAP8, STON1-GTF2A1L, TMEM110-MUSTN1, TMEM189-UBE2V1 |
-| MSK-IMPACT 50k | 90 | 0 | domain_absent 37, not_assessed 30, record 23 | no_chimeric_domain 88, record 2 | none |
+| PCAWG TCGA SV | 1134 | 108 | domain_absent 190, not_assessed 227, record 717 | no_chimeric_domain 160, not_assessed 967, record 7 | AKAP2, ANKHD1-EIF4EBP3, ARPC4-TTLL3, C15orf38-AP3S2, C8orf44-SGK3, CCDC169-SOHLH2, CHURC1-FNTB, CORO7-PAM16, FPGT-TNNI3K, GCOM1, ISY1-RAB43, LY75-CD302, PRR5-ARHGAP8, STON1-GTF2A1L, TMEM110-MUSTN1, TMEM189-UBE2V1 |
+| MSK-IMPACT 50k | 90 | 0 | domain_absent 37, not_assessed 30, record 23 | no_chimeric_domain 69, not_assessed 19, record 2 | none |
 
 Retained-product tier, NMD-predicted and not separately:
 
@@ -242,17 +242,25 @@ Spliced tier against retained tier for the same event and family:
 | Cohort | spliced tier | retained tier | pairs |
 |---|---|---|---|
 | PCAWG TCGA SV | likely_broken | likely_broken | 4 |
-| PCAWG TCGA SV | no_chimeric_domain | domain_absent | 190 |
-| PCAWG TCGA SV | no_chimeric_domain | likely_broken | 60 |
-| PCAWG TCGA SV | no_chimeric_domain | likely_intact | 3 |
-| PCAWG TCGA SV | no_chimeric_domain | not_assessed | 234 |
-| PCAWG TCGA SV | no_chimeric_domain | uncertain | 640 |
+| PCAWG TCGA SV | no_chimeric_domain | domain_absent | 74 |
+| PCAWG TCGA SV | no_chimeric_domain | likely_broken | 24 |
+| PCAWG TCGA SV | no_chimeric_domain | likely_intact | 2 |
+| PCAWG TCGA SV | no_chimeric_domain | not_assessed | 3 |
+| PCAWG TCGA SV | no_chimeric_domain | uncertain | 57 |
+| PCAWG TCGA SV | not_assessed | domain_absent | 116 |
+| PCAWG TCGA SV | not_assessed | likely_broken | 36 |
+| PCAWG TCGA SV | not_assessed | likely_intact | 1 |
+| PCAWG TCGA SV | not_assessed | not_assessed | 231 |
+| PCAWG TCGA SV | not_assessed | uncertain | 583 |
 | PCAWG TCGA SV | uncertain | likely_broken | 1 |
 | PCAWG TCGA SV | uncertain | uncertain | 2 |
-| MSK-IMPACT 50k | no_chimeric_domain | domain_absent | 37 |
+| MSK-IMPACT 50k | no_chimeric_domain | domain_absent | 34 |
 | MSK-IMPACT 50k | no_chimeric_domain | likely_broken | 5 |
-| MSK-IMPACT 50k | no_chimeric_domain | not_assessed | 28 |
-| MSK-IMPACT 50k | no_chimeric_domain | uncertain | 18 |
+| MSK-IMPACT 50k | no_chimeric_domain | not_assessed | 14 |
+| MSK-IMPACT 50k | no_chimeric_domain | uncertain | 16 |
+| MSK-IMPACT 50k | not_assessed | domain_absent | 3 |
+| MSK-IMPACT 50k | not_assessed | not_assessed | 14 |
+| MSK-IMPACT 50k | not_assessed | uncertain | 2 |
 | MSK-IMPACT 50k | uncertain | not_assessed | 2 |
 
 Events where both products are scored and the tiers disagree (1):
@@ -267,7 +275,7 @@ Check: the spliced records recomputed here match the committed PCAWG sequence-la
 
 Before this addition the MSK QC flagged 927 events as `sense_sense_reversed_partners`: a join that is sense on both genes but whose upstream (5') gene is the screen's 3' partner. That was an artifact of how the classifier paired genes with sites, not a disagreement in the data. In `data_sv` `Site1_Hugo_Symbol`/`Site2_Hugo_Symbol` are often listed in the order the fusion is named, while `Site1/2_Position`, `Site*_Description` and `Connection_Type` stay in the caller's order. Over all raw rows: description_names_no_symbol_or_one_side_only 1326, same_gene_or_blank_symbol 8213, symbols_in_site_order 4809, symbols_swapped_relative_to_sites 1439. The old classifier paired each symbol with the same-numbered site; only `3to5`/`5to3` joins are sensitive to this, because their two sites keep different sides. All 927 flagged events have their symbols swapped relative to their site coordinates (SV class and connection: DELETION 3to5 508, DUPLICATION 5to3 274, TRANSLOCATION 3to5 85, TRANSLOCATION 5to3 60). The earlier audit's 10 records (cited in the brief) were rows whose free text contradicts the structured gene order, a different question, so the two counts do not conflict.
 
-Fix: each site is now placed on a gene by position, using the screen's own per-gene breakpoint (assigned by transcript locus) and otherwise the GENCODE gene body. The screen's 5'/3' assignment is not changed. All 927 events are now `sense_sense`. It was a convention difference, so the class is renamed `sense_join_opposite_to_named_order`; no MSK event has it now. Transitions, before → after: None -> None 159, five_to_five -> None 1, five_to_five -> five_to_five 2, sense_sense -> None 57, sense_sense -> sense_sense 4052, sense_sense_reversed_partners -> sense_sense 927, three_to_three -> None 1, three_to_three -> three_to_three 1. The events that become `not_assessed` are those whose sites cannot be placed on the two genes by position.
+Fix: each site is now placed on a gene by position, using the screen's own per-gene breakpoint (assigned by transcript locus) and otherwise the GENCODE gene body. The screen's 5'/3' assignment is not changed. With the fix (outputs at `7395365`) all 927 events are `sense_sense`. Review round 3 later voided the QC of events with a missing transcript, which covers 4 of them; their exported class is now blank and their flag `not_assessed` (whole-cohort export now: flag flagged 3, not_assessed 260, pass 4937). It was a convention difference, so the class is renamed `sense_join_opposite_to_named_order`; no MSK event has it now. Transitions, before → after: None -> None 159, five_to_five -> None 1, five_to_five -> five_to_five 2, sense_sense -> None 57, sense_sense -> sense_sense 4052, sense_sense_reversed_partners -> sense_sense 927, three_to_three -> None 1, three_to_three -> three_to_three 1. The events that become `not_assessed` are those whose sites cannot be placed on the two genes by position.
 
 | Rank | gene | flagged events |
 |---|---|---|
@@ -301,26 +309,43 @@ All numeric leaves of `runs/intron_splice_model_2026-12-03/before_additions_d07f
 
 | Cohort | summary path | before | after |
 |---|---|---|---|
-| PCAWG TCGA SV | `products.cryptic_acceptor_rescue.no_rescuing_acceptor` | 492 | 94 |
-| PCAWG TCGA SV | `products.cryptic_acceptor_rescue.not_assessed` | 154 | 552 |
-| PCAWG TCGA SV | `products.family_rows_spliced_basis.no product predicted by the screen` | 278 | 260 |
+| PCAWG TCGA SV | `products.cryptic_acceptor_rescue.no_rescuing_acceptor` | 492 | 86 |
+| PCAWG TCGA SV | `products.cryptic_acceptor_rescue.not_assessed` | 154 | 560 |
+| PCAWG TCGA SV | `products.family_rows_spliced_basis.no product predicted by the screen` | 278 | — |
 | PCAWG TCGA SV | `products.family_rows_spliced_basis.predicted, assumes canonical splicing` | 874 | 873 |
 | PCAWG TCGA SV | `products.retained_any_domain_survives.False` | 52 | — |
 | PCAWG TCGA SV | `products.retained_any_domain_survives.True` | 444 | — |
-| MSK-IMPACT 50k | `products.cryptic_acceptor_rescue.no_rescuing_acceptor` | 35 | 26 |
-| MSK-IMPACT 50k | `products.cryptic_acceptor_rescue.not_assessed` | 10 | 19 |
+| PCAWG TCGA SV | `qc.orientation_class.None` | 690 | 620 |
+| PCAWG TCGA SV | `qc.orientation_class.sense_sense` | 12346 | 10954 |
+| PCAWG TCGA SV | `qc.orientation_flag.not_assessed` | 690 | 620 |
+| PCAWG TCGA SV | `qc.orientation_flag.pass` | 12346 | 10954 |
+| PCAWG TCGA SV | `qc.partner_sv_flag.flagged` | 2022 | 1799 |
+| PCAWG TCGA SV | `qc.partner_sv_flag.pass` | 11014 | 9775 |
+| PCAWG TCGA SV | `qc.partner_sv_kind.other` | 638 | 582 |
+| PCAWG TCGA SV | `qc.partner_sv_kind.reciprocal` | 1126 | 993 |
+| PCAWG TCGA SV | `qc.partner_sv_kind.same_order` | 258 | 224 |
+| PCAWG TCGA SV | `qc.readthrough_flag.flagged` | 1027 | 912 |
+| PCAWG TCGA SV | `qc.readthrough_flag.pass` | 12009 | 10662 |
+| MSK-IMPACT 50k | `products.cryptic_acceptor_rescue.no_rescuing_acceptor` | 35 | 23 |
+| MSK-IMPACT 50k | `products.cryptic_acceptor_rescue.not_assessed` | 10 | 22 |
+| MSK-IMPACT 50k | `products.family_rows_spliced_basis.no product predicted by the screen` | 17 | — |
 | MSK-IMPACT 50k | `products.retained_any_domain_survives.False` | 12 | — |
 | MSK-IMPACT 50k | `products.retained_any_domain_survives.True` | 25 | — |
-| MSK-IMPACT 50k | `qc.orientation_class.None` | 159 | 218 |
+| MSK-IMPACT 50k | `qc.orientation_class.None` | 159 | 187 |
 | MSK-IMPACT 50k | `qc.orientation_class.five_to_five` | 3 | 2 |
-| MSK-IMPACT 50k | `qc.orientation_class.sense_sense` | 4109 | 4979 |
+| MSK-IMPACT 50k | `qc.orientation_class.sense_sense` | 4109 | 4937 |
 | MSK-IMPACT 50k | `qc.orientation_class.sense_sense_reversed_partners` | 927 | — |
 | MSK-IMPACT 50k | `qc.orientation_class.three_to_three` | 2 | 1 |
 | MSK-IMPACT 50k | `qc.orientation_flag.flagged` | 932 | 3 |
-| MSK-IMPACT 50k | `qc.orientation_flag.not_assessed` | 159 | 218 |
-| MSK-IMPACT 50k | `qc.orientation_flag.pass` | 4109 | 4979 |
+| MSK-IMPACT 50k | `qc.orientation_flag.not_assessed` | 159 | 187 |
+| MSK-IMPACT 50k | `qc.orientation_flag.pass` | 4109 | 4937 |
+| MSK-IMPACT 50k | `qc.partner_sv_flag.not_assessed` | 26 | 20 |
+| MSK-IMPACT 50k | `qc.partner_sv_flag.pass` | 5168 | 5101 |
+| MSK-IMPACT 50k | `qc.readthrough_flag.flagged` | 181 | 176 |
+| MSK-IMPACT 50k | `qc.readthrough_flag.not_assessed` | 142 | 116 |
+| MSK-IMPACT 50k | `qc.readthrough_flag.pass` | 4877 | 4835 |
 
-New leaves (no before value): PCAWG TCGA SV 53; MSK-IMPACT 50k 52. Outside the NMD, breakpoint-resolution, domain-survival and source-scan blocks: `locations.screen_location_values_copied_all_events`, `locations.screen_location_values_on_rejected_events.F11R::PVRL4`, `products.retained_any_domain_in_model_before_nmd.False`, `products.retained_any_domain_in_model_before_nmd.True`, `products.retained_domain_survival_evidence.no_domain_kept`, `products.retained_domain_survival_evidence.no_likely_not_translated`, `products.retained_domain_survival_evidence.not_assessed`, `products.retained_domain_survival_evidence.yes`.
+New leaves (no before value): PCAWG TCGA SV 55; MSK-IMPACT 50k 54. Outside the NMD, breakpoint-resolution, domain-survival and source-scan blocks: `locations.screen_location_values_copied_all_events`, `locations.screen_location_values_on_rejected_events.F11R::PVRL4`, `products.family_rows_spliced_basis.not_assessed: the screen had no transcript model, so it made no prediction`, `products.retained_any_domain_in_model_before_nmd.False`, `products.retained_any_domain_in_model_before_nmd.True`, `products.retained_domain_survival_evidence.no_domain_kept`, `products.retained_domain_survival_evidence.no_likely_not_translated`, `products.retained_domain_survival_evidence.not_assessed`, `products.retained_domain_survival_evidence.yes`, `qc.missing_transcript_events_not_counted`.
 
 All numeric leaves of `runs/intron_splice_model_2026-12-03/before_review_round2_f0c2308/<cohort>.summary.json` (at the review-round-2 base (f0c2308)) compared with the current summaries: every leaf whose value differs, or that no longer exists (`—`):
 
@@ -328,22 +353,76 @@ All numeric leaves of `runs/intron_splice_model_2026-12-03/before_review_round2_
 |---|---|---|---|
 | PCAWG TCGA SV | `domain_survival.all_retained_products_as_before.any_domain_survives` | 444 | — |
 | PCAWG TCGA SV | `domain_survival.all_retained_products_as_before.whole_domain_kept` | 324 | — |
-| PCAWG TCGA SV | `products.cryptic_acceptor_rescue.no_rescuing_acceptor` | 492 | 94 |
-| PCAWG TCGA SV | `products.cryptic_acceptor_rescue.not_assessed` | 154 | 552 |
-| PCAWG TCGA SV | `products.family_rows_spliced_basis.no product predicted by the screen` | 278 | 260 |
+| PCAWG TCGA SV | `products.cryptic_acceptor_rescue.no_rescuing_acceptor` | 492 | 86 |
+| PCAWG TCGA SV | `products.cryptic_acceptor_rescue.not_assessed` | 154 | 560 |
+| PCAWG TCGA SV | `products.family_rows_spliced_basis.no product predicted by the screen` | 278 | — |
 | PCAWG TCGA SV | `products.family_rows_spliced_basis.predicted, assumes canonical splicing` | 874 | 873 |
 | PCAWG TCGA SV | `products.retained_any_domain_survives.False` | 52 | — |
 | PCAWG TCGA SV | `products.retained_any_domain_survives.True` | 444 | — |
+| PCAWG TCGA SV | `qc.orientation_class.None` | 690 | 620 |
+| PCAWG TCGA SV | `qc.orientation_class.sense_sense` | 12346 | 10954 |
+| PCAWG TCGA SV | `qc.orientation_flag.not_assessed` | 690 | 620 |
+| PCAWG TCGA SV | `qc.orientation_flag.pass` | 12346 | 10954 |
+| PCAWG TCGA SV | `qc.partner_sv_flag.flagged` | 2022 | 1799 |
+| PCAWG TCGA SV | `qc.partner_sv_flag.pass` | 11014 | 9775 |
+| PCAWG TCGA SV | `qc.partner_sv_kind.other` | 638 | 582 |
+| PCAWG TCGA SV | `qc.partner_sv_kind.reciprocal` | 1126 | 993 |
+| PCAWG TCGA SV | `qc.partner_sv_kind.same_order` | 258 | 224 |
+| PCAWG TCGA SV | `qc.readthrough_flag.flagged` | 1027 | 912 |
+| PCAWG TCGA SV | `qc.readthrough_flag.pass` | 12009 | 10662 |
 | MSK-IMPACT 50k | `domain_survival.all_retained_products_as_before.any_domain_survives` | 25 | — |
 | MSK-IMPACT 50k | `domain_survival.all_retained_products_as_before.whole_domain_kept` | 23 | — |
-| MSK-IMPACT 50k | `products.cryptic_acceptor_rescue.no_rescuing_acceptor` | 35 | 26 |
-| MSK-IMPACT 50k | `products.cryptic_acceptor_rescue.not_assessed` | 10 | 19 |
+| MSK-IMPACT 50k | `products.cryptic_acceptor_rescue.no_rescuing_acceptor` | 35 | 23 |
+| MSK-IMPACT 50k | `products.cryptic_acceptor_rescue.not_assessed` | 10 | 22 |
+| MSK-IMPACT 50k | `products.family_rows_spliced_basis.no product predicted by the screen` | 17 | — |
 | MSK-IMPACT 50k | `products.retained_any_domain_survives.False` | 12 | — |
 | MSK-IMPACT 50k | `products.retained_any_domain_survives.True` | 25 | — |
+| MSK-IMPACT 50k | `qc.orientation_class.None` | 218 | 187 |
+| MSK-IMPACT 50k | `qc.orientation_class.sense_sense` | 4979 | 4937 |
+| MSK-IMPACT 50k | `qc.orientation_flag.not_assessed` | 218 | 187 |
+| MSK-IMPACT 50k | `qc.orientation_flag.pass` | 4979 | 4937 |
+| MSK-IMPACT 50k | `qc.partner_sv_flag.not_assessed` | 26 | 20 |
+| MSK-IMPACT 50k | `qc.partner_sv_flag.pass` | 5168 | 5101 |
+| MSK-IMPACT 50k | `qc.readthrough_flag.flagged` | 181 | 176 |
+| MSK-IMPACT 50k | `qc.readthrough_flag.not_assessed` | 142 | 116 |
+| MSK-IMPACT 50k | `qc.readthrough_flag.pass` | 4877 | 4835 |
 
-New leaves (no before value): PCAWG TCGA SV 10; MSK-IMPACT 50k 8. Outside the NMD, breakpoint-resolution, domain-survival and source-scan blocks: `locations.screen_location_values_copied_all_events`, `locations.screen_location_values_on_rejected_events.F11R::PVRL4`, `products.retained_any_domain_in_model_before_nmd.False`, `products.retained_any_domain_in_model_before_nmd.True`, `products.retained_domain_survival_evidence.no_domain_kept`, `products.retained_domain_survival_evidence.no_likely_not_translated`, `products.retained_domain_survival_evidence.not_assessed`, `products.retained_domain_survival_evidence.yes`.
+New leaves (no before value): PCAWG TCGA SV 12; MSK-IMPACT 50k 10. Outside the NMD, breakpoint-resolution, domain-survival and source-scan blocks: `locations.screen_location_values_copied_all_events`, `locations.screen_location_values_on_rejected_events.F11R::PVRL4`, `products.family_rows_spliced_basis.not_assessed: the screen had no transcript model, so it made no prediction`, `products.retained_any_domain_in_model_before_nmd.False`, `products.retained_any_domain_in_model_before_nmd.True`, `products.retained_domain_survival_evidence.no_domain_kept`, `products.retained_domain_survival_evidence.no_likely_not_translated`, `products.retained_domain_survival_evidence.not_assessed`, `products.retained_domain_survival_evidence.yes`, `qc.missing_transcript_events_not_counted`.
 
-A `—` for `products.retained_any_domain_survives.*` and `domain_survival.all_retained_products_as_before.*` is a rename, not a removal: the same values are now `products.retained_any_domain_in_model_before_nmd.*` and `domain_survival.modelled_before_nmd_not_survival_evidence.*`, so that no before-NMD count reads as domain survival.
+All numeric leaves of `runs/intron_splice_model_2026-12-03/<cohort>.summary.json as committed at 7395365` (at the review-round-3 base (7395365)) compared with the current summaries: every leaf whose value differs, or that no longer exists (`—`):
+
+| Cohort | summary path | before | after |
+|---|---|---|---|
+| PCAWG TCGA SV | `products.cryptic_acceptor_rescue.no_rescuing_acceptor` | 94 | 86 |
+| PCAWG TCGA SV | `products.cryptic_acceptor_rescue.not_assessed` | 552 | 560 |
+| PCAWG TCGA SV | `products.family_rows_spliced_basis.no product predicted by the screen` | 260 | — |
+| PCAWG TCGA SV | `qc.orientation_class.None` | 690 | 620 |
+| PCAWG TCGA SV | `qc.orientation_class.sense_sense` | 12346 | 10954 |
+| PCAWG TCGA SV | `qc.orientation_flag.not_assessed` | 690 | 620 |
+| PCAWG TCGA SV | `qc.orientation_flag.pass` | 12346 | 10954 |
+| PCAWG TCGA SV | `qc.partner_sv_flag.flagged` | 2022 | 1799 |
+| PCAWG TCGA SV | `qc.partner_sv_flag.pass` | 11014 | 9775 |
+| PCAWG TCGA SV | `qc.partner_sv_kind.other` | 638 | 582 |
+| PCAWG TCGA SV | `qc.partner_sv_kind.reciprocal` | 1126 | 993 |
+| PCAWG TCGA SV | `qc.partner_sv_kind.same_order` | 258 | 224 |
+| PCAWG TCGA SV | `qc.readthrough_flag.flagged` | 1027 | 912 |
+| PCAWG TCGA SV | `qc.readthrough_flag.pass` | 12009 | 10662 |
+| MSK-IMPACT 50k | `products.cryptic_acceptor_rescue.no_rescuing_acceptor` | 26 | 23 |
+| MSK-IMPACT 50k | `products.cryptic_acceptor_rescue.not_assessed` | 19 | 22 |
+| MSK-IMPACT 50k | `products.family_rows_spliced_basis.no product predicted by the screen` | 17 | — |
+| MSK-IMPACT 50k | `qc.orientation_class.None` | 218 | 187 |
+| MSK-IMPACT 50k | `qc.orientation_class.sense_sense` | 4979 | 4937 |
+| MSK-IMPACT 50k | `qc.orientation_flag.not_assessed` | 218 | 187 |
+| MSK-IMPACT 50k | `qc.orientation_flag.pass` | 4979 | 4937 |
+| MSK-IMPACT 50k | `qc.partner_sv_flag.not_assessed` | 26 | 20 |
+| MSK-IMPACT 50k | `qc.partner_sv_flag.pass` | 5168 | 5101 |
+| MSK-IMPACT 50k | `qc.readthrough_flag.flagged` | 181 | 176 |
+| MSK-IMPACT 50k | `qc.readthrough_flag.not_assessed` | 142 | 116 |
+| MSK-IMPACT 50k | `qc.readthrough_flag.pass` | 4877 | 4835 |
+
+New leaves (no before value): PCAWG TCGA SV 2; MSK-IMPACT 50k 2. Outside the NMD, breakpoint-resolution, domain-survival and source-scan blocks: `products.family_rows_spliced_basis.not_assessed: the screen had no transcript model, so it made no prediction`, `qc.missing_transcript_events_not_counted`.
+
+A `—` for `products.retained_any_domain_survives.*` and `domain_survival.all_retained_products_as_before.*` is a rename, not a removal: the same values are now `products.retained_any_domain_in_model_before_nmd.*` and `domain_survival.modelled_before_nmd_not_survival_evidence.*`, so that no before-NMD count reads as domain survival. Likewise `products.family_rows_spliced_basis.no product predicted by the screen` is renamed `...not_assessed: the screen had no transcript model, so it made no prediction` (review round 3): every row in that bucket had the screen class `no_transcript_model`, so the screen made no prediction there; the count (PCAWG TCGA SV 260, MSK-IMPACT 50k 17 at 7395365) is unchanged.
 
 ## Review round 2 corrections (base f0c2308)
 
@@ -397,8 +476,8 @@ Computed by `scripts/intron_splice_model.py --stage review-audit` (`review_round
 
 **Did any candidate, tier, flag or named case move?**
 
-- PCAWG TCGA SV: sequence-layer tiers and metrics unchanged (metrics columns changed: none; sequence-layer columns changed: none, the product breakpoint statuses of item 5). Screen classes, tiers and candidates are untouched (identity check). QC flags changed only on rejected events (item 1). Named cases that moved: CHURC1::CHURC1-FNTB `b38d0777-4901` cryptic_acceptor_rescue no_rescuing_acceptor -> not_assessed; GNA14::GNAQ `0448206f-3ade` cryptic_acceptor_rescue no_rescuing_acceptor -> not_assessed.
-- MSK-IMPACT 50k: sequence-layer tiers and metrics unchanged (metrics columns changed: none; sequence-layer columns changed: {'retained_breakpoint_status': 11, 'spliced_breakpoint_status': 16}, the product breakpoint statuses of item 5). Screen classes, tiers and candidates are untouched (identity check). QC flags changed only on rejected events (item 1). Named cases that moved: CDKN2B::CDKN2A `P-0031864-T01` retained_breakpoint_status determined -> not_assessed, spliced_breakpoint_status determined -> not_assessed; GABPA::ERG `P-0023818-T01` spliced_breakpoint_status determined -> not_assessed.
+- PCAWG TCGA SV: sequence-layer tiers and metrics unchanged (metrics columns changed: none; sequence-layer columns changed: none, the product breakpoint statuses of item 5). Screen classes, tiers and candidates are untouched (identity check). In this round QC flags changed only on rejected events (item 1). Named cases that moved: CHURC1::CHURC1-FNTB `b38d0777-4901` cryptic_acceptor_rescue no_rescuing_acceptor -> not_assessed; GNA14::GNAQ `0448206f-3ade` cryptic_acceptor_rescue no_rescuing_acceptor -> not_assessed.
+- MSK-IMPACT 50k: sequence-layer tiers and metrics unchanged (metrics columns changed: none; sequence-layer columns changed: {'retained_breakpoint_status': 11, 'spliced_breakpoint_status': 16}, the product breakpoint statuses of item 5). Screen classes, tiers and candidates are untouched (identity check). In this round QC flags changed only on rejected events (item 1). Named cases that moved: CDKN2B::CDKN2A `P-0031864-T01` retained_breakpoint_status determined -> not_assessed, spliced_breakpoint_status determined -> not_assessed; GABPA::ERG `P-0023818-T01` spliced_breakpoint_status determined -> not_assessed.
 
 **Column-level changes** (rows whose value differs, per column; no column is removed):
 
@@ -414,6 +493,67 @@ Computed by `scripts/intron_splice_model.py --stage review-audit` (`review_round
 | MSK-IMPACT 50k | family_rows | f0c2308 (review base) | 170 -> 173 | cryptic_acceptor_rescue 12, cryptic_acceptor_rescue_detail 12, retained_breakpoint_reason 30, retained_breakpoint_status 11, spliced_breakpoint_reason 18, spliced_breakpoint_status 16 | none |
 
 Against d07f95f the MSK changes are `orientation_class` and `orientation_flag` (the 927-event fix and its 59 not-assessed moves) and `orientation_reason`, which also changes text on events whose class did not change; the `*_reason` columns elsewhere change because the out-of-scope reason now names the accepted shared-family gate. The reproducible command for the same comparison is `python scripts/intron_splice_column_diff.py <commit> <files>`.
+
+## Review round 3 corrections (base 7395365)
+
+Computed by `scripts/intron_splice_model.py --stage review-audit --review-round round3` (`review_round3_changes.summary.json`) from the outputs committed at `7395365` and the current ones.
+
+**1. An unavailable screen prediction is not a domain absence.** The sequence layer now says `no_chimeric_domain` only for a measured screen class (out of frame, not split on both, premature stop at the junction) on a product the screen built; a class that means the screen could not predict (`no_transcript_model`, `splice_site_unresolved`, `frame_convention_dependent`) is `not_assessed`. `spliced_tier` mirrors that status for these rows (no record was ever scored), so no HEURISTIC tier changed. Rows moved, by screen class:
+
+| Cohort | change | rows |
+|---|---|---|
+| PCAWG TCGA SV | no_transcript_model: no_chimeric_domain -> not_assessed | 963 |
+| PCAWG TCGA SV | splice_site_unresolved: no_chimeric_domain -> not_assessed | 4 |
+| PCAWG TCGA SV | spliced status totals | no_chimeric_domain 1127, record 7 -> no_chimeric_domain 160, not_assessed 967, record 7 |
+| PCAWG TCGA SV | sequence-layer metrics columns changed | none |
+| MSK-IMPACT 50k | frame_convention_dependent: no_chimeric_domain -> not_assessed | 1 |
+| MSK-IMPACT 50k | no_transcript_model: no_chimeric_domain -> not_assessed | 17 |
+| MSK-IMPACT 50k | splice_site_unresolved: no_chimeric_domain -> not_assessed | 1 |
+| MSK-IMPACT 50k | spliced status totals | no_chimeric_domain 88, record 2 -> no_chimeric_domain 69, not_assessed 19, record 2 |
+| MSK-IMPACT 50k | sequence-layer metrics columns changed | none |
+
+The corrected spliced-versus-retained cross-tab is in *Follow-up additions, C*. Events and family rows: `screen_predicts_product` is now blank (not `False`) when no screen row predicted and a row had no transcript model, and `spliced_product_basis` says so:
+
+| Cohort | events: screen_predicts_product | family rows relabelled |
+|---|---|---|
+| PCAWG TCGA SV | False -> blank 169 | 260 |
+| MSK-IMPACT 50k | False -> blank 27 | 17 |
+
+**2. A missing transcript voids QC like a rejection** (the documented rule). Events with an end whose region is `no_transcript_model` now export every QC flag `not_assessed` and are excluded from the QC totals:
+
+| Cohort | missing-transcript events | flag | before | after |
+|---|---|---|---|---|
+| PCAWG TCGA SV | 1462 | orientation_flag | 1392 pass, 0 flagged, 70 not_assessed | 0 pass, 0 flagged |
+| PCAWG TCGA SV | 1462 | readthrough_flag | 1347 pass, 115 flagged, 0 not_assessed | 0 pass, 0 flagged |
+| PCAWG TCGA SV | 1462 | partner_sv_flag | 1239 pass, 223 flagged, 0 not_assessed | 0 pass, 0 flagged |
+| PCAWG TCGA SV |  | all three `pass` before | 1114 | 0 |
+| MSK-IMPACT 50k | 73 | orientation_flag | 42 pass, 0 flagged, 31 not_assessed | 0 pass, 0 flagged |
+| MSK-IMPACT 50k | 73 | readthrough_flag | 42 pass, 5 flagged, 26 not_assessed | 0 pass, 0 flagged |
+| MSK-IMPACT 50k | 73 | partner_sv_flag | 67 pass, 0 flagged, 6 not_assessed | 0 pass, 0 flagged |
+| MSK-IMPACT 50k |  | all three `pass` before | 39 | 0 |
+
+**3. A possible stop anywhere in the translated sequence blocks a rescue or NMD call.** The cryptic-acceptor rescue now scans the kept 5' CDS prefix, the inserted intron and the 3' side up to its CDS for a codon that could be a stop (a base outside ACGT), and the spliced NMD call does the same over the fused CDS. The audit also found two places where a rescue candidate the check does not model was called negative or skipped: an acceptor in a non-coding exon before the CDS, and an acceptor past a non-final coding exon (the product would need an exon that is not modelled). Both are now `not_assessed`:
+
+| Cohort | change | events | family rows | why (events) |
+|---|---|---|---|---|
+| PCAWG TCGA SV | no_rescuing_acceptor -> not_assessed | 8 | 15 | acceptor in a non-coding exon before the CDS (previously called negative) 5, acceptor past a non-final coding exon (previously skipped silently) 3 |
+| PCAWG TCGA SV | retained / splice-site / product-breakpoint status changes | 0 |  |  |
+| MSK-IMPACT 50k | no_rescuing_acceptor -> not_assessed | 3 | 8 | acceptor past a non-final coding exon (previously skipped silently) 3 |
+| MSK-IMPACT 50k | retained / splice-site / product-breakpoint status changes | 0 |  |  |
+
+**Did any candidate, tier, flag or named case move?**
+
+- PCAWG TCGA SV: QC flags moved only on the missing-transcript events of item 2 (to `not_assessed`); rescue calls only as in item 3; sequence-layer metrics unchanged; screen classes, HEURISTIC tiers and candidates untouched. Named cases that moved: none.
+- MSK-IMPACT 50k: QC flags moved only on the missing-transcript events of item 2 (to `not_assessed`); rescue calls only as in item 3; sequence-layer metrics unchanged; screen classes, HEURISTIC tiers and candidates untouched. Named cases that moved: CDKN2B::CDKN2A `P-0031864-T01` screen_predicts_product False -> blank, spliced_product_basis no product predicted by the screen -> not_assessed: the screen had no transcript model, so it made no prediction; GABPA::ERG `P-0023818-T01` screen_predicts_product False -> blank, spliced_product_basis no product predicted by the screen -> not_assessed: the screen had no transcript model, so it made no prediction.
+
+**Column-level changes against 7395365:**
+
+| Cohort | table | columns | rows changed per column | removed |
+|---|---|---|---|---|
+| PCAWG TCGA SV | events | 124 -> 125 | cryptic_acceptor_rescue 8, cryptic_acceptor_rescue_detail 8, orientation_class 1392, orientation_flag 1392, orientation_reason 1462, partner_sv_flag 1462, partner_sv_kind 223, partner_sv_reason 1462, readthrough_flag 1462, readthrough_reason 1462, screen_predicts_product 169, spliced_product_basis 169 | none |
+| PCAWG TCGA SV | family_rows | 207 -> 208 | cryptic_acceptor_rescue 15, cryptic_acceptor_rescue_detail 15, spliced_product_basis 260 | none |
+| MSK-IMPACT 50k | events | 124 -> 125 | cryptic_acceptor_rescue 3, cryptic_acceptor_rescue_detail 3, orientation_class 42, orientation_flag 42, orientation_reason 73, partner_sv_flag 67, partner_sv_reason 73, readthrough_flag 47, readthrough_reason 73, screen_predicts_product 27, spliced_product_basis 27 | none |
+| MSK-IMPACT 50k | family_rows | 173 -> 174 | cryptic_acceptor_rescue 8, cryptic_acceptor_rescue_detail 8, spliced_product_basis 17 | none |
 
 ## Named cases
 
@@ -518,7 +658,7 @@ Against d07f95f the MSK changes are `orientation_class` and `orientation_flag` (
 
 **GABPA::ERG** — 1 event(s), 1 in product scope.
 
-- Sample `P-0023818-T01`: 5' intron 9 (2791 nt past the donor, 1426 nt before the acceptor); 3' coding exon 10, c.958. Screen (unchanged): PF00178 no_transcript_model, PF02198 no_transcript_model; spliced product basis: no product predicted by the screen.
+- Sample `P-0023818-T01`: 5' intron 9 (2791 nt past the donor, 1426 nt before the acceptor); 3' coding exon 10, c.958. Screen (unchanged): PF00178 no_transcript_model, PF02198 no_transcript_model; spliced product basis: not_assessed: the screen had no transcript model, so it made no prediction.
   Retained-intron product: first stop in five prime intron, 379 aa; 3' CDS frame in_frame; domains kept whole: PF11620 (5'), PF02198 (5'); truncated: PF00178 (5') (alternative convention: stop in five prime intron).
   Retained-intron product NMD: not predicted (the stop codon is at or past the last exon-exon junction). Domain-survival evidence: yes.
   MaxEntScan: 5' donor 10.22 wild-type -> 10.22 as joined (exon 9 donor unchanged); 3' acceptor absent (the break is downstream of the exon 10 acceptor, which is not in the junction); best cryptic donor 2.46 at +418, acceptor 6.73 at +352; rescue: rescuing_acceptor_found (6.73 at +352: out of frame; 6.28 at +374: in frame from ERG c.1332, 0 nt inserted; 3' domains none; 6.05 at +14: in frame from ERG c.972, 0 nt inserted; 3' domains PF00178:truncated; 5.01 at +321: out of frame).
