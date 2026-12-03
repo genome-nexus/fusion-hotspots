@@ -1,0 +1,17 @@
+{
+  "seed": 20261203,
+  "random_sites_per_kind": 2000,
+  "sites_compared": 4003,
+  "agree": 4003,
+  "disagree": 0,
+  "by_kind": {
+    "donor": {
+      "compared": 2002,
+      "agree": 2002
+    },
+    "acceptor": {
+      "compared": 2001,
+      "agree": 2001
+    }
+  }
+}

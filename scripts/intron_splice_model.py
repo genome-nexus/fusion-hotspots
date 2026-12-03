@@ -1,0 +1,745 @@
+"""Breakpoint location, retained-intron products, splice evidence and QC flags.
+
+uv run python scripts/intron_splice_model.py --stage events --cohort <cohort>
+uv run python scripts/intron_splice_model.py --stage census
+
+Run from the repository root. Inputs (not committed; see run_manifest.json):
+
+- PCAWG: the committed screen ``runs/pcawg_tcga_sv_screen_2026-11-13/domain_screen.tsv.gz``
+  (every screened sense gene pair, including ``no_shared_family`` rows) and its
+  committed ``breakend_gene_audit.tsv.gz`` (every SV, for the partner-SV flag).
+- MSK-IMPACT 50k: a re-run of the domain screen on the archive with
+  ``--omit-unshared-rows`` dropped, so every screened event is present; its
+  shared-family rows are checked to be content-identical to the committed
+  ``runs/screen_coverage_fixes_2026-11-30/msk_impact_50k_2026.domain_screen.tsv.gz``
+  before anything else runs. The raw ``data_sv.txt`` gives connection types and
+  the other SVs of each patient.
+- GENCODE v19 gene tables (UCSC hg19 ``wgEncodeGencodeCompV19``/``AttrsV19``/``TagV19``).
+
+Outputs go to ``runs/intron_splice_model_2026-12-03``; caches and work files to
+``runs/.intron_splice_work``. Committed screen outputs are only read.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import json
+import sys
+import tarfile
+import time
+from collections import Counter, defaultdict
+from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+from cfh.cohort.fusion_qc import (
+    FLAG_NOT_ASSESSED,
+    Flag,
+    GeneAnnotation,
+    LinkedSv,
+    kept_sign_from_connection,
+    orientation,
+    pair_key,
+    partner_sv,
+    readthrough,
+)
+from cfh.cohort.intron_splice_model import (
+    EventContext,
+    event_columns,
+    family_retained_status,
+    in_product_scope,
+    spliced_product_basis,
+)
+from cfh.mapping.domain_intron_census import domain_boundaries
+from cfh.mapping.genome_nexus_source import parse_canonical_transcript
+from cfh.mapping.genomic_windows import GenomicWindowSource
+from cfh.mapping.junction_event import REJECTION_COLUMN, known_family
+from cfh.mapping.transcript_models import TranscriptModelSource
+
+csv.field_size_limit(sys.maxsize)
+OUT = Path("runs/intron_splice_model_2026-12-03")
+WORK = Path("runs/.intron_splice_work")
+INPUTS = WORK / "inputs"
+PCAWG_SCREEN = Path("runs/pcawg_tcga_sv_screen_2026-11-13/domain_screen.tsv.gz")
+PCAWG_AUDIT = Path("runs/pcawg_tcga_sv_screen_2026-11-13/breakend_gene_audit.tsv.gz")
+MSK_COMMITTED = Path(
+    "runs/screen_coverage_fixes_2026-11-30/msk_impact_50k_2026.domain_screen.tsv.gz"
+)
+MSK_ALL = WORK / "msk_all_events" / "domain_screen.tsv"
+MSK_ARCHIVE = INPUTS / "msk_impact_50k_2026.tar.gz"
+MSK_ARCHIVE_SHA256 = "ef15dd34a56590befa65967c0c5db5c8c5a10da2612c65612fd55197e3f7a85e"
+GENCODE = {
+    "comp": (
+        INPUTS / "gencode_comp.txt.gz",
+        "630ca235b9daf221b512ad0ed8def4ae3aadc71e06ff4e86c9bc45cbb7063b4f",
+    ),
+    "attrs": (
+        INPUTS / "gencode_attrs.txt.gz",
+        "d464efa58f6b72f0fcfea646addfe121c9b79a93cc1c02148562a841e492c941",
+    ),
+    "tags": (
+        INPUTS / "wgEncodeGencodeTagV19.txt.gz",
+        "71491553374f2ab3f39194d8b8e59027ec04c246a5ca2d370c3f2fdb4ce0050b",
+    ),
+}
+CACHES = {
+    "pcawg_tcga_sv": WORK / "cache_pcawg_GRCh37",
+    "msk_impact_50k_2026": WORK / "cache_msk_GRCh37",
+}
+WINDOW_CACHE = WORK / "cache_windows"
+BUILD = "GRCh37"
+RNA_SCREENS = {
+    name: Path(f"runs/screen_coverage_fixes_2026-11-30/{name}.domain_screen.tsv.gz")
+    for name in ("tcga_gtex", "target_starfusion", "target_consolidated", "depmap_22q2")
+}
+
+KEY_COLUMNS = {
+    "pcawg_tcga_sv": ("aliquot_id", "sv_id", "five_prime_gene", "three_prime_gene"),
+    "msk_impact_50k_2026": (
+        "sample_id",
+        "five_prime_gene",
+        "three_prime_gene",
+        "five_prime_breakpoint",
+        "three_prime_breakpoint",
+    ),
+}
+EVENT_PASSTHROUGH = (
+    "sample_id",
+    "patient_id",
+    "fusion_name",
+    "five_prime_gene",
+    "three_prime_gene",
+    "five_prime_chromosome",
+    "five_prime_breakpoint",
+    "three_prime_chromosome",
+    "three_prime_breakpoint",
+    "five_prime_ensembl_transcript",
+    "three_prime_ensembl_transcript",
+    "junction_evidence",
+    REJECTION_COLUMN,
+)
+
+
+def log(message: str) -> None:
+    print(time.strftime("%H:%M:%S"), message, flush=True)
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def require(path: Path, digest: str | None = None) -> Path:
+    if not path.is_file():
+        raise FileNotFoundError(f"required input is missing: {path}")
+    if digest is not None and sha256(path) != digest:
+        raise ValueError(f"{path} does not have the recorded SHA-256 {digest}")
+    return path
+
+
+def read_rows(path: Path) -> list[dict[str, str]]:
+    opener: Callable[..., Any] = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", newline="") as handle:
+        return list(csv.DictReader(handle, delimiter="\t"))
+
+
+def write_rows(path: Path, rows: list[dict[str, Any]], columns: list[str] | None = None) -> None:
+    columns = columns or list(dict.fromkeys(key for row in rows for key in row))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.suffix == ".gz":
+        # mtime=0 so a re-run with the same content writes the same bytes.
+        with open(path, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as packed:
+            text = io.TextIOWrapper(packed, newline="")
+            _write(text, rows, columns)
+            text.flush()
+            text.detach()
+    else:
+        with open(path, "w", newline="") as handle:
+            _write(handle, rows, columns)
+
+
+def _write(handle: Any, rows: list[dict[str, Any]], columns: list[str]) -> None:
+    writer = csv.DictWriter(handle, columns, delimiter="\t", lineterminator="\n")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({key: "" if row.get(key) is None else row.get(key) for key in columns})
+
+
+def annotation() -> GeneAnnotation:
+    return GeneAnnotation.from_ucsc(*(require(path, digest) for path, digest in GENCODE.values()))
+
+
+# --------------------------------------------------------------------------- inputs
+
+
+def msk_rows() -> list[dict[str, str]]:
+    """All MSK events; the shared-family rows must equal the committed ones."""
+    rows = read_rows(require(MSK_ALL))
+    committed = read_rows(require(MSK_COMMITTED))
+    columns = list(committed[0])
+    shared = sorted(tuple(r.get(c, "") for c in columns) for r in rows if r["pfam_family"])
+    expected = sorted(tuple(r[c] for c in columns) for r in committed)
+    if shared != expected:
+        raise ValueError("the all-events MSK screen's shared-family rows differ from the committed")
+    return rows
+
+
+def msk_archive_tables() -> tuple[list[dict[str, str]], dict[str, str]]:
+    """``data_sv.txt`` rows and sample -> patient, from the verified archive."""
+    require(MSK_ARCHIVE, MSK_ARCHIVE_SHA256)
+    with tarfile.open(MSK_ARCHIVE) as archive:
+
+        def table(name: str) -> list[dict[str, str]]:
+            member = archive.extractfile(f"msk_impact_50k_2026/{name}")
+            if member is None:
+                raise FileNotFoundError(name)
+            lines = [
+                line
+                for line in io.TextIOWrapper(member, encoding="utf-8")
+                if not line.startswith("#")
+            ]
+            return list(csv.DictReader(lines, delimiter="\t"))
+
+        sv = table("data_sv.txt")
+        samples = {r["SAMPLE_ID"]: r["PATIENT_ID"] for r in table("data_clinical_sample.txt")}
+    return sv, samples
+
+
+# --------------------------------------------------------------------------- QC
+
+
+def pcawg_qc(
+    rows: dict[tuple, list[dict[str, str]]], genes: GeneAnnotation
+) -> dict[tuple, dict[str, Any]]:
+    linked: dict[str, dict[str, list[LinkedSv]]] = defaultdict(lambda: defaultdict(list))
+    donors_read = set()
+    for sv in read_rows(require(PCAWG_AUDIT)):
+        donors_read.add(sv["donor_unique_id"])
+        ends = []
+        for site in ("1", "2"):
+            parsed = []
+            for item in filter(None, sv[f"genes{site}"].split(";")):
+                symbol, strand, _ = item.rsplit(":", 2)
+                parsed.append((symbol, strand))
+            ends.append(parsed)
+        for a, a_strand in ends[0]:
+            for b, b_strand in ends[1]:
+                if a == b:
+                    continue
+                flag = orientation(a, a_strand, sv["strand1"], b, b_strand, sv["strand2"], a)
+                five: str | None = None
+                if flag.value == "pass":
+                    five = a
+                elif flag.reason.startswith("sense join"):
+                    five = b
+                linked[sv["donor_unique_id"]][pair_key(a, b)].append(
+                    LinkedSv(f"{sv['aliquot_id']}:{sv['sv_id']}", five)
+                )
+    result = {}
+    for key, event in rows.items():
+        row = event[0]
+        five_sites = [
+            s
+            for s in ("1", "2")
+            if row[f"chrom{s}"] == row["five_prime_chromosome"]
+            and row[f"end{s}"] == row["five_prime_breakpoint"]
+        ]
+        if len(five_sites) != 1:
+            orient = Flag(FLAG_NOT_ASSESSED, "cannot tell which BEDPE site is the 5' gene")
+        else:
+            five_site = five_sites[0]
+            three_site = "2" if five_site == "1" else "1"
+            orient = orientation(
+                row["five_prime_gene"],
+                row["five_gene_strand"],
+                row[f"strand{five_site}"],
+                row["three_prime_gene"],
+                row["three_gene_strand"],
+                row[f"strand{three_site}"],
+                row["five_prime_gene"],
+            )
+        through = readthrough(
+            genes,
+            row["five_prime_gene"],
+            row["three_prime_gene"],
+            row["five_gene_id"] or None,
+            row["three_gene_id"] or None,
+        )
+        donor = row["donor_unique_id"]
+        partner = partner_sv(
+            row["five_prime_gene"],
+            row["three_prime_gene"],
+            f"{row['aliquot_id']}:{row['sv_id']}",
+            linked[donor] if donor in donors_read else None,
+        )
+        result[key] = qc_columns(orient, through, partner)
+    return result
+
+
+def qc_columns(orient: Flag, through: Flag, partner: Flag) -> dict[str, Any]:
+    return {
+        "orientation_flag": orient.value,
+        "orientation_reason": orient.reason,
+        "readthrough_flag": through.value,
+        "readthrough_reason": through.reason,
+        "partner_sv_flag": partner.value,
+        "partner_sv_kind": partner.kind,
+        "partner_sv_reason": partner.reason,
+    }
+
+
+def _msk_strand(genes: GeneAnnotation, symbol: str) -> str | None:
+    gene, _ = genes.gene(symbol)
+    return gene.strand if gene else None
+
+
+def msk_qc(
+    rows: dict[tuple, list[dict[str, str]]], genes: GeneAnnotation
+) -> tuple[dict[tuple, dict[str, Any]], dict[str, Any]]:
+    sv_rows, patients = msk_archive_tables()
+    by_sample: dict[str, list[tuple[str, dict[str, str]]]] = defaultdict(list)
+    linked: dict[str, dict[str, list[LinkedSv]]] = defaultdict(lambda: defaultdict(list))
+    for index, sv in enumerate(sv_rows):
+        sv_id = f"{sv['Sample_Id']}:row{index + 2}"
+        by_sample[sv["Sample_Id"]].append((sv_id, sv))
+        a, b = sv["Site1_Hugo_Symbol"], sv["Site2_Hugo_Symbol"]
+        if not a or not b or a == b:
+            continue
+        signs = kept_sign_from_connection(sv["Connection_Type"])
+        five = None
+        if signs is not None:
+            flag = orientation(
+                a, _msk_strand(genes, a), signs[0], b, _msk_strand(genes, b), signs[1], a
+            )
+            five = (
+                a if flag.value == "pass" else b if flag.reason.startswith("sense join") else None
+            )
+        patient = patients.get(sv["Sample_Id"])
+        if patient:
+            linked[patient][pair_key(a, b)].append(LinkedSv(sv_id, five))
+    result = {}
+    matches: Counter[str] = Counter()
+    for key, event in rows.items():
+        row = event[0]
+        five, three = row["five_prime_gene"], row["three_prime_gene"]
+        candidates = []
+        for sv_id, sv in by_sample.get(row["sample_id"], []):
+            sites = {
+                ("1", sv["Site1_Hugo_Symbol"], sv["Site1_Position"]),
+                ("2", sv["Site2_Hugo_Symbol"], sv["Site2_Position"]),
+            }
+            names = {s[1] for s in sites}
+            positions = {s[2] for s in sites}
+            if (
+                names == {five, three}
+                and {
+                    row["five_prime_breakpoint"],
+                    row["three_prime_breakpoint"],
+                }
+                <= positions
+            ):
+                candidates.append((sv_id, sv))
+        if len(candidates) != 1:
+            matches["unmatched" if not candidates else "multiple"] += 1
+            orient = Flag(
+                FLAG_NOT_ASSESSED,
+                f"{len(candidates)} raw SV rows match this event; cannot read its connection",
+            )
+            own = ""
+        else:
+            matches["unique"] += 1
+            own, sv = candidates[0]
+            five_site = "1" if sv["Site1_Hugo_Symbol"] == five else "2"
+            three_site = "2" if five_site == "1" else "1"
+            signs = kept_sign_from_connection(sv["Connection_Type"])
+            if signs is None:
+                orient = Flag(
+                    FLAG_NOT_ASSESSED, f"unknown connection type {sv['Connection_Type']!r}"
+                )
+            else:
+                kept = {"1": signs[0], "2": signs[1]}
+                orient = orientation(
+                    five,
+                    _msk_strand(genes, five),
+                    kept[five_site],
+                    three,
+                    _msk_strand(genes, three),
+                    kept[three_site],
+                    five,
+                )
+        through = readthrough(genes, five, three)
+        patient = patients.get(row["sample_id"])
+        partner = (
+            partner_sv(five, three, own, linked[patient])
+            if patient and own
+            else Flag(FLAG_NOT_ASSESSED, "event not matched to one raw SV row or no patient")
+        )
+        result[key] = qc_columns(orient, through, partner)
+    return result, {"raw_sv_rows": len(sv_rows), "event_to_raw_sv_match": dict(matches)}
+
+
+# --------------------------------------------------------------------------- events
+
+
+def events_stage(cohort: str, workers: int) -> None:
+    rows = read_rows(require(PCAWG_SCREEN)) if cohort == "pcawg_tcga_sv" else msk_rows()
+    keys = KEY_COLUMNS[cohort]
+    grouped: dict[tuple, list[dict[str, str]]] = defaultdict(list)
+    for row in rows:
+        grouped[tuple(row[k] for k in keys)].append(row)
+    log(f"{cohort}: {len(rows)} screen rows, {len(grouped)} events")
+    source = TranscriptModelSource(BUILD, cache_dir=CACHES[cohort])
+    windows = GenomicWindowSource(BUILD, WINDOW_CACHE)
+    context = EventContext(source, windows, BUILD)
+    genes = annotation()
+    if cohort == "pcawg_tcga_sv":
+        qc, qc_meta = pcawg_qc(grouped, genes), {}
+    else:
+        qc, qc_meta = msk_qc(grouped, genes)
+    log("QC flags done")
+
+    def assess(item: tuple[tuple, list[dict[str, str]]]) -> tuple[tuple, dict[str, Any]]:
+        key, event = item
+        scope = in_product_scope(event)
+        return key, {"product_scope": scope, **event_columns(context, event, build_products=scope)}
+
+    # Resolve every gene once, serially, so the transcript caches are filled in order.
+    source.prefetch_canonical(
+        sorted({r["five_prime_gene"] for r in rows} | {r["three_prime_gene"] for r in rows})
+    )
+    computed: dict[tuple, dict[str, Any]] = {}
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for index, (key, columns) in enumerate(pool.map(assess, grouped.items()), 1):
+            computed[key] = columns
+            if index % 1000 == 0:
+                log(f"{index}/{len(grouped)} events")
+    events = []
+    family_rows = []
+    for key, event in grouped.items():
+        first = event[0]
+        new = {**computed[key], **qc[key]}
+        events.append(
+            {
+                "cohort": cohort,
+                "event_key": "|".join(key),
+                **{name: first.get(name) for name in EVENT_PASSTHROUGH},
+                "screen_classes": ";".join(sorted({r["reconstitution_class"] for r in event})),
+                "screen_five_prime_break_location": first.get("five_prime_break_location"),
+                "screen_three_prime_break_location": first.get("three_prime_break_location"),
+                "screen_mechanisms": ";".join(sorted({r["junction_mechanism"] for r in event})),
+                "spliced_product_basis": ";".join(
+                    sorted({spliced_product_basis(r) for r in event})
+                ),
+                **new,
+            }
+        )
+        for row in event:
+            if not row["pfam_family"]:
+                continue
+            family_rows.append(
+                {
+                    **row,
+                    "event_key": "|".join(key),
+                    "spliced_product_basis": spliced_product_basis(row),
+                    "retained_family_five_prime_status": family_retained_status(
+                        new["retained_domains"], row["pfam_family"], "five_prime"
+                    ),
+                    "retained_family_three_prime_status": family_retained_status(
+                        new["retained_domains"], row["pfam_family"], "three_prime"
+                    ),
+                    **new,
+                }
+            )
+    write_rows(OUT / f"{cohort}.events.tsv.gz", events)
+    write_rows(OUT / f"{cohort}.family_rows.tsv.gz", family_rows)
+    identity = verify_family_rows(rows, family_rows)
+    summary = summarize(events, family_rows)
+    summary.update(
+        cohort=cohort,
+        genome_build=BUILD,
+        screen_rows=len(rows),
+        identity_check=identity,
+        qc_inputs=qc_meta,
+        window_requests=windows.requests_made,
+        window_failures=len(windows.failures),
+        window_failure_examples=windows.failures[:20],
+    )
+    (OUT / f"{cohort}.summary.json").write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + "\n"
+    )
+    log(f"{cohort} done: {json.dumps(summary['locations']['by_region'])}")
+
+
+def verify_family_rows(
+    screen: list[dict[str, str]], family_rows: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Every pre-existing column of every shared-family row is copied unchanged."""
+    columns = list(screen[0])
+    before = sorted(tuple(r[c] for c in columns) for r in screen if r["pfam_family"])
+    after = sorted(tuple(r[c] for c in columns) for r in family_rows)
+    if before != after:
+        raise ValueError("a pre-existing screen column changed in the family-row output")
+    return {"pre_existing_columns": len(columns), "rows": len(after), "identical": True}
+
+
+# --------------------------------------------------------------------------- summaries
+
+
+def _bin(distance: object) -> str:
+    if not isinstance(distance, int):
+        return "none"
+    if distance <= 6:
+        return "1-6"
+    if distance <= 20:
+        return "7-20"
+    if distance <= 100:
+        return "21-100"
+    if distance <= 500:
+        return "101-500"
+    return ">500"
+
+
+def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregates over validated events only; rejected and unlocated ends counted apart."""
+    ends = []
+    for event in events:
+        for side in ("five_prime", "three_prime"):
+            end = {k.removeprefix(f"{side}_"): v for k, v in event.items()}
+            end["screen_break_location"] = event[f"screen_{side}_break_location"] or ""
+            ends.append(end | {"side": side})
+    located = [e for e in ends if e["location_status"] == "assessed"]
+    intronic = [e for e in located if e["region"] == "intron"]
+    deep = [
+        e
+        for e in intronic
+        if e["distance_to_donor_nt"] > 100 and e["distance_to_acceptor_nt"] > 100
+    ]
+    unlocated = [e for e in ends if e["location_status"] != "assessed"]
+
+    def reason_kind(end: Mapping[str, Any]) -> str:
+        reason = end["location_reason"] or ""
+        if reason.startswith("transcript rejected"):
+            return "transcript_rejected"
+        if "no usable" in reason:
+            return "no_breakpoint"
+        if end["region"] == "no_transcript_model":
+            return "no_transcript_model"
+        return "other"
+
+    scope = [e for e in events if e["product_scope"] and not e[REJECTION_COLUMN]]
+    retained = [e for e in scope if e["retained_status"] == "assessed"]
+    rejected_events = [e for e in events if e[REJECTION_COLUMN]]
+    return {
+        "events": len(events),
+        "events_rejected_transcript": len(rejected_events),
+        "ends": len(ends),
+        "locations": {
+            "located_ends": len(located),
+            "unlocated_ends": len(unlocated),
+            "unlocated_by_reason": dict(Counter(reason_kind(e) for e in unlocated)),
+            "by_region": dict(Counter(e["region"] for e in ends)),
+            "located_by_region_and_side": {
+                side: dict(Counter(e["region"] for e in located if e["side"] == side))
+                for side in ("five_prime", "three_prime")
+            },
+            "intronic_ends": len(intronic),
+            "intronic_by_context": dict(Counter(e["intron_context"] for e in intronic)),
+            "intronic_nearest_boundary_bins": dict(
+                Counter(_bin(e["nearest_splice_boundary_nt"]) for e in intronic)
+            ),
+            "intronic_more_than_100_nt_from_both": len(deep),
+            "ends_the_screen_located": sum(
+                bool(e["screen_break_location"]) for e in ends if not e[REJECTION_COLUMN]
+            ),
+            "screen_located_ends_region_agreement": dict(
+                Counter(
+                    ("intron" in e["screen_break_location"]) == (e["region"] == "intron")
+                    for e in located
+                    if e["screen_break_location"]
+                )
+            ),
+        },
+        "products": {
+            "events_in_product_scope": len(scope),
+            "retained_status": dict(Counter(e["retained_status"] for e in scope)),
+            "retained_not_applicable_reasons": dict(
+                Counter(
+                    e["retained_reason"] for e in scope if e["retained_status"] == "not_applicable"
+                )
+            ),
+            "retained_not_assessed_reasons": dict(
+                Counter(
+                    (e["retained_reason"] or "").split(":")[0]
+                    for e in scope
+                    if e["retained_status"] == "not_assessed"
+                )
+            ),
+            "retained_first_stop_region": dict(
+                Counter(e["retained_first_stop_region"] for e in retained)
+            ),
+            "retained_any_domain_survives": dict(
+                Counter(str(e["retained_any_domain_survives"]) for e in retained)
+            ),
+            "alternative_retained_status": dict(
+                Counter(e["alternative_convention_retained_status"] for e in scope)
+            ),
+            "splice_evidence_status": dict(Counter(e["splice_evidence_status"] for e in scope)),
+            "cryptic_acceptor_rescue": dict(Counter(e["cryptic_acceptor_rescue"] for e in scope)),
+            "family_rows": len(family_rows),
+            "family_rows_spliced_basis": dict(
+                Counter(r["spliced_product_basis"] for r in family_rows if known_family(r))
+            ),
+        },
+        "qc": {
+            flag: dict(Counter(e[flag] for e in events if not e[REJECTION_COLUMN]))
+            for flag in ("orientation_flag", "readthrough_flag", "partner_sv_flag")
+        }
+        | {
+            "partner_sv_kind": dict(
+                Counter(
+                    e["partner_sv_kind"]
+                    for e in events
+                    if not e[REJECTION_COLUMN] and e["partner_sv_flag"] == "flagged"
+                )
+            ),
+            "rejected_events_not_counted": len(rejected_events),
+        },
+    }
+
+
+# --------------------------------------------------------------------------- census
+
+
+def _payload(cache: Path, gene: str) -> dict | None:
+    path = cache / f"{gene.upper()}.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text())
+
+
+def census_stage(extra_genes: list[str]) -> None:
+    families: set[str] = set()
+    universe: dict[str, set[str]] = {"GRCh37": set(), "GRCh38": set()}
+    for path in (PCAWG_SCREEN, MSK_COMMITTED):
+        for row in read_rows(require(path)):
+            if row["pfam_family"]:
+                families.add(row["pfam_family"])
+    for row in read_rows(require(MSK_ALL)) + read_rows(require(PCAWG_SCREEN)):
+        if not row.get(REJECTION_COLUMN):
+            universe["GRCh37"] |= {row["five_prime_gene"], row["three_prime_gene"]}
+    for path in RNA_SCREENS.values():
+        for row in read_rows(require(path)):
+            if row["pfam_family"]:
+                families.add(row["pfam_family"])
+            if not row.get(REJECTION_COLUMN):
+                universe["GRCh38"] |= {row["five_prime_gene"], row["three_prime_gene"]}
+    for build in universe:
+        universe[build] |= set(extra_genes)
+    caches = {
+        "GRCh37": CACHES["msk_impact_50k_2026"],
+        "GRCh38": WORK / "cache_rna_GRCh38",
+    }
+    records = []
+    lookup_counts: Counter[str] = Counter()
+    for build, genes in universe.items():
+        source = TranscriptModelSource(build, cache_dir=caches[build])
+        pcawg = CACHES["pcawg_tcga_sv"] / "genome_nexus_canonical_transcripts_mskcc" / "GRCh37"
+        missing = []
+        for gene in sorted(genes):
+            payload = None
+            if build == "GRCh37":
+                payload = _payload(pcawg, source.current_symbol(gene))
+            if payload is None:
+                missing.append(gene)
+        source.prefetch_canonical(missing)
+        for gene in sorted(genes):
+            payload = _payload(pcawg, gene) if build == "GRCh37" else None
+            transcript = parse_canonical_transcript(payload) if payload else source.canonical(gene)
+            lookup_counts[f"{build}:{'found' if transcript else 'no_transcript'}"] += 1
+            for record in domain_boundaries(gene, transcript, build):
+                if record.family and record.family not in families:
+                    continue
+                records.append(
+                    {
+                        "genome_build": build,
+                        "gene": gene,
+                        "transcript": record.transcript_id,
+                        "pfam_family": record.family,
+                        "start_aa": record.start_aa,
+                        "end_aa": record.end_aa,
+                        "status": record.status,
+                        "reason": record.reason,
+                        "internal_boundaries_cds": ",".join(map(str, record.internal_boundaries)),
+                        "has_domain_internal_intron": record.has_internal_intron,
+                        "requested_extra_gene": gene in extra_genes,
+                    }
+                )
+    write_rows(OUT / "domain_intron_census_domains.tsv.gz", records)
+    by_family: dict[tuple[str, str], dict[str, set[str]]] = defaultdict(
+        lambda: {"with": set(), "without": set(), "not_assessed": set()}
+    )
+    for record in records:
+        if not record["pfam_family"]:
+            continue
+        key = (record["genome_build"], record["pfam_family"])
+        gene = record["gene"]
+        if record["status"] != "assessed":
+            by_family[key]["not_assessed"].add(gene)
+        elif record["has_domain_internal_intron"]:
+            by_family[key]["with"].add(gene)
+        else:
+            by_family[key]["without"].add(gene)
+    table = []
+    for (build, family), groups in sorted(by_family.items()):
+        # A gene with several copies: "with" if any copy has an internal intron.
+        without = groups["without"] - groups["with"]
+        not_assessed = groups["not_assessed"] - groups["with"] - without
+        table.append(
+            {
+                "genome_build": build,
+                "pfam_family": family,
+                "genes_with_domain_internal_intron": len(groups["with"]),
+                "genes_without": len(without),
+                "genes_not_assessed": len(not_assessed),
+                "genes_with": ",".join(sorted(groups["with"])),
+                "genes_without_list": ",".join(sorted(without)),
+                "genes_not_assessed_list": ",".join(sorted(not_assessed)),
+            }
+        )
+    write_rows(OUT / "domain_intron_census.tsv", table)
+    (OUT / "domain_intron_census.summary.json").write_text(
+        json.dumps(
+            {
+                "families_in_screens": len(families),
+                "family_build_rows": len(table),
+                "gene_universe": {b: len(g) for b, g in universe.items()},
+                "extra_genes": extra_genes,
+                "transcript_lookups": dict(lookup_counts),
+                "domain_records": dict(Counter(r["status"] for r in records)),
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n"
+    )
+    log(f"census: {len(table)} family/build rows")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stage", choices=("events", "census"), required=True)
+    parser.add_argument("--cohort", choices=tuple(KEY_COLUMNS))
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--extra-genes", nargs="*", default=[])
+    args = parser.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    if args.stage == "events":
+        if not args.cohort:
+            parser.error("--cohort is required for --stage events")
+        events_stage(args.cohort, args.workers)
+    else:
+        census_stage(args.extra_genes)
