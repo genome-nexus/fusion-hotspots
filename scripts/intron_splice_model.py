@@ -83,6 +83,7 @@ from cfh.mapping.genome_nexus_source import parse_canonical_transcript
 from cfh.mapping.genomic_windows import GenomicWindowSource
 from cfh.mapping.junction_event import REJECTION_COLUMN
 from cfh.mapping.nmd import NMD_RULE, NMD_SENSITIVITY_NT, NMD_THRESHOLD_NT
+from cfh.mapping.splice_evidence import RESCUE_MAX_INSERT_NT
 from cfh.mapping.transcript_models import TranscriptModelSource, source_annotated_transcripts
 
 csv.field_size_limit(sys.maxsize)
@@ -835,6 +836,12 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
             "ends_the_screen_located": sum(
                 bool(e["screen_break_location"]) for e in ends if not e[REJECTION_COLUMN]
             ),
+            "screen_location_values_copied_all_events": sum(
+                bool(e["screen_break_location"]) for e in ends
+            ),
+            "screen_location_values_on_rejected_events": _count(
+                e["fusion_name"] for e in ends if e["screen_break_location"] and e[REJECTION_COLUMN]
+            ),
             "screen_located_ends_region_agreement": dict(
                 Counter(
                     ("intron" in e["screen_break_location"]) == (e["region"] == "intron")
@@ -1184,6 +1191,175 @@ def description_gene(text: str) -> str | None:
     return found.group(1) if found else None
 
 
+REVIEW_BASE_COMMIT = "f0c230802eae81dc6e14f35378e79379f98a9a4b"
+"""Head reviewed in review round 2 (Codex); the review audit compares against it."""
+REVIEW_NAMED = (
+    "MAP3K3::STRADA",
+    "GNA14::GNAQ",
+    "ABCA6::ABCA10",
+    "AKR1C2::AKR1C3",
+    "KIAA1919::SLC16A10",
+    "NFASC::NTRK1",
+    "LNPEP::ERAP2",
+    "ISY1::ISY1-RAB43",
+    "CHURC1::CHURC1-FNTB",
+    "FLI1::ERG",
+    "GABPA::ERG",
+    "HCK::LYN",
+    "STAT5B::STAT5A",
+    "CDKN2B::CDKN2A",
+)
+
+
+def _rows_at(commit: str, path: str) -> list[dict[str, str]]:
+    payload = subprocess.run(["git", "show", f"{commit}:{path}"], capture_output=True, check=True)
+    return list(
+        csv.DictReader(io.StringIO(gzip.decompress(payload.stdout).decode()), delimiter="\t")
+    )
+
+
+def _column_changes(old: list[dict[str, str]], new: list[dict[str, Any]]) -> dict[str, Any]:
+    if len(old) != len(new):
+        raise ValueError(f"row count changed: {len(old)} -> {len(new)}")
+    columns = list(old[0]) if old else []
+    changed: Counter[str] = Counter()
+    for before, after in zip(old, new, strict=True):
+        for column in columns:
+            if column in after and before[column] != after[column]:
+                changed[column] += 1
+    return {
+        "rows": len(new),
+        "columns_before": len(columns),
+        "columns_after": len(new[0]) if new else 0,
+        "columns_removed": [c for c in columns if new and c not in new[0]],
+        "rows_changed_by_column": dict(sorted(changed.items())),
+    }
+
+
+def _rescue_kind(item: str) -> str:
+    if "would insert" in item:
+        return f"inserted intron > {RESCUE_MAX_INSERT_NT} nt"
+    if "fetch failed" in item:
+        return "sequence fetch failed"
+    if "is not modelled" in item:
+        return "3' break in a UTR or outside the transcript (previously skipped silently)"
+    if "outside ACGT" in item:
+        return "ambiguous bases in the inserted sequence"
+    return "other"
+
+
+def review_audit_stage() -> None:
+    """Before/after of review round 2, from the committed outputs at REVIEW_BASE_COMMIT."""
+    out: dict[str, Any] = {"base_commit": REVIEW_BASE_COMMIT, "cohorts": {}}
+    for cohort in KEY_COLUMNS:
+        events_path = OUT / f"{cohort}.events.tsv.gz"
+        family_path = OUT / f"{cohort}.family_rows.tsv.gz"
+        old = _rows_at(REVIEW_BASE_COMMIT, str(events_path))
+        new = read_rows(require(events_path))
+        old_family = _rows_at(REVIEW_BASE_COMMIT, str(family_path))
+        new_family = read_rows(require(family_path))
+        if [e["event_key"] for e in old] != [e["event_key"] for e in new]:
+            raise ValueError(f"{cohort}: event order changed")
+        rejected = [(a, b) for a, b in zip(old, new, strict=True) if b[REJECTION_COLUMN]]
+        qc = {
+            flag: {
+                "pass_before": sum(a[flag] == "pass" for a, _ in rejected),
+                "flagged_before": sum(a[flag] == "flagged" for a, _ in rejected),
+                "pass_after": sum(b[flag] == "pass" for _, b in rejected),
+                "flagged_after": sum(b[flag] == "flagged" for _, b in rejected),
+            }
+            for flag in ("orientation_flag", "readthrough_flag", "partner_sv_flag")
+        }
+        rescue: Counter[str] = Counter()
+        kinds: Counter[str] = Counter()
+        for a, b in zip(old, new, strict=True):
+            if a["cryptic_acceptor_rescue"] == b["cryptic_acceptor_rescue"]:
+                continue
+            rescue[f"{a['cryptic_acceptor_rescue']} -> {b['cryptic_acceptor_rescue']}"] += 1
+            unassessed = [
+                item
+                for item in (b["cryptic_acceptor_rescue_detail"] or "").split("; ")
+                if item.endswith("(not assessed)")
+            ]
+            kinds[" + ".join(sorted({_rescue_kind(i) for i in unassessed}))] += 1
+        status: dict[str, dict[str, int]] = {}
+        for label in ("spliced", "retained"):
+            column = f"{label}_breakpoint_status"
+            status[label] = _count(
+                f"{a[column]} -> {b[column]}"
+                for a, b in zip(old, new, strict=True)
+                if a[column] != b[column]
+            )
+        named = []
+        stable = ("cryptic_acceptor_rescue_detail",)
+        for a, b in zip(old, new, strict=True):
+            if a["fusion_name"] not in REVIEW_NAMED or b["product_scope"] != "True":
+                continue
+            moved = {
+                k: [a[k], b[k]]
+                for k in a
+                if k in b and a[k] != b[k] and not k.endswith("reason") and k not in stable
+            }
+            if moved:
+                named.append(
+                    {"fusion": a["fusion_name"], "sample": a["sample_id"], "changes": moved}
+                )
+        product = [
+            a["event_key"]
+            for a, b in zip(old, new, strict=True)
+            if b[REJECTION_COLUMN] and a["screen_predicts_product"] == "True"
+        ]
+        support = [
+            r["event_key"]
+            for r in new_family
+            if r[EVENT_REJECTION_COLUMN] and not r[REJECTION_COLUMN]
+        ]
+        out["cohorts"][cohort] = {
+            "rejected_events": len(rejected),
+            "qc_on_rejected_events": qc,
+            "rejected_events_publishing_a_screen_product_before": product,
+            "accepted_rows_of_rejected_events_with_support_voided": len(support),
+            "accepted_rows_of_rejected_events_event_keys": sorted(set(support)),
+            "product_scope_true_on_rejected_events_before": sum(
+                a["product_scope"] == "True" for a, _ in rejected
+            ),
+            "rescue_transitions": dict(rescue),
+            "rescue_unassessed_kinds": dict(kinds),
+            "product_breakpoint_status_transitions": status,
+            "retained_status_transitions": _count(
+                f"{a['retained_status']} -> {b['retained_status']}"
+                for a, b in zip(old, new, strict=True)
+                if a["retained_status"] != b["retained_status"]
+            ),
+            "splice_site_status_transitions": _count(
+                f"{side}: {a[side]} -> {b[side]}"
+                for a, b in zip(old, new, strict=True)
+                for side in ("five_prime_donor_status", "three_prime_acceptor_status")
+                if a[side] != b[side]
+            ),
+            "named_case_changes": named,
+            "columns_vs_review_base": {
+                "events": _column_changes(old, new),
+                "family_rows": _column_changes(old_family, new_family),
+            },
+            "columns_vs_before_additions": {
+                "events": _column_changes(_rows_at(BEFORE_COMMIT, str(events_path)), new),
+                "family_rows": _column_changes(
+                    _rows_at(BEFORE_COMMIT, str(family_path)), new_family
+                ),
+            },
+        }
+        for suffix in ("sequence_layer", "sequence_layer_metrics"):
+            path = OUT / f"{cohort}.{suffix}.tsv.gz"
+            out["cohorts"][cohort][f"{suffix}_vs_review_base"] = _column_changes(
+                _rows_at(REVIEW_BASE_COMMIT, str(path)), read_rows(require(path))
+            )
+    (OUT / "review_round2_changes.summary.json").write_text(
+        json.dumps(out, indent=2, sort_keys=True) + "\n"
+    )
+    log("review audit done")
+
+
 def orientation_audit_stage() -> None:
     """Why the first MSK run flagged events as reversed partners, and what the fix changed."""
     old_path = "runs/intron_splice_model_2026-12-03/msk_impact_50k_2026.events.tsv.gz"
@@ -1462,6 +1638,7 @@ def manifest_stage() -> None:
             "msk_impact_50k_2026",
             "uv run python scripts/intron_splice_model.py --stage sequence --cohort pcawg_tcga_sv",
             "uv run python scripts/intron_splice_model.py --stage orientation-audit",
+            "uv run python scripts/intron_splice_model.py --stage review-audit",
             "uv run python scripts/intron_splice_model.py --stage census --extra-genes FEV",
             "uv run python scripts/intron_splice_model.py --stage manifest",
             "uv run python scripts/intron_splice_model_report.py",
@@ -1474,7 +1651,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--stage",
-        choices=("events", "sequence", "orientation-audit", "census", "manifest"),
+        choices=(
+            "events",
+            "sequence",
+            "orientation-audit",
+            "review-audit",
+            "census",
+            "manifest",
+        ),
         required=True,
     )
     parser.add_argument("--cohort", choices=tuple(KEY_COLUMNS))
@@ -1491,6 +1675,8 @@ if __name__ == "__main__":
             sequence_stage(args.cohort)
     elif args.stage == "orientation-audit":
         orientation_audit_stage()
+    elif args.stage == "review-audit":
+        review_audit_stage()
     elif args.stage == "census":
         census_stage(args.extra_genes)
     else:
