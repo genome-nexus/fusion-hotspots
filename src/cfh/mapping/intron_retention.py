@@ -96,6 +96,14 @@ class RetainedProduct:
     """Some domain of either partner is intact or truncated (not lost)."""
     intronic_nt_fetched: int = 0
     intronic_n_bases: int = 0
+    protein: str | None = None
+    """Translation from the 5' start codon to the first stop (exclusive); ``X`` for N codons."""
+    prefix_nt: int | None = None
+    """5' coding bases before the retained sequence (c.1 through the last 5' coding base)."""
+    before_suffix_nt: int | None = None
+    """Bases before the 3' coding suffix (5' coding + 5' intron + 3' bridge)."""
+    suffix_cds_start: int | None = None
+    """3' CDS coordinate of the suffix's first base."""
 
     def columns(self, prefix: str = "retained") -> dict[str, object]:
         return {
@@ -111,6 +119,8 @@ class RetainedProduct:
             f"{prefix}_any_domain_survives": self.any_domain_survives,
             f"{prefix}_intronic_nt_fetched": self.intronic_nt_fetched,
             f"{prefix}_intronic_n_bases": self.intronic_n_bases,
+            f"{prefix}_protein": self.protein,
+            f"{prefix}_five_prime_cds_nt": self.prefix_nt,
         }
 
 
@@ -316,14 +326,17 @@ def retained_intron_product(
 
     stop_offset: int | None = None
     pending, consumed = "", 0
+    residues: list[str] = []
     try:
         for chunk in pieces():
             buffer = pending + chunk
             whole = len(buffer) - len(buffer) % 3
             for i in range(0, whole, 3):
-                if buffer[i : i + 3].upper() in _STOPS:
+                codon = buffer[i : i + 3].upper()
+                if codon in _STOPS:
                     stop_offset = consumed + i
                     break
+                residues.append(_CODE.get(codon, "X"))
             if stop_offset is not None:
                 break
             pending, consumed = buffer[whole:], consumed + whole
@@ -366,6 +379,10 @@ def retained_intron_product(
         any_domain_survives=any(status != DOMAIN_LOST for _, status in states),
         intronic_nt_fetched=budget[0],
         intronic_n_bases=n_bases,
+        protein="".join(residues[:length]),
+        prefix_nt=len(prefix),
+        before_suffix_nt=before_suffix,
+        suffix_cds_start=suffix_start,
     )
 
 

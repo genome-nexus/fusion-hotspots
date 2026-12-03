@@ -48,7 +48,7 @@ FLAG_FLAGGED = "flagged"
 FLAG_NOT_ASSESSED = "not_assessed"
 
 SENSE_SENSE = "sense_sense"
-SENSE_REVERSED = "sense_sense_reversed_partners"
+SENSE_REVERSED = "sense_join_opposite_to_named_order"
 FIVE_TO_FIVE = "five_to_five"
 THREE_TO_THREE = "three_to_three"
 
@@ -225,6 +225,38 @@ class GeneAnnotation:
             and g.start > low
             and g.end < high
         ]
+
+
+def place_on_sites(
+    first: AnnotatedGene, second: AnnotatedGene, sites: Mapping[str, tuple[str, str]]
+) -> tuple[tuple[str, str] | None, str]:
+    """``(site of first, site of second)`` by GENCODE gene body, or why not.
+
+    ``sites`` maps a site label to its raw ``(chromosome, position)``. Each gene
+    is paired with the site its own body contains, never with a column label,
+    so a source whose symbol columns are ordered differently from its
+    coordinate columns is still read correctly. Anything but exactly one
+    placement is ``None``.
+    """
+
+    def holds(gene: AnnotatedGene, site: str) -> bool:
+        chromosome, position = sites[site]
+        return (
+            chromosome.removeprefix("chr") == gene.chromosome
+            and position.isascii()
+            and position.isdigit()
+            and gene.start <= int(position) <= gene.end
+        )
+
+    options = [
+        (a, b) for a in sites for b in sites if a != b and holds(first, a) and holds(second, b)
+    ]
+    if len(options) != 1:
+        return None, (
+            f"{len(options)} ways to place {first.symbol} and {second.symbol} on the two sites "
+            "by gene body"
+        )
+    return options[0], ""
 
 
 def readthrough(

@@ -20,6 +20,12 @@ Rules every column follows:
   caches it).
 - The spliced product the screen predicted is never replaced; it is labelled
   in ``spliced_product_basis`` and the retained product is reported beside it.
+- Each product carries an NMD call (:mod:`cfh.mapping.nmd`); the spliced
+  product is re-predicted with the screen's own parameters and must reproduce
+  the screen row's junction, or its NMD call is ``not_assessed``.
+- Each end carries a breakpoint resolution
+  (:mod:`cfh.mapping.breakpoint_uncertainty`), and each product says whether
+  it is determined given that resolution; a breakpoint is never assumed precise.
 """
 
 from __future__ import annotations
@@ -37,6 +43,13 @@ from cfh.mapping.breakpoint_context import (
     structure_model,
     valid_transcript_id,
 )
+from cfh.mapping.breakpoint_uncertainty import (
+    RETAINED_DETERMINED,
+    SPLICED_DETERMINED,
+    EndResolution,
+    classify_end,
+    product_status,
+)
 from cfh.mapping.genomic_windows import valid_chromosome
 from cfh.mapping.intron_retention import (
     DIRECT_JOIN_LABEL,
@@ -46,13 +59,17 @@ from cfh.mapping.intron_retention import (
     WindowSource,
     retained_intron_product,
 )
-from cfh.mapping.junction_event import REJECTION_COLUMN, known_family
+from cfh.mapping.junction_event import JUNCTION_EVIDENCE_RNA, REJECTION_COLUMN, known_family
 from cfh.mapping.junction_translation import (
     MECHANISM_MID_EXON,
     MECHANISM_SPLICE,
     MECHANISM_SPLICE_SITE_UNRESOLVED,
+    SPLICE_SNAP_MAX_NT,
     TranscriptModel,
+    predict_junction,
 )
+from cfh.mapping.nmd import NmdCall, retained_nmd, spliced_nmd
+from cfh.mapping.nmd import not_assessed as nmd_not_assessed
 from cfh.mapping.splice_evidence import SpliceEvidence, splice_evidence
 from cfh.mapping.transcript_models import (
     ResolvedTranscript,
@@ -117,10 +134,13 @@ class EventContext:
         source: TranscriptModelSource,
         windows: WindowSource | None,
         genome_build: str,
+        precision_note: str = "",
     ):
         self.source = source
         self.windows = windows
         self.genome_build = genome_build
+        self.precision_note = precision_note
+        """Why the cohort's source has no precision field (empty when it has one)."""
 
     def _resolve(
         self, gene: str, annotation: str | None, screen_transcript: str
@@ -202,15 +222,11 @@ class EventContext:
         row: Mapping[str, Any],
         five: ResolvedTranscript | None,
         three: ResolvedTranscript | None,
-    ) -> tuple[RetainedProduct, RetainedProduct, SpliceEvidence]:
-        """Retained products (default and alternative convention) and splice evidence."""
+    ) -> Products:
+        """Retained products (both conventions), splice evidence and NMD calls."""
 
-        def unassessed(reason: str) -> tuple[RetainedProduct, RetainedProduct, SpliceEvidence]:
-            return (
-                RetainedProduct(STATUS_NOT_ASSESSED, reason),
-                RetainedProduct(STATUS_NOT_ASSESSED, reason),
-                SpliceEvidence(STATUS_NOT_ASSESSED, reason),
-            )
+        def unassessed(reason: str) -> Products:
+            return Products.unassessed(reason)
 
         if row.get(REJECTION_COLUMN):
             return unassessed(f"transcript rejected: {row[REJECTION_COLUMN]}")
@@ -229,13 +245,20 @@ class EventContext:
         if None in (five_chromosome, three_chromosome, five_position, three_position):
             return unassessed("missing or invalid chromosome or breakpoint")
         assert five_chromosome and three_chromosome and five_position and three_position
-        return self._build(
+        default, alternative, evidence = self._build(
             five_model,
             five_position,
             five_chromosome,
             three_model,
             three_position,
             three_chromosome,
+        )
+        return Products(
+            default,
+            alternative,
+            evidence,
+            screen_spliced_nmd(row, five_model, five_position, three_model, three_position),
+            retained_product_nmd(default, five_model, three_model),
         )
 
     def _build(
@@ -278,6 +301,90 @@ class EventContext:
         return default, alternative, evidence
 
 
+@dataclass(frozen=True)
+class Products:
+    retained: RetainedProduct
+    alternative: RetainedProduct
+    evidence: SpliceEvidence
+    spliced_nmd: NmdCall
+    retained_nmd: NmdCall
+
+    @classmethod
+    def unassessed(cls, reason: str) -> Products:
+        return cls(
+            RetainedProduct(STATUS_NOT_ASSESSED, reason),
+            RetainedProduct(STATUS_NOT_ASSESSED, reason),
+            SpliceEvidence(STATUS_NOT_ASSESSED, reason),
+            nmd_not_assessed(reason),
+            nmd_not_assessed(reason),
+        )
+
+
+def screen_spliced_nmd(
+    row: Mapping[str, Any],
+    five: TranscriptModel,
+    five_position: int,
+    three: TranscriptModel,
+    three_position: int,
+) -> NmdCall:
+    """NMD call for the screen's own product, re-predicted with the screen's parameters.
+
+    The re-prediction must reproduce the screen row (transcripts, mechanism, 5'
+    bases kept and 3' CDS start); any difference is ``not_assessed``.
+    """
+    mechanism = row.get("junction_mechanism") or ""
+    if mechanism not in (MECHANISM_SPLICE, MECHANISM_MID_EXON):
+        return nmd_not_assessed(f"the screen predicts no product ({mechanism or 'none'})")
+    rna = row.get("junction_evidence") == JUNCTION_EVIDENCE_RNA
+    imprecise = str(row.get("breakpoint_precision") or "").upper() == "IMPRECISE"
+    prediction = predict_junction(
+        str(row.get("five_prime_gene") or ""),
+        five_position,
+        five,
+        str(row.get("three_prime_gene") or ""),
+        three_position,
+        three,
+        five.genome_build,
+        rna_junction=rna,
+        splice_snap_nt=SPLICE_SNAP_MAX_NT if rna or imprecise else 0,
+    )
+    expected = {
+        "five_prime_ensembl_transcript": five.transcript_id,
+        "three_prime_ensembl_transcript": three.transcript_id,
+        "junction_mechanism": prediction.mechanism,
+        "five_prime_cds_retained": str(prediction.five_prime_cds_retained),
+        "three_prime_cds_start": str(prediction.three_prime_cds_start),
+    }
+    differs = [
+        f"{key} {row.get(key)!r} != {value!r}"
+        for key, value in expected.items()
+        if str(row.get(key) or "") != value
+    ]
+    if differs:
+        return nmd_not_assessed("re-prediction differs from the screen row: " + "; ".join(differs))
+    return spliced_nmd(prediction, five, three)
+
+
+def retained_product_nmd(
+    product: RetainedProduct, five: TranscriptModel, three: TranscriptModel
+) -> NmdCall:
+    """NMD call for an assessed retained-intron product."""
+    if product.status != "assessed":
+        return nmd_not_assessed(f"retained product {product.status}: {product.reason}")
+    if None in (product.prefix_nt, product.before_suffix_nt, product.suffix_cds_start):
+        return nmd_not_assessed("retained product layout missing")
+    assert product.prefix_nt is not None and product.before_suffix_nt is not None
+    assert product.suffix_cds_start is not None
+    return retained_nmd(
+        five,
+        three,
+        prefix_nt=product.prefix_nt,
+        before_suffix_nt=product.before_suffix_nt,
+        suffix_cds_start=product.suffix_cds_start,
+        stop_offset=product.stop_offset_nt,
+    )
+
+
 ALTERNATIVE_RETAINED_COLUMNS = (
     "alternative_convention_retained_status",
     "alternative_convention_retained_reason",
@@ -309,10 +416,26 @@ def event_columns(
     five_location, five = context.locate(first, "five_prime", ends.get("five_prime"))
     three_location, three = context.locate(first, "three_prime", ends.get("three_prime"))
     columns: dict[str, Any] = {}
-    for side, location in (("five_prime", five_location), ("three_prime", three_location)):
+    resolutions: list[EndResolution] = []
+    for side, location, resolved in (
+        ("five_prime", five_location, five),
+        ("three_prime", three_location, three),
+    ):
         end = ends.get(side)
         located = location.location_status == "assessed"
         columns.update(location.columns(side))
+        model = None
+        if located and resolved is not None:
+            model, _ = structure_model(
+                str(first.get(f"{side}_gene") or ""), resolved.transcript, context.genome_build
+            )
+        resolution = classify_end(
+            model if not rejection else None,
+            precision=first.get("breakpoint_precision"),
+            source_note=context.precision_note,
+        )
+        resolutions.append(resolution)
+        columns.update(resolution.columns(side))
         columns[f"{side}_location_breakpoint"] = (
             (
                 end.breakpoint
@@ -330,14 +453,19 @@ def event_columns(
         # one end could be located on its own.
         five = three = None
     if build_products or rejection:
-        default, alternative, evidence = context.products(first, five, three)
+        products = context.products(first, five, three)
     else:
-        default = alternative = RetainedProduct(STATUS_NOT_ASSESSED, OUT_OF_SCOPE_REASON)
-        evidence = SpliceEvidence(STATUS_NOT_ASSESSED, OUT_OF_SCOPE_REASON)
-    columns.update(default.columns())
-    alt = alternative.columns("alternative_convention_retained")
+        products = Products.unassessed(OUT_OF_SCOPE_REASON)
+    columns.update(products.retained.columns())
+    alt = products.alternative.columns("alternative_convention_retained")
     columns.update({key: alt[key] for key in ALTERNATIVE_RETAINED_COLUMNS})
-    columns.update(evidence.columns())
+    columns.update(products.evidence.columns())
+    columns.update(products.spliced_nmd.columns("spliced"))
+    columns.update(products.retained_nmd.columns("retained"))
+    for label, determined in (("spliced", SPLICED_DETERMINED), ("retained", RETAINED_DETERMINED)):
+        status, reason = product_status(resolutions, determined)
+        columns[f"{label}_breakpoint_status"] = status
+        columns[f"{label}_breakpoint_reason"] = reason
     return columns
 
 
@@ -381,3 +509,18 @@ def void_contested_ends(
     if problem is None:
         return dict(ends)
     return {side: EndInput(problem, PROBLEM_REJECTED) for side in ends}
+
+
+def counts_as_domain_survival(event: Mapping[str, Any]) -> bool:
+    """Whether an event's retained product may count as evidence of a surviving domain.
+
+    Only an assessed retained product with a domain left (intact or truncated)
+    whose NMD call is ``no`` counts: a product predicted to trigger NMD
+    (``likely_not_translated``) or whose NMD call is ``not_assessed`` never does.
+    """
+    survives = event.get("retained_any_domain_survives")
+    return (
+        event.get("retained_status") == "assessed"
+        and event.get("retained_nmd_predicted") == "no"
+        and (survives is True or survives == "True")
+    )

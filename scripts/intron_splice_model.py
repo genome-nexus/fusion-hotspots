@@ -39,6 +39,8 @@ from typing import Any
 
 from cfh.cohort.fusion_qc import (
     FLAG_NOT_ASSESSED,
+    SENSE_REVERSED,
+    SENSE_SENSE,
     Flag,
     GeneAnnotation,
     LinkedSv,
@@ -46,6 +48,7 @@ from cfh.cohort.fusion_qc import (
     orientation,
     pair_key,
     partner_sv,
+    place_on_sites,
     readthrough,
 )
 from cfh.cohort.intron_splice_model import (
@@ -54,18 +57,27 @@ from cfh.cohort.intron_splice_model import (
     EndInput,
     EventContext,
     contested_identity,
+    counts_as_domain_survival,
     event_columns,
     family_retained_status,
     in_product_scope,
     spliced_product_basis,
     void_contested_ends,
 )
+from cfh.cohort.retained_sequence import STATUS_NOT_ASSESSED as RETAINED_NOT_ASSESSED
+from cfh.cohort.retained_sequence import RetainedRecord, retained_record
+from cfh.domain_function.pfam_hmm import fetch_pfam_release
+from cfh.domain_function.record import TRANSLATED_CLASSES, ChimeraRecord, build_core
+from cfh.domain_function.run import assess_all, load_hmms, load_structures, write_tsv
+from cfh.domain_function.uniprot import UniProtClient
 from cfh.mapping.breakpoint_context import parse_strand, valid_gene_id
 from cfh.mapping.domain_intron_census import domain_boundaries
 from cfh.mapping.genome_nexus_source import parse_canonical_transcript
 from cfh.mapping.genomic_windows import GenomicWindowSource
 from cfh.mapping.junction_event import REJECTION_COLUMN, known_family
-from cfh.mapping.transcript_models import TranscriptModelSource
+from cfh.mapping.junction_translation import MECHANISM_MID_EXON, MECHANISM_SPLICE
+from cfh.mapping.nmd import NMD_RULE, NMD_SENSITIVITY_NT, NMD_THRESHOLD_NT
+from cfh.mapping.transcript_models import TranscriptModelSource, source_annotated_transcripts
 
 csv.field_size_limit(sys.maxsize)
 OUT = Path("runs/intron_splice_model_2026-12-03")
@@ -237,7 +249,7 @@ def pcawg_qc(
                 if a == b:
                     continue
                 flag = orientation(a, a_strand, sv["strand1"], b, b_strand, sv["strand2"], a)
-                five = {"sense_sense": a, "sense_sense_reversed_partners": b}.get(flag.kind or "")
+                five = {SENSE_SENSE: a, SENSE_REVERSED: b}.get(flag.kind or "")
                 linked[sv["donor_unique_id"]][pair_key(a, b)].append(
                     LinkedSv(f"{sv['aliquot_id']}:{sv['sv_id']}", five)
                 )
@@ -315,11 +327,6 @@ def qc_columns(orient: Flag, through: Flag, partner: Flag) -> dict[str, Any]:
     }
 
 
-def _msk_strand(genes: GeneAnnotation, symbol: str) -> str | None:
-    gene, _ = genes.gene(symbol)
-    return gene.strand if gene else None
-
-
 def msk_qc(
     rows: dict[tuple, list[dict[str, str]]], genes: GeneAnnotation
 ) -> tuple[dict[tuple, dict[str, Any]], dict[str, Any], dict[tuple, dict[str, EndInput]]]:
@@ -332,13 +339,8 @@ def msk_qc(
         a, b = sv["Site1_Hugo_Symbol"], sv["Site2_Hugo_Symbol"]
         if not a or not b or a == b:
             continue
-        signs = kept_sign_from_connection(sv["Connection_Type"])
-        five = None
-        if signs is not None:
-            flag = orientation(
-                a, _msk_strand(genes, a), signs[0], b, _msk_strand(genes, b), signs[1], a
-            )
-            five = {"sense_sense": a, "sense_sense_reversed_partners": b}.get(flag.kind or "")
+        flag = msk_sv_orientation(sv, a, b, genes)
+        five = {SENSE_SENSE: a, SENSE_REVERSED: b}.get(flag.kind or "")
         # Linked within one tumour sample: a second sample of the same patient
         # usually re-reports the same SV, which is not a second junction.
         linked[sv["Sample_Id"]][pair_key(a, b)].append(LinkedSv(sv_id, five))
@@ -359,24 +361,13 @@ def msk_qc(
         else:
             matches["unique"] += 1
             own, sv = candidates[0]
-            five_site = "1" if sv["Site1_Hugo_Symbol"] == five else "2"
-            three_site = "2" if five_site == "1" else "1"
-            signs = kept_sign_from_connection(sv["Connection_Type"])
-            if signs is None:
-                orient = Flag(
-                    FLAG_NOT_ASSESSED, f"unknown connection type {sv['Connection_Type']!r}"
-                )
-            else:
-                kept = {"1": signs[0], "2": signs[1]}
-                orient = orientation(
-                    five,
-                    _msk_strand(genes, five),
-                    kept[five_site],
-                    three,
-                    _msk_strand(genes, three),
-                    kept[three_site],
-                    five,
-                )
+            orient = msk_sv_orientation(
+                sv,
+                five,
+                three,
+                genes,
+                {five: row["five_prime_breakpoint"], three: row["three_prime_breakpoint"]},
+            )
         through = readthrough(genes, five, three)
         partner = (
             partner_sv(five, three, own, linked[row["sample_id"]])
@@ -392,6 +383,61 @@ def msk_qc(
         result,
         {"raw_sv_rows": len(sv_rows), "event_to_raw_sv_match": dict(matches)},
         msk_ends,
+    )
+
+
+def msk_sv_orientation(
+    sv: Mapping[str, str],
+    five: str,
+    three: str,
+    genes: GeneAnnotation,
+    assigned: Mapping[str, str] | None = None,
+) -> Flag:
+    """Sense check of one raw MSK SV, ``five`` being the gene named 5'.
+
+    Each gene is paired with the site its GENCODE gene body contains. In
+    ``data_sv.txt`` the ``Site1/2_Hugo_Symbol`` columns are often ordered as the
+    fusion is named (5' gene first) while ``Site1/2_Position``,
+    ``Site1/2_Description`` and ``Connection_Type`` stay in the caller's site
+    order, so pairing a symbol with the same-numbered position would read the
+    wrong breakend direction for that gene.
+
+    ``assigned`` maps each gene to the screen's breakpoint for it (the screen
+    assigns positions by transcript locus); when both are given and each
+    matches exactly one, distinct site position, that placement is used, else
+    the gene-body placement.
+    """
+    signs = kept_sign_from_connection(sv["Connection_Type"])
+    if signs is None:
+        return Flag(FLAG_NOT_ASSESSED, f"unknown connection type {sv['Connection_Type']!r}")
+    annotated = {}
+    for symbol in (five, three):
+        gene, problem = genes.gene(symbol)
+        if gene is None:
+            return Flag(FLAG_NOT_ASSESSED, problem)
+        annotated[symbol] = gene
+    sites = {s: (sv[f"Site{s}_Chromosome"], sv[f"Site{s}_Position"]) for s in ("1", "2")}
+    placed: tuple[str, str] | None = None
+    problem = ""
+    if assigned and assigned.get(five) and assigned.get(three):
+        by_position = [
+            [s for s in sites if sites[s][1] == assigned[gene]] for gene in (five, three)
+        ]
+        if all(len(found) == 1 for found in by_position) and by_position[0] != by_position[1]:
+            placed = (by_position[0][0], by_position[1][0])
+    if placed is None:
+        placed, problem = place_on_sites(annotated[five], annotated[three], sites)
+    if placed is None:
+        return Flag(FLAG_NOT_ASSESSED, problem)
+    kept = {"1": signs[0], "2": signs[1]}
+    return orientation(
+        five,
+        annotated[five].strand,
+        kept[placed[0]],
+        three,
+        annotated[three].strand,
+        kept[placed[1]],
+        five,
     )
 
 
@@ -504,7 +550,8 @@ def events_stage(cohort: str, workers: int) -> None:
     )
     ends: dict[tuple, dict[str, EndInput]]
     if cohort == "pcawg_tcga_sv":
-        qc, qc_meta = pcawg_qc(grouped, genes), {}
+        qc = pcawg_qc(grouped, genes)
+        qc_meta: dict[str, Any] = {}
         ends = {
             key: {side: pcawg_end(event[0], side, source, genes) for side in SIDES}
             for key, event in grouped.items()
@@ -546,6 +593,9 @@ def events_stage(cohort: str, workers: int) -> None:
                 "screen_five_prime_break_location": first.get("five_prime_break_location"),
                 "screen_three_prime_break_location": first.get("three_prime_break_location"),
                 "screen_mechanisms": ";".join(sorted({r["junction_mechanism"] for r in event})),
+                "screen_predicts_product": any(
+                    r["junction_mechanism"] in (MECHANISM_SPLICE, MECHANISM_MID_EXON) for r in event
+                ),
                 "spliced_product_basis": ";".join(
                     sorted({spliced_product_basis(r) for r in event})
                 ),
@@ -774,7 +824,259 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
             ),
             "rejected_events_not_counted": len(rejected_events),
         },
+        **additions_summary(events),
     }
+
+
+def additions_summary(events: list[dict[str, Any]]) -> dict[str, Any]:
+    """NMD, breakpoint resolution and NMD-aware domain survival (validated events only)."""
+    valid = [e for e in events if not e[REJECTION_COLUMN]]
+    scope = [e for e in valid if e["product_scope"]]
+    spliced = [e for e in scope if e["screen_predicts_product"]]
+    retained = [e for e in scope if e["retained_status"] == "assessed"]
+
+    def nmd(group: list[dict[str, Any]], label: str) -> dict[str, Any]:
+        assessed = [e for e in group if e[f"{label}_nmd_status"] == "assessed"]
+        return {
+            "products": len(group),
+            "status": _count(e[f"{label}_nmd_status"] for e in group),
+            "nmd_predicted_at_50_nt": _count(e[f"{label}_nmd_predicted"] for e in assessed),
+            "nmd_predicted_at_55_nt": _count(
+                e[f"{label}_nmd_predicted_at_55_nt"] for e in assessed
+            ),
+            "not_assessed_reasons": _count(
+                (e[f"{label}_nmd_reason"] or "").split(":")[0]
+                for e in group
+                if e[f"{label}_nmd_status"] != "assessed"
+            ),
+        }
+
+    def survives(group: list[dict[str, Any]], *, nmd_aware: bool = True) -> dict[str, int]:
+        return {
+            "any_domain_survives": sum(
+                counts_as_domain_survival(e)
+                if nmd_aware
+                else e["retained_any_domain_survives"] is True
+                for e in group
+            ),
+            "whole_domain_kept": sum(
+                (counts_as_domain_survival(e) or not nmd_aware)
+                and any(d.endswith(":intact") for d in (e["retained_domains"] or "").split(";"))
+                for e in group
+            ),
+        }
+
+    escapes = [e for e in retained if e["retained_nmd_predicted"] == "no"]
+    assert all(
+        counts_as_domain_survival(e) == (e["retained_any_domain_survives"] is True) for e in escapes
+    )
+    determined = [e for e in escapes if e["retained_breakpoint_status"] == "determined"]
+    ends = [(e, side) for e in valid for side in ("five_prime", "three_prime")]
+    return {
+        "nmd": {
+            "rule": NMD_RULE,
+            "threshold_nt": NMD_THRESHOLD_NT,
+            "sensitivity_nt": NMD_SENSITIVITY_NT,
+            "spliced": nmd(spliced, "spliced"),
+            "retained": nmd(retained, "retained"),
+        },
+        "domain_survival": {
+            "retained_assessed": len(retained),
+            "all_retained_products_as_before": survives(retained, nmd_aware=False),
+            "excluding_nmd_predicted_and_nmd_not_assessed": survives(escapes),
+            "also_requiring_a_determined_breakpoint": survives(determined),
+            "retained_products_escaping_nmd": len(escapes),
+            "retained_products_escaping_nmd_with_determined_breakpoint": len(determined),
+        },
+        "breakpoint_resolution": {
+            "ends": _count(e[f"{side}_breakpoint_resolution"] for e, side in ends),
+            "end_reasons": _count(
+                f"{e[f'{side}_breakpoint_resolution']}: {e[f'{side}_breakpoint_resolution_reason']}"
+                for e, side in ends
+            ),
+            "spliced_product_events": _count(e["spliced_breakpoint_status"] for e in spliced),
+            "retained_product_events": _count(e["retained_breakpoint_status"] for e in retained),
+            "rejected_events_not_counted": len(events) - len(valid),
+        },
+    }
+
+
+# --------------------------------------------------------------------------- sequence layer
+
+SEQUENCE_CACHE = WORK / "sequence_cache"
+PCAWG_COMMITTED_TIERS = Path("runs/pcawg_tcga_sv_screen_2026-11-13/domain_function_metrics.tsv.gz")
+TIER_COLUMNS = (
+    "tier",
+    "tier_rules",
+    "tier_missing_inputs",
+    "chimera_domain_bits",
+    "parent5_domain_bits",
+    "ga_domain",
+    "chimera_passes_ga",
+    "chimera_match_coverage",
+    "key_lost",
+    "key_point_lost",
+)
+
+
+def sequence_stage(cohort: str) -> None:
+    """The PR #155 sequence layer on spliced and retained-intron products (validated rows)."""
+    events = {e["event_key"]: e for e in read_rows(require(OUT / f"{cohort}.events.tsv.gz"))}
+    family = read_rows(require(OUT / f"{cohort}.family_rows.tsv.gz"))
+    source = TranscriptModelSource(BUILD, cache_dir=CACHES[cohort])
+    pairs: dict[tuple[str, str], dict[str, str]] = {}
+    rejected_rows = 0
+    for row in family:
+        event = events[row["event_key"]]
+        if row[REJECTION_COLUMN] or event[REJECTION_COLUMN]:
+            rejected_rows += 1
+            continue
+        pairs.setdefault((row["event_key"], row["pfam_family"]), row)
+    log(f"{cohort}: {len(pairs)} validated event/family pairs ({rejected_rows} rejected rows)")
+    records: dict[str, ChimeraRecord] = {}
+    built: list[dict[str, Any]] = []
+    for (event_key, family_id), row in sorted(pairs.items()):
+        event = events[event_key]
+        entry: dict[str, Any] = {
+            "event_key": event_key,
+            "fusion_name": event["fusion_name"],
+            "sample_id": event["sample_id"],
+            "pfam_family": family_id,
+            "screen_class": row["reconstitution_class"],
+        }
+        if row["reconstitution_class"] in TRANSLATED_CLASSES:
+            core, problem = build_core(row, source)
+            if core is not None:
+                records[core.record_id] = core
+            entry.update(
+                spliced_record=core.record_id if core else None,
+                spliced_status="record" if core else "not_assessed",
+                spliced_reason=problem,
+            )
+        else:
+            entry.update(
+                spliced_record=None,
+                spliced_status="no_chimeric_domain",
+                spliced_reason=f"screen class {row['reconstitution_class']} has no in-frame "
+                "chimeric domain (the sequence layer scores translated classes only)",
+            )
+        if event["retained_status"] != "assessed":
+            outcome = RetainedRecord(
+                RETAINED_NOT_ASSESSED, f"retained product {event['retained_status']}"
+            )
+        else:
+            gene = row["five_prime_gene"]
+            resolved = source.resolve(
+                gene, source_annotated_transcripts(row.get("source_annotation"), gene)
+            )
+            model, problem = source.model(resolved)
+            if model is None:
+                outcome = RetainedRecord(RETAINED_NOT_ASSESSED, problem or "no 5' model")
+            elif model.transcript_id != event["five_prime_location_transcript"]:
+                outcome = RetainedRecord(
+                    RETAINED_NOT_ASSESSED,
+                    f"{gene} resolves to {model.transcript_id}, the product used "
+                    f"{event['five_prime_location_transcript']}",
+                )
+            else:
+                outcome = retained_record(
+                    family_id,
+                    model,
+                    event["retained_protein"],
+                    int(event["retained_five_prime_cds_nt"]),
+                )
+        if outcome.record is not None:
+            records[outcome.record.record_id] = outcome.record
+        entry.update(
+            retained_record=outcome.record.record_id if outcome.record else None,
+            retained_status=outcome.status,
+            retained_reason=outcome.reason,
+            retained_nmd_predicted=event["retained_nmd_predicted"] or "not_assessed",
+            retained_breakpoint_status=event["retained_breakpoint_status"],
+            spliced_nmd_predicted=event["spliced_nmd_predicted"] or "not_assessed",
+            spliced_breakpoint_status=event["spliced_breakpoint_status"],
+        )
+        built.append(entry)
+    ordered = sorted(records.values(), key=lambda r: r.record_id)
+    log(f"{len(ordered)} records to assess")
+    hmms, hmm_problems = load_hmms(
+        {r.pfam_family for r in ordered}, SEQUENCE_CACHE / "pfam_hmm", progress=log
+    )
+    uniprot = UniProtClient(SEQUENCE_CACHE / "uniprot")
+    genes = sorted({g for r in ordered for g in (r.five.gene, r.three.gene)})
+    uniprot.prefetch(genes)
+    entries = {gene: uniprot.entry(gene) for gene in genes}
+    structures, structure_problems = load_structures(
+        {e.accession for e in entries.values() if e}, SEQUENCE_CACHE / "afdb", progress=log
+    )
+    metrics = assess_all(
+        ordered, hmms, entries, structures, progress=log, structure_problems=structure_problems
+    )
+    by_id = {m["record_id"]: m for m in metrics}
+    for entry in built:
+        for product in ("spliced", "retained"):
+            metric = by_id.get(entry[f"{product}_record"] or "")
+            for column in TIER_COLUMNS:
+                entry[f"{product}_{column}"] = metric.get(column) if metric else None
+            if metric is None:
+                entry[f"{product}_tier"] = entry[f"{product}_status"]
+    write_rows(OUT / f"{cohort}.sequence_layer.tsv.gz", built)
+    write_tsv(metrics, OUT / f"{cohort}.sequence_layer_metrics.tsv.gz")
+    cross_check: dict[str, Any] = {}
+    if cohort == "pcawg_tcga_sv":
+        committed = {r["record_id"]: r["tier"] for r in read_rows(PCAWG_COMMITTED_TIERS)}
+        spliced_ids = {e["spliced_record"] for e in built if e["spliced_record"]}
+        cross_check = {
+            "committed_records": len(committed),
+            "recomputed_spliced_records": len(spliced_ids),
+            "same_record_id": len(spliced_ids & set(committed)),
+            "same_tier": sum(
+                by_id[i]["tier"] == committed[i] for i in spliced_ids & set(committed)
+            ),
+            "tier_changes": {
+                i: f"{committed[i]} -> {by_id[i]['tier']}"
+                for i in sorted(spliced_ids & set(committed))
+                if by_id[i]["tier"] != committed[i]
+            },
+        }
+    summary = {
+        "cohort": cohort,
+        "validated_event_family_pairs": len(pairs),
+        "rejected_family_rows_not_counted": rejected_rows,
+        "records_assessed": len(ordered),
+        "spliced_status": _count(e["spliced_status"] for e in built),
+        "spliced_tier": _count(e["spliced_tier"] for e in built if e["spliced_record"]),
+        "retained_status": _count(e["retained_status"] for e in built),
+        "retained_tier_by_nmd": {
+            nmd: _count(
+                e["retained_tier"]
+                for e in built
+                if e["retained_record"] and e["retained_nmd_predicted"] == nmd
+            )
+            for nmd in ("no", "yes", "not_assessed")
+        },
+        "retained_tier_rules_fired": _count(
+            rule
+            for e in built
+            if e["retained_record"]
+            for rule in (e["retained_tier_rules"] or "").split(";")
+            if rule
+        ),
+        "spliced_vs_retained": _count(f"{e['spliced_tier']} | {e['retained_tier']}" for e in built),
+        "pcawg_committed_spliced_tier_cross_check": cross_check,
+        "hmm_problems": hmm_problems,
+        "uniprot_release": uniprot.release,
+        "uniprot_genes_without_entry": sorted(g for g, e in entries.items() if e is None),
+        "afdb_problems": structure_problems,
+        "afdb_model_versions": sorted(
+            {s.model_version for s in structures.values() if s is not None}
+        ),
+        "pfam_release": fetch_pfam_release(),
+    }
+    (OUT / f"{cohort}.sequence_layer.summary.json").write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + "\n"
+    )
+    log(f"{cohort} sequence layer done: {summary['retained_tier_by_nmd']}")
 
 
 # --------------------------------------------------------------------------- census
@@ -962,16 +1264,21 @@ def manifest_stage() -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=("events", "census", "manifest"), required=True)
+    parser.add_argument(
+        "--stage", choices=("events", "sequence", "census", "manifest"), required=True
+    )
     parser.add_argument("--cohort", choices=tuple(KEY_COLUMNS))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--extra-genes", nargs="*", default=[])
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    if args.stage == "events":
+    if args.stage in ("events", "sequence"):
         if not args.cohort:
-            parser.error("--cohort is required for --stage events")
-        events_stage(args.cohort, args.workers)
+            parser.error(f"--cohort is required for --stage {args.stage}")
+        if args.stage == "events":
+            events_stage(args.cohort, args.workers)
+        else:
+            sequence_stage(args.cohort)
     elif args.stage == "census":
         census_stage(args.extra_genes)
     else:

@@ -520,7 +520,7 @@ def test_orientation_flags():
     assert fusion_qc.orientation("A", "+", "+", "B", "-", "-", "A").reason.startswith("5'-5'")
     assert fusion_qc.orientation("A", "+", "-", "B", "+", "-", "A").reason.startswith("3'-3'")
     swapped = fusion_qc.orientation("A", "+", "+", "B", "+", "-", "B")
-    assert swapped.value == "flagged" and swapped.kind == "sense_sense_reversed_partners"
+    assert swapped.value == "flagged" and swapped.kind == "sense_join_opposite_to_named_order"
 
 
 def test_connection_types():
@@ -578,3 +578,253 @@ def test_contested_identity_voids_both_ends() -> None:
         assert end.problem_kind == PROBLEM_REJECTED
         assert end.breakpoint is None
         assert end.problem is not None and "disagree on transcript identity" in end.problem
+
+
+# ----------------------------------------------------------------------------- NMD
+
+from cfh.cohort.intron_splice_model import counts_as_domain_survival  # noqa: E402
+from cfh.cohort.retained_sequence import retained_record  # noqa: E402
+from cfh.mapping import breakpoint_uncertainty as bu  # noqa: E402
+from cfh.mapping import nmd  # noqa: E402
+from cfh.mapping.junction_translation import (  # noqa: E402
+    MECHANISM_SPLICE,
+    JunctionPrediction,
+)
+
+THREE3_CDS = "ATG" + "GCA" * 9 + "GCA" + "TAA" + "GCA" * 28 + "GCA" * 9 + "TGA"
+
+
+def three_exon_model(cds: str = THREE3_CDS) -> TranscriptModel:
+    # Plus strand: exon 1 c.1-30, exon 2 c.31-120, exon 3 c.121-150 (last).
+    return TranscriptModel(
+        gene="THREE3",
+        transcript_id="ENST00000000003",
+        genome_build="GRCh37",
+        strand=1,
+        exons=(TranscriptExon(1, 1, 30), TranscriptExon(2, 101, 190), TranscriptExon(3, 301, 330)),
+        cds_start=1,
+        cds_end=330,
+        cds_sequence=cds,
+    )
+
+
+def test_exon_cds_bounds_in_transcript_order_both_strands():
+    assert nmd.exon_cds_bounds(three_exon_model())[0] == [(1, 30), (31, 120), (121, 150)]
+    assert nmd.exon_cds_bounds(three_model())[0] == [(1, 30), (31, 60)]
+
+
+def test_nmd_threshold_is_more_than_50_nt_with_55_nt_sensitivity():
+    assert nmd.nmd_call(100, [151]).nmd_predicted == "yes"  # 51 nt
+    assert nmd.nmd_call(100, [150]).nmd_predicted == "no"  # exactly 50 nt
+    call = nmd.nmd_call(100, [153])  # 53 nt: NMD at 50, not at 55
+    assert (call.nmd_predicted, call.nmd_predicted_at_55_nt, call.label) == (
+        "yes",
+        "no",
+        "likely_not_translated",
+    )
+    assert nmd.nmd_call(100, [90]).nmd_predicted == "no"  # stop past the last junction
+    assert nmd.nmd_call(100, []).nmd_predicted == "no"  # no junction at all
+
+
+def test_spliced_nmd_places_the_last_junction_in_the_three_prime_partner():
+    three = three_exon_model()
+    cds = five_model().cds_sequence[:30] + three.cds_sequence[30:]
+    prediction = JunctionPrediction(
+        "FIVE",
+        "THREE3",
+        "GRCh37",
+        "both",
+        mechanism=MECHANISM_SPLICE,
+        five_prime_cds_retained=30,
+        three_prime_cds_start=31,
+        chimeric_cds=cds,
+    )
+    call = nmd.spliced_nmd(prediction, five_model(), three)
+    # Stop TAA at fused offsets 33-35; last junction after offset 30 + 120 - 31 = 119.
+    assert (call.stop_end_offset_nt, call.last_junction_offset_nt) == (35, 119)
+    assert (call.stop_to_last_junction_nt, call.nmd_predicted) == (84, "yes")
+
+
+def test_nmd_not_assessed_when_stop_or_junction_cannot_be_placed():
+    three = three_exon_model()
+    no_stop = JunctionPrediction(
+        "FIVE",
+        "THREE3",
+        "GRCh37",
+        "both",
+        mechanism=MECHANISM_SPLICE,
+        five_prime_cds_retained=30,
+        three_prime_cds_start=31,
+        chimeric_cds="ATG" + "GCA" * 20,
+    )
+    call = nmd.spliced_nmd(no_stop, five_model(), three)
+    assert call.status == "not_assessed" and call.nmd_predicted is None
+    broken = three_exon_model(cds=THREE3_CDS[:-3])  # exons no longer reproduce the CDS
+    assert (
+        nmd.retained_nmd(
+            five_model(),
+            broken,
+            prefix_nt=30,
+            before_suffix_nt=81,
+            suffix_cds_start=31,
+            stop_offset=36,
+        ).nmd_predicted
+        is None
+    )
+    assert (
+        nmd.retained_nmd(
+            five_model(),
+            three,
+            prefix_nt=30,
+            before_suffix_nt=81,
+            suffix_cds_start=31,
+            stop_offset=None,
+        ).status
+        == "not_assessed"
+    )
+
+
+def test_retained_nmd_counts_only_junctions_outside_the_retained_exon():
+    call = nmd.retained_nmd(
+        five_model(),
+        three_exon_model(),
+        prefix_nt=30,
+        before_suffix_nt=81,
+        suffix_cds_start=31,
+        stop_offset=55,
+    )
+    # Last junction: 81 + 120 - 31 = 170; stop ends at 57: 113 nt upstream.
+    assert (call.last_junction_offset_nt, call.stop_to_last_junction_nt) == (170, 113)
+    assert call.nmd_predicted == "yes"
+
+
+def test_nmd_predicted_product_never_counts_as_domain_survival():
+    event = {
+        "retained_status": "assessed",
+        "retained_any_domain_survives": True,
+        "retained_nmd_predicted": "yes",
+    }
+    assert not counts_as_domain_survival(event)
+    assert not counts_as_domain_survival(event | {"retained_nmd_predicted": None})
+    assert counts_as_domain_survival(event | {"retained_nmd_predicted": "no"})
+
+
+# ----------------------------------------------------------------------------- uncertainty
+
+
+def test_breakpoint_resolution_never_assumes_precise():
+    model = five_model()
+    assert bu.classify_end(model, precision="PRECISE").resolution == bu.PRECISE_CALL
+    for value in ("IMPRECISE", "", None, "IMPPRECISE", "precise"):
+        assert bu.classify_end(model, precision=value).resolution == bu.NO_INTERVAL
+    assert bu.classify_end(None, precision="PRECISE").resolution == bu.NOT_LOCATED
+
+
+def test_interval_within_single_intron_vs_crossing():
+    model = five_model()  # intron 131-200
+    assert bu.classify_interval(model, 140, 180).resolution == bu.WITHIN_SINGLE_INTRON
+    assert bu.classify_interval(model, 140, 185).resolution == bu.CROSSES  # acceptor window
+    assert bu.classify_interval(model, 133, 150).resolution == bu.CROSSES  # donor window
+    assert bu.classify_interval(model, 125, 150).resolution == bu.CROSSES  # exon
+
+
+def test_retained_product_needs_a_precise_call_spliced_accepts_an_intronic_interval():
+    model = five_model()
+    within = bu.classify_end(model, precision="IMPRECISE", interval=(140, 180))
+    precise = bu.classify_end(model, precision="PRECISE")
+    assert bu.product_status([within, precise], bu.SPLICED_DETERMINED)[0] == "determined"
+    assert bu.product_status([within, precise], bu.RETAINED_DETERMINED)[0] == "not_assessed"
+    missing = bu.classify_end(model, precision="IMPRECISE")
+    assert bu.product_status([missing, precise], bu.SPLICED_DETERMINED)[0] == "not_assessed"
+
+
+# ----------------------------------------------------------------------------- sequence layer
+
+
+def test_retained_record_uses_only_five_prime_residues():
+    windows = FakeWindows({"1": five_genome(FIVE_INTRON_STOP), "2": three_genome()})
+    product = retained_intron_product(five_model(), 160, "1", three_model(), 151, "2", windows)
+    assert product.protein is not None and len(product.protein) == 12
+    built = retained_record("PF00001", five_model(), product.protein, product.prefix_nt)
+    assert built.status == "record" and built.record is not None
+    record = built.record
+    assert (record.domain_start, record.domain_end, record.junction_index) == (2, 8, 10)
+    assert record.three.gene == record.five.gene  # the 5' parent is the only reference
+    assert all(record.chimera_position("three", p) is None for p in range(1, 20))
+    assert record.origin(11)[0] == "three" and record.origin(11)[1] > len(record.three.protein)
+
+
+def test_retained_record_domain_absent_or_mismatch():
+    late = TranscriptModel(
+        **{**five_model().__dict__, "domains": (TranscriptDomain("PF9", 15, 18),)}
+    )
+    assert retained_record("PF9", late, "M" + "A" * 11, 30).status == "domain_absent"
+    assert retained_record("PF00001", five_model(), "MW" + "A" * 10, 30).status == "not_assessed"
+    assert retained_record("PF00001", five_model(), None, 30).status == "not_assessed"
+
+
+# ----------------------------------------------------------------------------- QC sites
+
+
+def _gene(symbol: str, chromosome: str, start: int, end: int, strand: str = "-"):
+    return fusion_qc.AnnotatedGene("ENSG00000000001", symbol, chromosome, start, end, strand, "pc")
+
+
+def test_sites_are_paired_with_genes_by_coordinate_not_column_label():
+    tmprss2 = _gene("TMPRSS2", "21", 42_836_478, 42_903_043)
+    erg = _gene("ERG", "21", 39_751_949, 40_033_704)
+    # Symbols listed 5' first, coordinates in caller order (ERG's site is site 1).
+    sites = {"1": ("21", "39800000"), "2": ("21", "42870000")}
+    assert fusion_qc.place_on_sites(tmprss2, erg, sites)[0] == ("2", "1")
+    signs = fusion_qc.kept_sign_from_connection("3to5")
+    assert signs is not None
+    kept = {"1": signs[0], "2": signs[1]}
+    flag = fusion_qc.orientation("TMPRSS2", "-", kept["2"], "ERG", "-", kept["1"], "TMPRSS2")
+    assert flag.kind == fusion_qc.SENSE_SENSE
+    ambiguous = {"1": ("21", "42870000"), "2": ("21", "42880000")}
+    assert fusion_qc.place_on_sites(tmprss2, erg, ambiguous)[0] is None
+
+
+def test_existing_sequence_layer_scores_a_retained_record_unchanged():
+    from cfh.domain_function.assess import assess_record
+    from cfh.domain_function.pfam_hmm import load_hmm
+
+    data = Path(__file__).parent / "data" / "domain_function"
+    protein = "".join(
+        line.strip()
+        for line in (data / "Q01543_FLI1.fasta").read_text().splitlines()
+        if not line.startswith(">")
+    )
+    back = {aa: codon for codon, aa in _CODONS.items()}
+    cds = "".join(back[aa] for aa in protein) + "TAA"
+    ets = (277, 362)
+    model = TranscriptModel(
+        gene="FLI1",
+        transcript_id="ENST00000000009",
+        genome_build="GRCh37",
+        strand=1,
+        exons=(TranscriptExon(1, 1, len(cds)),),
+        cds_start=1,
+        cds_end=len(cds),
+        cds_sequence=cds,
+        domains=(TranscriptDomain("PF00178", *ets),),
+    )
+    assert model.protein == protein
+    hmm = load_hmm(data / "PF00178.hmm.gz")
+    # Whole ETS domain kept before the retained junction: scored at or above GA.
+    whole = retained_record("PF00178", model, protein[:400] + "GSRV", 1200).record
+    # Junction inside the ETS domain: 5' residues to 300, then intron-encoded residues.
+    cut = retained_record("PF00178", model, protein[:300] + "LSVPGRQWS", 900).record
+    assert whole is not None and cut is not None
+    whole_metrics = assess_record(whole, hmm, {"five": None, "three": None}, {})
+    cut_metrics = assess_record(cut, hmm, {"five": None, "three": None}, {})
+    assert whole_metrics["hmm_status"] == cut_metrics["hmm_status"] == "scored"
+    assert whole_metrics["chimera_passes_ga"] is True
+    assert cut_metrics["tier"] == "likely_broken"  # B1: below GA while the parent passes
+    assert whole_metrics["tier"] != "likely_intact"  # no UniProt/AFDB inputs given
+
+
+_CODONS = {
+    a + b + c: "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"[i]
+    for i, (a, b, c) in enumerate((a, b, c) for a in "TCAG" for b in "TCAG" for c in "TCAG")
+}
