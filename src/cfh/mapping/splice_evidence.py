@@ -115,7 +115,7 @@ class SpliceEvidence:
             "cryptic_acceptors_at_or_above": self.cryptic_acceptors_at_or_above,
             "best_cryptic_donor": self.best_cryptic_donor,
             "best_cryptic_acceptor": self.best_cryptic_acceptor,
-            "cryptic_acceptor_rescue": self.rescue,
+            "cryptic_acceptor_rescue": self.rescue or STATUS_NOT_ASSESSED,
             "cryptic_acceptor_rescue_detail": "; ".join(self.rescue_detail) or None,
         }
 

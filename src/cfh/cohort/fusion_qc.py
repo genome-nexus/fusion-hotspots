@@ -12,8 +12,9 @@ Orientation (``orientation_flag``)
     convention), a gene contributes its 5' part when its strand equals the
     kept side's sign and its 3' part otherwise. Only one 5' and one 3' part
     make a sense-sense transcript; two 5' parts (``five_to_five``) or two 3'
-    parts (``three_to_three``) cannot, and are flagged. The derived 5' gene
-    must also be the one the screen used as 5'.
+    parts (``three_to_three``) cannot, and are flagged. A sense join whose 5'
+    gene is the screen's 3' partner (``sense_sense_reversed_partners``) makes
+    the opposite fusion, not the one screened, and is flagged too.
 Read-through (``readthrough_flag``)
     Flagged when either partner is an annotated read-through gene (every one
     of its GENCODE v19 transcripts is tagged ``readthrough_transcript``), or
@@ -22,7 +23,7 @@ Read-through (``readthrough_flag``)
     gene on that strand lies between them, and the gap between the two gene
     bodies is at most :data:`READTHROUGH_MAX_GAP_NT`.
 Reciprocal / partner SV (``partner_sv_flag``)
-    ``flagged`` when the same donor (patient) carries another SV linking the
+    ``flagged`` when the same donor (tumour sample) carries another SV linking the
     same two genes: ``reciprocal`` when that SV joins them in the opposite
     5'/3' order, ``same_order`` when it repeats this order, ``other`` when the
     other SV's orientation is not sense-sense or cannot be derived. ``pass``
@@ -46,8 +47,14 @@ FLAG_PASS = "pass"
 FLAG_FLAGGED = "flagged"
 FLAG_NOT_ASSESSED = "not_assessed"
 
+SENSE_SENSE = "sense_sense"
+SENSE_REVERSED = "sense_sense_reversed_partners"
+FIVE_TO_FIVE = "five_to_five"
+THREE_TO_THREE = "three_to_three"
+
 QC_COLUMNS = (
     "orientation_flag",
+    "orientation_class",
     "orientation_reason",
     "readthrough_flag",
     "readthrough_reason",
@@ -102,16 +109,27 @@ def orientation(
     a_five = values["gene strand a"] == values["kept side a"]
     b_five = values["gene strand b"] == values["kept side b"]
     if a_five and b_five:
-        return Flag(FLAG_FLAGGED, f"5'-5' join: both {gene_a} and {gene_b} keep their 5' ends")
+        return Flag(
+            FLAG_FLAGGED,
+            f"5'-5' join: both {gene_a} and {gene_b} keep their 5' ends",
+            FIVE_TO_FIVE,
+        )
     if not a_five and not b_five:
-        return Flag(FLAG_FLAGGED, f"3'-3' join: both {gene_a} and {gene_b} keep their 3' ends")
+        return Flag(
+            FLAG_FLAGGED,
+            f"3'-3' join: both {gene_a} and {gene_b} keep their 3' ends",
+            THREE_TO_THREE,
+        )
     derived = gene_a if a_five else gene_b
     if derived != five_prime_gene:
         return Flag(
             FLAG_FLAGGED,
             f"sense join, but its 5' partner is {derived}, not the screen's {five_prime_gene}",
+            SENSE_REVERSED,
         )
-    return Flag(FLAG_PASS, f"sense-sense: {derived} 5', {gene_b if a_five else gene_a} 3'")
+    return Flag(
+        FLAG_PASS, f"sense-sense: {derived} 5', {gene_b if a_five else gene_a} 3'", SENSE_SENSE
+    )
 
 
 @dataclass(frozen=True)

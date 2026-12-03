@@ -459,7 +459,7 @@ def test_rejected_transcript_voids_every_derived_column():
         if value is not None
         and not key.endswith(("status", "reason", "region", "location_transcript"))
         and key not in ("cryptic_window_nt", "cryptic_min_maxent")
-        and value not in (0, (), False)
+        and value not in (0, (), False, "not_assessed")
     ]
     assert measured == []
 
@@ -512,11 +512,11 @@ def test_census_uses_utr_bounds():
 
 def test_orientation_flags():
     sense = fusion_qc.orientation("A", "+", "+", "B", "+", "-", "A")
-    assert sense.value == "pass"
+    assert (sense.value, sense.kind) == ("pass", "sense_sense")
     assert fusion_qc.orientation("A", "+", "+", "B", "-", "-", "A").reason.startswith("5'-5'")
     assert fusion_qc.orientation("A", "+", "-", "B", "+", "-", "A").reason.startswith("3'-3'")
     swapped = fusion_qc.orientation("A", "+", "+", "B", "+", "-", "B")
-    assert swapped.value == "flagged" and "not the screen's" in swapped.reason
+    assert swapped.value == "flagged" and swapped.kind == "sense_sense_reversed_partners"
 
 
 def test_connection_types():

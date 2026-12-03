@@ -231,11 +231,7 @@ def pcawg_qc(
                 if a == b:
                     continue
                 flag = orientation(a, a_strand, sv["strand1"], b, b_strand, sv["strand2"], a)
-                five: str | None = None
-                if flag.value == "pass":
-                    five = a
-                elif flag.reason.startswith("sense join"):
-                    five = b
+                five = {"sense_sense": a, "sense_sense_reversed_partners": b}.get(flag.kind or "")
                 linked[sv["donor_unique_id"]][pair_key(a, b)].append(
                     LinkedSv(f"{sv['aliquot_id']}:{sv['sv_id']}", five)
                 )
@@ -283,6 +279,7 @@ def pcawg_qc(
 def qc_columns(orient: Flag, through: Flag, partner: Flag) -> dict[str, Any]:
     return {
         "orientation_flag": orient.value,
+        "orientation_class": orient.kind,
         "orientation_reason": orient.reason,
         "readthrough_flag": through.value,
         "readthrough_reason": through.reason,
@@ -300,7 +297,7 @@ def _msk_strand(genes: GeneAnnotation, symbol: str) -> str | None:
 def msk_qc(
     rows: dict[tuple, list[dict[str, str]]], genes: GeneAnnotation
 ) -> tuple[dict[tuple, dict[str, Any]], dict[str, Any]]:
-    sv_rows, patients = msk_archive_tables()
+    sv_rows, _ = msk_archive_tables()
     by_sample: dict[str, list[tuple[str, dict[str, str]]]] = defaultdict(list)
     linked: dict[str, dict[str, list[LinkedSv]]] = defaultdict(lambda: defaultdict(list))
     for index, sv in enumerate(sv_rows):
@@ -315,12 +312,10 @@ def msk_qc(
             flag = orientation(
                 a, _msk_strand(genes, a), signs[0], b, _msk_strand(genes, b), signs[1], a
             )
-            five = (
-                a if flag.value == "pass" else b if flag.reason.startswith("sense join") else None
-            )
-        patient = patients.get(sv["Sample_Id"])
-        if patient:
-            linked[patient][pair_key(a, b)].append(LinkedSv(sv_id, five))
+            five = {"sense_sense": a, "sense_sense_reversed_partners": b}.get(flag.kind or "")
+        # Linked within one tumour sample: a second sample of the same patient
+        # usually re-reports the same SV, which is not a second junction.
+        linked[sv["Sample_Id"]][pair_key(a, b)].append(LinkedSv(sv_id, five))
     result = {}
     matches: Counter[str] = Counter()
     for key, event in rows.items():
@@ -372,11 +367,10 @@ def msk_qc(
                     five,
                 )
         through = readthrough(genes, five, three)
-        patient = patients.get(row["sample_id"])
         partner = (
-            partner_sv(five, three, own, linked[patient])
-            if patient and own
-            else Flag(FLAG_NOT_ASSESSED, "event not matched to one raw SV row or no patient")
+            partner_sv(five, three, own, linked[row["sample_id"]])
+            if own
+            else Flag(FLAG_NOT_ASSESSED, "event not matched to one raw SV row")
         )
         result[key] = qc_columns(orient, through, partner)
     return result, {"raw_sv_rows": len(sv_rows), "event_to_raw_sv_match": dict(matches)}
@@ -391,9 +385,10 @@ def events_stage(cohort: str, workers: int) -> None:
     grouped: dict[tuple, list[dict[str, str]]] = defaultdict(list)
     for row in rows:
         grouped[tuple(row[k] for k in keys)].append(row)
+    # Two screen events with the same key (same sample, genes and breakpoints)
+    # are one event here; their rows are all kept in the family-row output.
     duplicate_keys = sum(
-        len({id(r) for r in event}) > 1 and len({r["pfam_family"] for r in event}) < len(event)
-        for event in grouped.values()
+        len(event) != len({r["pfam_family"] for r in event}) for event in grouped.values()
     )
     log(f"{cohort}: {len(rows)} screen rows, {len(grouped)} events")
     source = TranscriptModelSource(BUILD, cache_dir=CACHES[cohort])
@@ -511,6 +506,11 @@ def _bin(distance: object) -> str:
     return ">500"
 
 
+def _count(values: Any) -> dict[str, int]:
+    """Counts keyed by ``str(value)``, so ``None`` is the key ``"None"``."""
+    return {str(key): value for key, value in sorted(Counter(values).items(), key=str)}
+
+
 def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Aggregates over validated events only; rejected and unlocated ends counted apart."""
     ends = []
@@ -548,14 +548,14 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
         "locations": {
             "located_ends": len(located),
             "unlocated_ends": len(unlocated),
-            "unlocated_by_reason": dict(Counter(reason_kind(e) for e in unlocated)),
-            "by_region": dict(Counter(e["region"] for e in ends)),
+            "unlocated_by_reason": _count((reason_kind(e) for e in unlocated)),
+            "by_region": _count((e["region"] for e in ends)),
             "located_by_region_and_side": {
-                side: dict(Counter(e["region"] for e in located if e["side"] == side))
+                side: _count((e["region"] for e in located if e["side"] == side))
                 for side in ("five_prime", "three_prime")
             },
             "intronic_ends": len(intronic),
-            "intronic_by_context": dict(Counter(e["intron_context"] for e in intronic)),
+            "intronic_by_context": _count((e["intron_context"] for e in intronic)),
             "intronic_nearest_boundary_bins": dict(
                 Counter(_bin(e["nearest_splice_boundary_nt"]) for e in intronic)
             ),
@@ -573,7 +573,7 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
         },
         "products": {
             "events_in_product_scope": len(scope),
-            "retained_status": dict(Counter(e["retained_status"] for e in scope)),
+            "retained_status": _count((e["retained_status"] for e in scope)),
             "retained_not_applicable_reasons": dict(
                 Counter(
                     e["retained_reason"] for e in scope if e["retained_status"] == "not_applicable"
@@ -595,16 +595,21 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
             "alternative_retained_status": dict(
                 Counter(e["alternative_convention_retained_status"] for e in scope)
             ),
-            "splice_evidence_status": dict(Counter(e["splice_evidence_status"] for e in scope)),
-            "cryptic_acceptor_rescue": dict(Counter(e["cryptic_acceptor_rescue"] for e in scope)),
+            "splice_evidence_status": _count((e["splice_evidence_status"] for e in scope)),
+            "cryptic_acceptor_rescue": _count((e["cryptic_acceptor_rescue"] for e in scope)),
             "family_rows": len(family_rows),
             "family_rows_spliced_basis": dict(
                 Counter(r["spliced_product_basis"] for r in family_rows if known_family(r))
             ),
         },
         "qc": {
-            flag: dict(Counter(e[flag] for e in events if not e[REJECTION_COLUMN]))
-            for flag in ("orientation_flag", "readthrough_flag", "partner_sv_flag")
+            flag: _count((e[flag] for e in events if not e[REJECTION_COLUMN]))
+            for flag in (
+                "orientation_flag",
+                "orientation_class",
+                "readthrough_flag",
+                "partner_sv_flag",
+            )
         }
         | {
             "partner_sv_kind": dict(
