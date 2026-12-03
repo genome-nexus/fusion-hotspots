@@ -568,3 +568,57 @@ def test_batch_rows_bound_tokens_per_batch():
     assert batch_rows(609, 64) == 8192 // 609
     assert batch_rows(1024, 64) == 8
     assert batch_rows(20000, 64) == 1
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PLM_SCRIPT = ROOT / "scripts" / "domain_stability_plm.py"
+
+
+@pytest.mark.parametrize("present", [(), ("chimera_records.json.gz",)])
+def test_missing_canonical_pcawg_input_raises_not_no_events(
+    tmp_path: Path, present: tuple[str, ...]
+) -> None:
+    """The PLM step reads the single committed PCAWG run; a missing file is an error.
+
+    It must never fall back to scoring zero DNA events, and it must fail before any
+    model is loaded or any output is written.
+    """
+    pcawg = tmp_path / "pcawg_run"
+    pcawg.mkdir()
+    for name in present:
+        (pcawg / name).write_bytes(
+            (ROOT / "runs" / "pcawg_tcga_sv_screen_2026-11-13" / name).read_bytes()
+        )
+    out = tmp_path / "out"
+    result = subprocess.run(
+        [sys.executable, str(PLM_SCRIPT), "analyze", "--out", str(out), "--pcawg-run", str(pcawg)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode != 0
+    assert "FileNotFoundError" in result.stderr
+    assert "PCAWG TCGA DNA inputs missing" in result.stderr
+    assert "domain_function_metrics.tsv.gz" in result.stderr
+    assert not out.exists()
+
+
+def test_plm_default_pcawg_input_is_the_canonical_run() -> None:
+    """The script's default PCAWG source is the one committed run, not a local copy."""
+    from cfh.domain_function.handoff import PCAWG_RUN
+
+    manifest = json.loads(
+        (ROOT / "runs" / "domain_stability_plm_2026-11-13" / "run_manifest.json").read_text()
+    )
+    for key in ("pcawg_tcga_records", "pcawg_tcga_metrics"):
+        assert Path(manifest["inputs"][key]["path"]).parent == PCAWG_RUN
+    assert "default=PCAWG_RUN" in PLM_SCRIPT.read_text()
+
+
+def test_plm_report_cites_the_manifest_code_commit() -> None:
+    """#172 round 4: the archived-run narrative must cite the commit the manifest records."""
+    run = ROOT / "runs" / "domain_stability_plm_2026-11-13"
+    commit = json.loads((run / "run_manifest.json").read_text())["code_commit"]
+    report = (run / "REPORT.md").read_text()
+    assert f"latest `analyze`, `{commit}`" in report

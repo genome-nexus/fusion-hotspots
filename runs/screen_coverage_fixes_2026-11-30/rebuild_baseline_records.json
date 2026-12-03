@@ -1,0 +1,10 @@
+{
+ "rows": 56216,
+ "records": 3034,
+ "committed_records": 3034,
+ "only_in_rebuild": [],
+ "only_in_committed": [],
+ "rebuild_problems": {
+  "not_assessed: selenoprotein parent (in-frame UGA selenocysteine recoding is not modelled)": 113
+ }
+}

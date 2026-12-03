@@ -1,0 +1,157 @@
+{
+  "run": "screen_coverage_fixes_2026-11-30",
+  "base": "origin/main a35c66599d7f8fc29c81c29d3a572f70a658ab5b",
+  "screen_code_commit": "6c5e0d0 (review round 1; all screens, the PCAWG stages and the flag/sequence passes ran at this src/)",
+  "sequence_code_commit": "6c5e0d0",
+  "inputs": {
+    "msk_archive": {
+      "path": "runs/.domain_screen_pilot_work/dl_msk/msk_impact_50k_2026.tar.gz",
+      "sha256": "ef15dd34a56590befa65967c0c5db5c8c5a10da2612c65612fd55197e3f7a85e"
+    },
+    "normalized_target_starfusion": {
+      "path": "runs/.domain_screen_pilot_work/normalized/target_starfusion.tsv",
+      "sha256": "e465cd78de0c6f22791285a4dc18e2b4dbc2cee86d6502c353391061eb59f2f1"
+    },
+    "normalized_target_consolidated": {
+      "path": "runs/.domain_screen_pilot_work/normalized/target_consolidated.tsv",
+      "sha256": "4df37fbf352350798257585290d02f30a00e4fa281ac9bb1350e8c170451cfb4"
+    },
+    "normalized_depmap_22q2": {
+      "path": "runs/.domain_screen_pilot_work/normalized/depmap_22q2.tsv",
+      "sha256": "a061e132c65e7cc7f59b5b9734e99d2bf7c8a1ce68d8b7bc698181d557a97834"
+    },
+    "normalized_tcga_gtex": {
+      "path": "runs/.domain_screen_pilot_work/normalized/tcga_gtex.tsv",
+      "sha256": "e5825018443fc39b94bd760fd9bee9ea8b51150387e2f0999cc78b0466a692c1"
+    },
+    "ucsc_hg19_genomicSuperDups": {
+      "path": "runs/.domain_screen_pilot_work/dl_ucsc_hg19_genomicSuperDups/genomicSuperDups.txt.gz",
+      "sha256": "832689d7379f4b63266f450da949e10df48547a9561699b7ea33ca669d01b88e"
+    },
+    "ucsc_hg19_rmsk": {
+      "path": "runs/.domain_screen_pilot_work/dl_ucsc_hg19_rmsk/rmsk.txt.gz",
+      "sha256": "af22a795f18a4b7d8dbe9c065f8a83f53271cbff1e04bc519ab31a5159a74416"
+    },
+    "ucsc_hg38_genomicSuperDups": {
+      "path": "runs/.domain_screen_pilot_work/dl_ucsc_hg38_genomicSuperDups/genomicSuperDups.txt.gz",
+      "sha256": "3f4388ed3eb7462034e89c1f45314160bdb14558502092326063105c095061df"
+    },
+    "ucsc_hg38_rmsk": {
+      "path": "runs/.domain_screen_pilot_work/dl_ucsc_hg38_rmsk/rmsk.txt.gz",
+      "sha256": "db60e6aa7ac175f8f5465cd01b48b550e67e1fb0fd828608d8343481867bb276"
+    },
+    "hgnc_previous_symbols": {
+      "path": "src/cfh/mapping/data/hgnc_previous_symbols.tsv.gz",
+      "sha256": "2d81f2316dc0664a67eb59775d911b42926068410a32e22a7425d582f2bc44d8",
+      "note": "regenerated from the HGNC complete set downloaded 2026-12-01 (sha256 93072525...)"
+    }
+  },
+  "input_notes": {
+    "open_tables": "normalized tables are byte-identical (SHA-256) to the pilot's run_manifest.json, so the committed pilot outputs are the BEFORE for the four open tables",
+    "msk_archive": "re-downloaded; its SHA-256 differs from the pilot's c9522b3..., so MSK BEFORE was re-run on this archive at origin/main and reproduces the pilot's 90 shared-family rows and class counts exactly",
+    "pcawg": "BEFORE re-run at origin/main (runs/.coverage_fixes_work/pcawg_before); it matches the committed #161 summary except one annotation_identity_or_strand_mismatch row (482 -> 481) from a Genome Nexus response change",
+    "hg38_repeat_tracks": "match the pilot's recorded SHA-256; used only by the recovered-row flag pass",
+    "hgnc": "HGNC complete set downloaded 2026-11-30; URL and SHA-256 in the table header"
+  },
+  "caches": {
+    "GRCh37": "runs/.coverage_fixes_work/cache/GRCh37 (MSK BEFORE and AFTER; build-stamped)",
+    "GRCh38": "runs/.coverage_fixes_work/cache/GRCh38 (all four open tables, created empty for this run; build-stamped)",
+    "flags": "runs/.coverage_fixes_work/cache/flags (Ensembl REST windows and paralogue CDS, GRCh38)",
+    "pcawg": "runs/.pcawg_tcga_sv_work (as in #161)",
+    "note": "GRCh37 and GRCh38 never share a cache directory. The TCGA+GTEx AFTER screen was interrupted at 152,000/716,420 events by a usage limit and re-run from the start on the same GRCh38 cache (attempt 2 completed, exit 0)."
+  },
+  "commands": {
+    "after_screen_open_table": ".venv/bin/python -I -m cfh.cli domain-screen runs/.domain_screen_pilot_work/normalized/<cohort>.tsv --cohort <cohort> --genome-build GRCh38 --input-format open-fusion-table --mode any-domain --omit-unshared-rows --genome-nexus-batch-size 200 --output-dir runs/.coverage_fixes_work/after/<cohort> --cache-dir runs/.coverage_fixes_work/cache/GRCh38",
+    "msk_before": "PYTHONPATH=<origin/main src> .venv/bin/python -m cfh.cli domain-screen runs/.domain_screen_pilot_work/dl_msk/msk_impact_50k_2026.tar.gz --cohort msk_impact_50k_2026 --genome-build GRCh37 --input-format cbioportal-sv --mode any-domain --omit-unshared-rows --genome-nexus-batch-size 200 --output-dir runs/.coverage_fixes_work/before/msk_impact_50k_2026 --cache-dir runs/.coverage_fixes_work/cache/GRCh37",
+    "msk_after": ".venv/bin/python -I -m cfh.cli domain-screen runs/.domain_screen_pilot_work/dl_msk/msk_impact_50k_2026.tar.gz --cohort msk_impact_50k_2026 --genome-build GRCh37 --input-format cbioportal-sv --mode any-domain --omit-unshared-rows --genome-nexus-batch-size 200 --output-dir runs/.coverage_fixes_work/after/msk_impact_50k_2026 --cache-dir runs/.coverage_fixes_work/cache/GRCh37",
+    "pcawg": "uv run python scripts/pcawg_tcga_sv_screen.py --stage screen|flags|sequence; PYTHONPATH=scripts python scripts/pcawg_tcga_sv_report.py",
+    "compare": "python -I scripts/screen_coverage_before_after.py --out <dir> --cohort NAME=BEFORE=AFTER ...",
+    "flags_recovered": "python scripts/screen_coverage_flag_new_rows.py --tcga-gtex runs/.domain_screen_pilot_work/normalized/tcga_gtex.tsv --repeats <hg38 segdup>,<hg38 rmsk> --cache-dir runs/.coverage_fixes_work/cache/flags --cohort NAME=AFTER=CHANGED_ROWS ...",
+    "sequence_recovered": "python -I scripts/domain_function_seq.py --screen runs/.coverage_fixes_work/recovered_translated_rows.tsv.gz --grch38-cache runs/.coverage_fixes_work/cache/GRCh38 --grch37-cache runs/.coverage_fixes_work/cache/GRCh37 --work runs/.coverage_fixes_work/seq_work --out runs/.coverage_fixes_work/seq_recovered",
+    "sequence_baseline_retired": "python -I scripts/domain_function_seq.py --screen runs/.coverage_fixes_work/baseline_retired_rows.tsv.gz (the pilot's combined_candidates rows with a retired-symbol partner) ... --out runs/.coverage_fixes_work/seq_baseline_retired",
+    "rebuild_baseline": "build_records over runs/domain_screen_pilot_2026-11-10/combined_candidates.tsv.gz with this branch; record IDs compared with runs/domain_function_seq_2026-11-11/chimera_records.json.gz",
+    "assemble": "python -I scripts/screen_coverage_report.py"
+  },
+  "review_round_1": "round-0 outputs (PR head 96f9b65) kept for comparison; report_tables.md has the round-1 section. The first round-1 PCAWG/TARGET runs at bf0bc03 were stopped when CHURC1-FNTB::CHURC1 showed the guard needed the symmetric case; all outputs here are from 6c5e0d0.",
+  "review_round_2": {
+    "code_commit": "e396d51",
+    "rerun": [
+      "pcawg_tcga_sv (screen, flags, sequence, report)",
+      "target_starfusion",
+      "target_consolidated",
+      "depmap_22q2",
+      "tcga_gtex"
+    ],
+    "not_rerun": {
+      "msk_impact_50k_2026": "no named-site rows (the shared-exon guard never runs) and alias_strand_mismatch_rows = 0"
+    },
+    "rna_outputs": "all four domain_screen.tsv and summaries byte-identical to round 1 (round-1 copies kept in runs/.coverage_fixes_work/after_r1)",
+    "pcawg_compare": "cmp_dna regenerated against the re-run PCAWG output; round-1 copy in runs/.coverage_fixes_work/cmp_dna_r1",
+    "plm": "runs/domain_stability_plm_2026-11-13 PCAWG rows re-scored (score --pcawg-only, analyze)"
+  },
+  "review_round_3": {
+    "code_commit": "a72522f",
+    "rerun": [
+      "pcawg_tcga_sv (screen, flags, sequence, report)",
+      "target_starfusion",
+      "target_consolidated",
+      "depmap_22q2",
+      "tcga_gtex"
+    ],
+    "not_rerun": {
+      "msk_impact_50k_2026": "no named-site rows, no alias rejections; donor burden is PCAWG-only"
+    },
+    "rna_outputs": "byte-identical to round 2 (round-2 copies in runs/.coverage_fixes_work/after_r2)",
+    "pcawg_screen": "content-identical; flags/burden changed (see REPORT.md)"
+  },
+  "review_round_4": {
+    "code_commit": "20d9d75",
+    "rerun": [
+      "pcawg_tcga_sv (screen, flags, sequence, report): row-level outputs content-identical; summary.json and REPORT.md updated"
+    ],
+    "not_rerun": {
+      "open RNA tables and msk_impact_50k_2026": "0 gene-ID alias rejections (offline replay, runs/.coverage_fixes_work/replay_aliases.py); strand values ASCII +/- or blank; no passthrough collision"
+    }
+  },
+  "review_round_5": {
+    "code_commit": "aa2c00a",
+    "rerun": [
+      "msk_impact_50k_2026",
+      "target_starfusion",
+      "target_consolidated",
+      "depmap_22q2",
+      "tcga_gtex",
+      "pcawg_tcga_sv (screen, flags, sequence, report)"
+    ],
+    "why_full": "finding 4 moves summary class_counts (no_shared_family -> no_transcript_model) in every open table and MSK; finding 1 moves the PCAWG mechanism/assignment summaries",
+    "prediction": "scripts/screen_coverage_blind_spot_bound.py (committed in review round 6; offline, 0 network calls) predicted the moved count per cohort; every screen matched it exactly",
+    "exported_rows": "every exported row of all five open/MSK screens is identical in the old columns and order; one new column, annotation_problem, blank on every row",
+    "pcawg": "domain_screen.tsv.gz differs only in pre_annotation_class (6,837 rows no_shared_family -> no_transcript_model: the screen now records a missing model before the identity check); final classes unchanged; breakend audit, flags, records, metrics and sequence provenance content-identical (committed bytes kept, so the PLM input hashes still match)",
+    "flags_not_rerun": "no retained row has a blank Pfam label or a rejection, so known_family() holds for every row the flag pass reads and sample burden is unchanged",
+    "blind_spot_bound": "scripts/screen_coverage_blind_spot_bound.py -> blind_spot_bound.json",
+    "round_4_copies": "runs/.coverage_fixes_work/after_r4, cmp_*_r4"
+  },
+  "review_round_6": {
+    "code_commit": "4913076",
+    "rerun": [
+      "pcawg_tcga_sv (screen, flags, sequence, report)",
+      "comparisons (cmp_dna, cmp_rna3, cmp_tcga)",
+      "report assembly",
+      "scripts/screen_coverage_blind_spot_bound.py -> blind_spot_bound.json"
+    ],
+    "not_rerun": {
+      "open RNA tables and msk_impact_50k_2026": "0 rejected and 0 missing-model rows in every committed export, so no Open_ffpm/Open_fi_validated value changes",
+      "flag pass": "offline replay of select_rows on the committed flag inputs admits the same 1,654 rows as the old key and the committed outputs; whole-sample selection identical"
+    },
+    "pcawg": "domain_screen.tsv.gz differs only in pe_support/caller_support blanked on the 7,283 rejected rows; audit, flags, records, metrics, sequence provenance content-identical (committed bytes kept; PLM hashes match)",
+    "round_5_copies": "runs/.coverage_fixes_work/cmp_*_r5"
+  },
+  "review_round_7": {
+    "code_commit": "2455dd6",
+    "rerun": [
+      "scripts/screen_coverage_blind_spot_bound.py -> blind_spot_bound.json (offline; same input hashes and cache digests)"
+    ],
+    "not_rerun": "no screen, flag or report step reads the bound",
+    "change": "only a well-formed Pfam record (non-empty list, every entry with pfamDomainId) is evidence; missing field, non-list, incomplete entry, empty list and non-object are unknown and the search continues. DPCR1 ([{}]) becomes unknown: TCGA+GTEx cannot share 4,086 -> 4,084, upper bound 15,415 -> 15,417, non-Ig 38 -> 40"
+  }
+}

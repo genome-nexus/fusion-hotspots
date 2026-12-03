@@ -56,6 +56,7 @@ import numpy as np
 import requests
 
 from cfh.mapping.genome_nexus_source import TRANSIENT_REQUEST_ERRORS
+from cfh.mapping.junction_event import known_family
 from cfh.mapping.junction_translation import normalize_genome_build
 from cfh.mapping.transcript_models import check_cache_provenance
 
@@ -1137,7 +1138,12 @@ def normal_flag(
 
 
 def sample_call_counts(rows: Sequence[Mapping[str, Any]]) -> Counter[tuple[str, str]]:
-    """Distinct shared-family events (pair + breakpoints) per (cohort, sample)."""
+    """Distinct shared-family events (pair + breakpoints) per (cohort, sample).
+
+    Only :func:`~cfh.mapping.junction_event.known_family` rows count: a row whose
+    transcript was rejected (gene ID, strand, malformed strand) or that has no
+    Pfam label is not a measured shared-family call.
+    """
     events = {
         (
             str(row.get("cohort")),
@@ -1148,7 +1154,7 @@ def sample_call_counts(rows: Sequence[Mapping[str, Any]]) -> Counter[tuple[str, 
             row.get("three_prime_breakpoint"),
         )
         for row in rows
-        if row.get("reconstitution_class") != "no_shared_family"
+        if row.get("reconstitution_class") != "no_shared_family" and known_family(row)
     }
     return Counter((event[0], event[1]) for event in events)
 
@@ -1256,7 +1262,9 @@ def annotate_rows(
 
     Rows of :data:`UNFLAGGED_CLASSES` (no transcript model, so no junction
     translation) and ``no_shared_family`` rows get ``not_applicable`` with the
-    reason; they still count toward a sample's shared-family burden.
+    reason. Sample burden (:func:`sample_call_counts`) counts only
+    ``known_family`` rows: a not-assessed row with an accepted shared family
+    (e.g. ambiguous breakpoints) counts, a rejected or unlabelled row does not.
     ``prefetch_workers`` threads fetch reference windows and CDS before the
     rows are flagged (each fetch is cached).
 

@@ -23,5 +23,7 @@ SCHEMA_VERSION = "domain_function_seq/2"
 """Version of the committed record/metrics layout (v2: origin-aware record ids,
 observations, sample-level read support, structure and annotation statuses)."""
 
-RECORDS_VERSION = 2
-"""Bumped whenever record building changes; part of the records-cache fingerprint."""
+RECORDS_VERSION = 4
+"""Bumped whenever record building changes; part of the records-cache fingerprint
+(v3: RNA splice-site and near-splice-site snap options, selenoprotein reason;
+v4: snap tolerance from junction evidence and precision, as in the screen)."""

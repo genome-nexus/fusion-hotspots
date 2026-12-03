@@ -574,9 +574,25 @@ def test_shortlist_uses_the_clean_record_of_a_group():
 def test_tier_counts_by_cohort_and_class():
     record = _record(_PARENT, _PARTNER, five_last=30, three_first=31)
     record.rows_per_cohort = {"c1": 3, "c2": 1}
-    counts = tier_counts([{"record_id": "chim_test", "tier": UNCERTAIN}], [record])
+    counts = tier_counts([{"record_id": "chim_test", "tier": UNCERTAIN}], [record], unbuilt={})
     assert counts["records"]["c1|test"] == {UNCERTAIN: 1}
     assert counts["rows"]["c1|test"] == {UNCERTAIN: 3}
+    assert counts["unbuilt_rows_not_assessed_total"] == 0
+
+
+def test_tier_counts_report_unbuilt_rows_as_not_assessed():
+    """Rows that never became a record are counted by reason, not dropped."""
+    from cfh.domain_function.record import NOT_ASSESSED_SELENOPROTEIN
+
+    record = _record(_PARENT, _PARTNER, five_last=30, three_first=31)
+    counts = tier_counts(
+        [{"record_id": "chim_test", "tier": UNCERTAIN}],
+        [record],
+        unbuilt={NOT_ASSESSED_SELENOPROTEIN: 113},
+    )
+    assert counts["unbuilt_rows_not_assessed"] == {NOT_ASSESSED_SELENOPROTEIN: 113}
+    assert counts["unbuilt_rows_not_assessed_total"] == 113
+    assert NOT_ASSESSED_SELENOPROTEIN.startswith("not_assessed: ")
 
 
 # ---------------------------------------------------------------------------- network
@@ -621,7 +637,11 @@ def test_records_file_roundtrip_and_schema_check(tmp_path):
 def test_build_core_fails_closed_on_internal_stop_codon():
     from types import SimpleNamespace
 
-    from cfh.domain_function.record import build_core
+    from cfh.domain_function.record import (
+        NOT_ASSESSED_SELENOPROTEIN,
+        build_core,
+        build_records,
+    )
     from cfh.mapping.junction_translation import TranscriptExon, TranscriptModel
 
     def model(gene: str, cds: str) -> TranscriptModel:
@@ -651,7 +671,11 @@ def test_build_core_fails_closed_on_internal_stop_codon():
         "reconstitution_class": "clean_reconstitution",
     }
     record, problem = build_core(row, source)  # type: ignore[arg-type]
-    assert record is None and problem is not None and "internal stop" in problem
+    assert record is None and problem == NOT_ASSESSED_SELENOPROTEIN
+
+    # build_records counts the row under that explicit reason instead of dropping it.
+    records, problems = build_records([row], {"GRCh38": source})  # type: ignore[dict-item]
+    assert records == [] and problems == {NOT_ASSESSED_SELENOPROTEIN: 1}
 
 
 def test_split_domain_uses_union_coverage_and_is_uncertain():

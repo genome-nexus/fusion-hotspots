@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import csv
 import gzip
+import hashlib
 import json
+import os
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -19,8 +21,28 @@ from cfh.domain_function.record import (
 
 SEQUENCE_RUN = Path("runs/domain_function_seq_2026-11-11")
 PCAWG_RUN = Path("runs/pcawg_tcga_sv_screen_2026-11-13")
+"""The one committed PCAWG TCGA DNA scorer run. Every consumer (this export, the
+PLM scoring step) reads its records and metrics from here, through
+:func:`pcawg_run_files`, rather than from a copy that could drift."""
 RECORDS = "chimera_records.json.gz"
 METRICS = "domain_function_metrics.tsv.gz"
+PCAWG_EXCLUDED_NOTE = "PCAWG TCGA DNA inputs excluded on request (not_assessed)."
+
+
+def pcawg_run_files(pcawg_run: Path = PCAWG_RUN) -> tuple[Path, Path]:
+    """``(records, metrics)`` of a PCAWG scorer run; a missing file raises.
+
+    A missing input is an error, never an empty set of DNA events.
+    """
+    files = (pcawg_run / RECORDS, pcawg_run / METRICS)
+    missing = [path.name for path in files if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            f"PCAWG TCGA DNA inputs missing from {pcawg_run}: {', '.join(missing)}"
+        )
+    return files
+
+
 NOT_ASSESSED = "not_assessed"
 NOT_APPLICABLE = "n/a"
 TIERS = ("likely_intact", "uncertain", "likely_broken", NOT_ASSESSED)
@@ -236,10 +258,59 @@ def _breakdown(title: str, counts: Iterable[str]) -> str:
     return "\n".join([f"| {title} | Chimeras |", "| --- | ---: |", *rows])
 
 
+def _content_digest(path: Path) -> str:
+    """SHA-256 of a file's content, decompressed for ``.gz`` (a re-gzipped copy matches)."""
+    data = path.read_bytes()
+    if path.suffix == ".gz":
+        data = gzip.decompress(data)
+    return hashlib.sha256(data).hexdigest()
+
+
+def _holds_pcawg_records(path: Path) -> bool:
+    """True when a records JSON or metrics TSV contains a PCAWG DNA record."""
+    text = gzip.decompress(path.read_bytes()) if path.suffix == ".gz" else path.read_bytes()
+    if ".json" in path.name:
+        records = json.loads(text).get("records", [])
+        return any("pcawg_tcga_sv" in (record.get("cohorts") or []) for record in records)
+    rows = csv.DictReader(text.decode().splitlines(), delimiter="\t")
+    return any("pcawg_tcga_sv" in (row.get("cohorts") or "") for row in rows)
+
+
+def pcawg_scorer_copies(root: Path = Path(".")) -> list[Path]:
+    """Committed files outside PCAWG_RUN that duplicate its scorer inputs.
+
+    Identity is by content, not by a "pcawg" substring: any records/metrics file
+    whose (decompressed) content equals the PCAWG records or metrics or that
+    holds a ``pcawg_tcga_sv`` record (a copy that has since drifted), and any
+    other file byte-identical to one of them. Hidden work directories are
+    ignored.
+    """
+    source = root / PCAWG_RUN
+    canonical_files = [source / name for name in (RECORDS, METRICS)]
+    canonical = {_content_digest(path) for path in canonical_files}
+    sizes = {path.stat().st_size for path in canonical_files}
+    paths = []
+    for directory, subdirectories, files in os.walk(root / "runs"):
+        subdirectories[:] = sorted(d for d in subdirectories if not d.startswith("."))
+        paths += [Path(directory) / name for name in files if not name.startswith(".")]
+    found = []
+    for path in sorted(paths):
+        relative = path.relative_to(root)
+        if path.parent.resolve() == source.resolve():
+            continue
+        scorer_file = "chimera_records" in path.name or "domain_function_metrics" in path.name
+        if scorer_file:
+            if _content_digest(path) in canonical or _holds_pcawg_records(path):
+                found.append(relative)
+        elif path.stat().st_size in sizes and _content_digest(path) in canonical:
+            found.append(relative)
+    return found
+
+
 def export_handoff(
     output: Path,
     sequence_run: Path = SEQUENCE_RUN,
-    pcawg_run: Path = PCAWG_RUN,
+    pcawg_run: Path | None = PCAWG_RUN,
     *,
     tiers: tuple[str, ...] = (),
     cohorts: tuple[str, ...] = (),
@@ -254,7 +325,13 @@ def export_handoff(
         raise ValueError("seed must be a uint32")
     readme = output / "README.md"
     report_path = output / "REPORT.md"
-    if output.resolve() in {sequence_run.resolve(), pcawg_run.resolve()} or (
+    """Write the handoff package to ``output``; returns the number of chimeras.
+
+    ``pcawg_run`` must hold both PCAWG files (a missing one raises). Pass
+    ``None`` to leave the DNA cases out on purpose; the package then says so.
+    """
+    protected = {sequence_run.resolve()} | ({pcawg_run.resolve()} if pcawg_run else set())
+    if output.resolve() in protected or (
         report_path.exists()
         and not (
             readme.is_file()
@@ -271,8 +348,12 @@ def export_handoff(
             f"Shortlist record IDs missing from scorer output: {', '.join(sorted(missing))}"
         )
 
-    pcawg_files = [pcawg_run / filename for filename in (RECORDS, METRICS)]
-    if all(path.is_file() for path in pcawg_files):
+    if pcawg_run is None:
+        pcawg_note = (
+            f"{PCAWG_EXCLUDED_NOTE} Named DNA cases omitted: {', '.join(sorted(DNA_FUSIONS))}."
+        )
+    else:
+        pcawg_run_files(pcawg_run)
         dna = _load_run(pcawg_run, "pcawg_tcga_sv")
         candidates.extend(dna)
         missing_dna = DNA_FUSIONS - {fusion for item in dna for fusion in item.fusions}
@@ -302,12 +383,6 @@ def export_handoff(
             )
         if missing_dna:
             pcawg_note += f" No scored record for {', '.join(sorted(missing_dna))} (not_assessed)."
-    else:
-        missing_files = ", ".join(path.name for path in pcawg_files if not path.is_file())
-        pcawg_note = (
-            f"PCAWG TCGA DNA inputs unavailable (not_assessed; missing {missing_files}). "
-            f"Named DNA cases omitted: {', '.join(sorted(DNA_FUSIONS))}."
-        )
     missing_named = NAMED_FUSIONS - {
         fusion for item in candidates if item.source == "pilot_sequence" for fusion in item.fusions
     }

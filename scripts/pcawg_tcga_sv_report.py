@@ -7,6 +7,8 @@ from collections import Counter
 
 from pcawg_tcga_sv_screen import NONTRIVIAL, OUT, read_rows, save_summary, write_rows
 
+from cfh.mapping.junction_event import known_family
+
 ETS = ("ERG", "FLI1", "ETV1", "ETV4", "ETV5", "GABPA", "ETS1", "ETS2", "FEV")
 KINASE = {"PF00069", "PF07714"}
 
@@ -42,7 +44,7 @@ def comparison(
             baseline["model_outcome_counts"]["missing_canonical_mapping"],
             summary["model_outcome_counts"].get("missing_canonical_mapping", 0),
         ),
-        "Annotated shared-family rows": (
+        "Annotated shared-family rows (before counts rejected labels)": (
             baseline["screen"]["family_rows"],
             summary["screen"]["family_rows"],
         ),
@@ -99,7 +101,8 @@ def main() -> None:
     audit = read_rows(OUT / "breakend_gene_audit.tsv.gz")
     candidates = read_rows(OUT / "nontrivial_candidates.tsv")
     ets_screen = [r for r in screen if {r["five_prime_gene"], r["three_prime_gene"]} & set(ETS)]
-    kinases = [r for r in screen if r["pfam_family"] in KINASE]
+    # A rejected transcript's Pfam label is not a shared kinase family.
+    kinases = [r for r in screen if r["pfam_family"] in KINASE and known_family(r)]
     write_rows(OUT / "ets_sense_pairs.tsv", ets_screen)
     write_rows(OUT / "kinase_shared_family.tsv", kinases)
     ets_audit = []
@@ -165,7 +168,8 @@ def main() -> None:
             f"({r['dcc_project_code']}, {r['caller_support']}/4 callers): "
             f"{r['reconstitution_class']}; sequence-only tier {r['sequence_tier']}; "
             f"paralog check {r['paralog_sequence_flag']}, gene pairing {r['gene_pairing_status']}; "
-            f"overall **{r['tier']}** (DNA read/repeat validation incomplete)."
+            f"repeat check {r['breakpoint_repeat_flag']}; "
+            f"overall **{r['tier']}** (DNA split-read validation incomplete)."
             for r in strongest
         )
         or "No non-trivial candidate rows."
@@ -190,9 +194,7 @@ def main() -> None:
     comparison_text = comparison(summary, screen, candidates, kinases)
     distinct_svs = len({(r["aliquot_id"], r["sv_id"]) for r in candidates})
     categories = summary["model_outcome_counts"]
-    overridden_ambiguous = summary["ambiguous_breakpoint_shared_rows"] - categories.get(
-        "base_screen_ambiguous_breakpoints", 0
-    )
+    rejected_ambiguous = summary["ambiguous_breakpoint_rejected_rows"]
     report = f"""# PCAWG TCGA consensus DNA SV domain-completion screen — 2026-11-13
 
 This first genome-wide DNA screen examines **{summary["ingest"]["sv_rows"]:,} PASS consensus SVs**,
@@ -278,7 +280,10 @@ the prior run. `pre_annotation_class` and `pre_annotation_reason` preserve the
 base screen result when the identity/strand check overrides it.
 There are **{len(screen):,} outcome rows**, with
 **{summary["screen"]["family_rows"]:,} annotated shared-family rows** from
-**{summary["screen"]["events_with_a_shared_family"]:,} gene-pair events**;
+**{summary["screen"]["events_with_a_shared_family"]:,} gene-pair events**, not counting
+**{summary["screen"]["rejected_annotation_family_rows"]:,} rows** whose Pfam label comes from a
+transcript rejected by the identity/strand check (#172 review round 4; these were
+previously counted, giving 1,247 rows from 694 events);
 **{summary["flag_rows"]:,} rows** reach artefact assessment.
 
 The inherited `no_transcript_model` class includes both missing data and base-screen
@@ -317,8 +322,8 @@ cancer project, coordinates, caller support and all assessed flags.
 Final candidate tiers (DNA-applicable evidence plus sequence):
 
 Normal RNA recurrence is **not applicable** to this DNA screen and is excluded
-from the final DNA gate. The remaining absent **split-read support** and
-**repeat/segmental-duplication tracks** keep the final DNA tiers `not_assessed`.
+from the final DNA gate. The absent **split-read support** keeps the final DNA
+tiers `not_assessed`.
 Positive artefact flags and ambiguous gene assignments can add further limitations.
 
 {table(summary["candidate_tiers"])}
@@ -334,8 +339,9 @@ Sequence-only tiers on candidate rows (unscorable rows = not assessed):
 The #154 paralog/single-transcript explanation and genomic-window checks run on
 all translated/shared-family classes, including `not_split_on_both`, for context.
 Reference similarities at ±150 and ±500 bp retain identity and aligned length.
-No segdup/RepeatMasker tracks were supplied: repeat/duplication flags are
-`not_assessed`, never a pass. Missing read support also remains `not_assessed`.
+Repeat/duplication flags use the UCSC hg19 `genomicSuperDups` and `rmsk` tables
+the domain-screen pilot downloaded (SHA-256 checked; a missing table stops the
+flags stage). Missing read support remains `not_assessed`, never a pass.
 Consequently an unflagged reference-window comparison cannot by itself pass
 the combined genomic/evidence flag. Normal RNA recurrence is reported separately
 as `not_applicable`; it does not participate in the DNA final tier.
@@ -393,15 +399,18 @@ missing/invalid models, identity mismatches and alternate transcripts are separa
 limitations (see the reason-count table above). The prior run lost **722 shared-family
 rows across 52 SVs**, mostly PCDHA/UGT1A, to **ambiguous genomic breakpoints** in
 the base screen. The corrected run has **{summary["ambiguous_breakpoint_shared_rows"]:,} such rows
-across {summary["ambiguous_breakpoint_svs"]} SVs**. These are sensitivity losses from
-overlapping target loci, not missing transcript lookups; base-branch breakpoint
-selection logic is unchanged here. Of those corrected rows,
-{categories.get("base_screen_ambiguous_breakpoints", 0)} retain ambiguity as their
-primary reason; {overridden_ambiguous}
-additional rows also fail the annotation identity/strand check (the original
-ambiguity is retained in `pre_annotation_reason`). No
+across {summary["ambiguous_breakpoint_svs"]} SVs**. Breakpoints in overlapping cluster
+loci are now assigned from the partner named at each breakend; a product built from
+an exon the partners share is the 5' gene's own isoform and is counted as
+`base_screen_shared_cluster_exon` (see `runs/screen_coverage_fixes_2026-11-30`).
+These remaining ambiguous rows keep ambiguity as their primary reason
+({categories.get("base_screen_ambiguous_breakpoints", 0)} rows in
+`base_screen_ambiguous_breakpoints`). A further {rejected_ambiguous} rows the base
+screen also called ambiguous fail the annotation identity/strand check; their Pfam
+labels come from a rejected transcript, so they are not counted as shared-family
+rows (the original ambiguity is retained in `pre_annotation_reason`). No
 RNA confirmation, inserted-junction sequence, split reads, controlled VCF
-confidence intervals, repeat/segdup track assessment or matched normal RNA
+confidence intervals or matched normal RNA
 validation is available here. Sequence-only plausibility does not imply an
 expressed, stable or functional fusion protein, nor establish oncogenicity.
 

@@ -36,6 +36,11 @@ Classes, in the order they are decided:
     A product exists, but the family's domain is not cut in both partners.
 ``out_of_frame``
     The junction shifts the reading frame.
+``frame_convention_dependent``
+    Set by :func:`cfh.mapping.junction_event.assess_event`, never by
+    :func:`classify_family`: out of frame under the default coordinate
+    convention but in frame under the alternative one, so the frame is not
+    called. The class under the alternative convention is reported alongside.
 ``premature_stop_at_junction``
     In frame, but the junction-spanning codon is a stop.
 ``ambiguous_junction_register``
@@ -77,6 +82,7 @@ NOT_SPLIT_ON_BOTH = "not_split_on_both"
 PREMATURE_STOP_AT_JUNCTION = "premature_stop_at_junction"
 SPLICE_SITE_UNRESOLVED = "splice_site_unresolved"
 AMBIGUOUS_JUNCTION_REGISTER = "ambiguous_junction_register"
+FRAME_CONVENTION_DEPENDENT = "frame_convention_dependent"
 
 RECONSTITUTION_CLASSES = (
     CLEAN_RECONSTITUTION,
@@ -88,6 +94,7 @@ RECONSTITUTION_CLASSES = (
     PREMATURE_STOP_AT_JUNCTION,
     SPLICE_SITE_UNRESOLVED,
     AMBIGUOUS_JUNCTION_REGISTER,
+    FRAME_CONVENTION_DEPENDENT,
 )
 
 GAP_OPEN = -10

@@ -17,7 +17,9 @@ from typing import Any, Callable, Iterable, Mapping
 from pyhmmer.plan7 import HMM
 
 import cfh.domain_function.record as record_module
+import cfh.mapping.gene_aliases as gene_alias_module
 import cfh.mapping.junction_domain_classifier as classifier_module
+import cfh.mapping.junction_event as junction_event_module
 import cfh.mapping.junction_translation as translation_module
 import cfh.mapping.transcript_models as transcript_module
 from cfh.domain_function import RECORDS_VERSION, SCHEMA_VERSION
@@ -48,7 +50,14 @@ SHORTLIST_SIZE = 25
 Progress = Callable[[str], None]
 
 
-REBUILD_MODULES = (record_module, translation_module, classifier_module, transcript_module)
+REBUILD_MODULES = (
+    record_module,
+    translation_module,
+    classifier_module,
+    transcript_module,
+    junction_event_module,
+    gene_alias_module,
+)
 """Modules whose code decides a record's content; their source is fingerprinted."""
 
 
@@ -336,11 +345,21 @@ def shortlist(rows: list[dict[str, Any]], size: int = SHORTLIST_SIZE) -> list[di
     return chosen
 
 
-def tier_counts(rows: list[dict[str, Any]], records: list[ChimeraRecord]) -> dict[str, Any]:
+def tier_counts(
+    rows: list[dict[str, Any]],
+    records: list[ChimeraRecord],
+    *,
+    unbuilt: Mapping[str, int],
+) -> dict[str, Any]:
     """Tier counts per cohort and junction class: by record, screen row and sample.
 
     A sample seen in a cohort counts once per record in that cohort (two
     records of one sample count twice; one record per sample is the norm).
+
+    ``unbuilt`` is :func:`~cfh.domain_function.record.build_records`'s problem
+    count: screen rows of a translated class that never became a record. They
+    are reported as ``not_assessed`` screen rows by reason, so a row that could
+    not be rebuilt is counted rather than dropped.
     """
     by_id = {record.record_id: record for record in records}
     record_counts: dict[str, Counter[str]] = defaultdict(Counter)
@@ -358,6 +377,8 @@ def tier_counts(rows: list[dict[str, Any]], records: list[ChimeraRecord]) -> dic
             row_counts[group][row["tier"]] += n
             sample_counts[group][row["tier"]] += record.samples_per_cohort.get(cohort, 0)
     return {
+        "unbuilt_rows_not_assessed": dict(sorted(unbuilt.items())),
+        "unbuilt_rows_not_assessed_total": sum(unbuilt.values()),
         "overall_records": dict(overall),
         "overall_distinct_sequences": {k: len(v) for k, v in sequences.items()},
         "distinct_sequences": len({r.sequence_id for r in records}),

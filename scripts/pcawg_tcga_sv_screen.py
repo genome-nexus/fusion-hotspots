@@ -3,6 +3,11 @@
 uv run python scripts/pcawg_tcga_sv_screen.py --stage screen|flags|sequence
 Downloads are supplied as data in data/raw/pcawg_sv (see run REPORT.md).
 Each stage finishes in the foreground and writes only inside this worktree.
+
+The flags stage needs the UCSC hg19 ``genomicSuperDups`` and ``rmsk`` tables the
+domain-screen pilot downloaded (``--superdups``/``--rmsk``; defaults are the
+pilot's paths). Both are checked against the SHA-256 the pilot recorded, and a
+missing or different file stops the stage: the repeat check is never skipped.
 """
 
 from __future__ import annotations
@@ -25,6 +30,7 @@ import requests
 from cfh.cohort.artefact_flags import (
     EnsemblSequenceSource,
     ParalogLookup,
+    RepeatTracks,
     genomic_flags,
     paralog_flag,
     prefetch_sequences,
@@ -44,6 +50,7 @@ from cfh.domain_function.run import (
 from cfh.domain_function.uniprot import UniProtClient
 from cfh.ingestion.pcawg_sv import pair_genes, read_archive, read_gencode, sample_index
 from cfh.mapping.junction_domain_classifier import RECONSTITUTION_CLASSES
+from cfh.mapping.junction_event import known_family, void_junction_call
 from cfh.mapping.transcript_models import TranscriptModelSource
 
 csv.field_size_limit(sys.maxsize)
@@ -52,6 +59,19 @@ WORK = Path("runs/.pcawg_tcga_sv_work")
 OUT = Path("runs/pcawg_tcga_sv_screen_2026-11-13")
 CACHE = WORK / "transcripts_GRCh37"
 COHORT = "pcawg_tcga_sv"
+PILOT_WORK = Path("runs/.domain_screen_pilot_work")
+REPEAT_TRACKS = {
+    "segdup": (
+        PILOT_WORK / "dl_ucsc_hg19_genomicSuperDups" / "genomicSuperDups.txt.gz",
+        "832689d7379f4b63266f450da949e10df48547a9561699b7ea33ca669d01b88e",
+    ),
+    "rmsk": (
+        PILOT_WORK / "dl_ucsc_hg19_rmsk" / "rmsk.txt.gz",
+        "af22a795f18a4b7d8dbe9c065f8a83f53271cbff1e04bc519ab31a5159a74416",
+    ),
+}
+"""UCSC hg19 tracks and the SHA-256 recorded for them in
+``runs/domain_screen_pilot_2026-11-10/run_manifest.json``."""
 EXTRA = (
     "donor_unique_id",
     "icgc_donor_id",
@@ -85,6 +105,7 @@ EXTRA = (
 NONTRIVIAL = {
     *TRANSLATED_CLASSES,
     "out_of_frame",
+    "frame_convention_dependent",
     "premature_stop_at_junction",
     "splice_site_unresolved",
 }
@@ -92,6 +113,22 @@ NONTRIVIAL = {
 
 def log(message: str) -> None:
     print(time.strftime("%H:%M:%S"), message, flush=True)
+
+
+def require_input(path: Path) -> Path:
+    """``path`` if it is a file; a missing input is an error, never 'no events'."""
+    if not path.is_file():
+        raise FileNotFoundError(f"required PCAWG input is missing: {path}")
+    return path
+
+
+def verified_repeat_tracks(superdups: Path, rmsk: Path) -> RepeatTracks:
+    """hg19 segdup/RepeatMasker tracks, each matching the pilot's recorded SHA-256."""
+    for (track, (_, expected)), path in zip(REPEAT_TRACKS.items(), (superdups, rmsk)):
+        digest = hashlib.sha256(require_input(path).read_bytes()).hexdigest()
+        if digest != expected:
+            raise ValueError(f"{track} track {path} has SHA-256 {digest}, expected {expected}")
+    return RepeatTracks("GRCh37", superdups, rmsk)
 
 
 def write_rows(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -134,7 +171,10 @@ class PcawgTranscripts(TranscriptModelSource):
                 if text == "no canonical mapping in successful batch":
                     marker.unlink()  # invalidate the previous runner's poisoned omission marker
                 elif text == "404":
-                    self._canonical[gene] = None
+                    # Not found as given; canonical() retries a retired symbol's
+                    # current HGNC symbol (and fails loudly if that is unknown too).
+                    self.canonical(gene)
+                    continue
                 else:
                     raise ValueError(f"unrecognized negative transcript cache marker: {marker}")
             if gene not in self._canonical:
@@ -193,7 +233,10 @@ def annotation_problem(row: dict[str, Any], source: TranscriptModelSource) -> st
         if transcript is None:
             return f"no canonical transcript mapping for {gene}"
         directory = source._canonical_cache_dir
-        payload = json.loads((directory / f"{gene.upper()}.json").read_text()) if directory else {}
+        symbol = source.current_symbol(gene)
+        payload = (
+            json.loads((directory / f"{symbol.upper()}.json").read_text()) if directory else {}
+        )
         observed = str(payload.get("geneId") or "").split(".")[0]
         expected = row[f"{label}_gene_id"].split(".")[0]
         if not observed or observed != expected:
@@ -214,6 +257,8 @@ def model_outcome_category(row: dict[str, Any]) -> str:
         return "missing_canonical_mapping"
     if problem:
         return "annotation_identity_or_strand_mismatch"
+    if "shared cluster exon" in reason:
+        return "base_screen_shared_cluster_exon"
     if "ambiguous genomic breakpoints" in reason:
         return "base_screen_ambiguous_breakpoints"
     if "no site breakpoint within target locus" in reason or "no breakpoint within" in reason:
@@ -227,14 +272,16 @@ def model_outcome_category(row: dict[str, Any]) -> str:
 
 
 def screen() -> None:
-    if hashlib.md5((RAW / "consensus.tgz").read_bytes()).hexdigest() != (
+    if hashlib.md5(require_input(RAW / "consensus.tgz").read_bytes()).hexdigest() != (
         "650981d737522350503bba74e6d2c65d"
     ):
         raise ValueError("PCAWG archive does not match the published MD5")
-    samples = sample_index(RAW / "pcawg_sample_sheet.tsv")
+    samples = sample_index(require_input(RAW / "pcawg_sample_sheet.tsv"))
     raw, summary = read_archive(RAW / "consensus.tgz", samples)
     log(f"ingested {len(raw)} SVs")
-    genes = read_gencode(RAW / "gencode_comp.txt.gz", RAW / "gencode_attrs.txt.gz")
+    genes = read_gencode(
+        require_input(RAW / "gencode_comp.txt.gz"), require_input(RAW / "gencode_attrs.txt.gz")
+    )
     pairs, audits = [], []
     for row in raw:
         candidates, audit = pair_genes(row, genes)
@@ -295,53 +342,81 @@ def screen() -> None:
     log(f"{len(pairs)} sense gene pairs; {dict(counts)}")
     source = PcawgTranscripts("GRCh37", cache_dir=CACHE)
     rows, result = screen_cohort(
-        pd.DataFrame(pairs), source, cohort=COHORT, passthrough_columns=EXTRA, progress=log
+        pd.DataFrame(pairs),
+        source,
+        cohort=COHORT,
+        passthrough_columns=EXTRA,
+        progress=log,
+        # Identity/strand validation runs on each row BEFORE the screen tallies
+        # it, so every summary aggregate (classes, families, mechanisms,
+        # breakpoint assignments) counts the validated row.
+        finalize_row=lambda row: finalize_pcawg_row(row, source),
     )
-    for row in rows:
-        row["cohort"] = COHORT
-        row["patient_id"] = row["icgc_donor_id"]
-        row["cancer_type"] = row["dcc_project_code"].removesuffix("-US")
-        # The shared-family helper labels a missing canonical as 'no_shared_family'.
-        # Keep absence of annotation distinct from a negative domain screen.
-        row["pre_annotation_class"] = row["reconstitution_class"]
-        row["pre_annotation_reason"] = row["class_reason"]
-        problem = annotation_problem(row, source)
-        row["annotation_problem"] = problem or ""
-        if problem:
-            row["reconstitution_class"] = "no_transcript_model"
-            row["assessment_status"] = "not_assessed"
-            row["class_reason"] = problem
-            row["no_product_reason"] = problem
-        else:
-            row["assessment_status"] = (
-                "not_assessed"
-                if row["reconstitution_class"] == "no_transcript_model"
-                else "assessed"
-            )
-        row["model_outcome_category"] = model_outcome_category(row)
     write_rows(OUT / "domain_screen.tsv.gz", rows)
-    counts_by_class = Counter(row["reconstitution_class"] for row in rows)
+    counts_by_class = Counter(result["class_counts"])
     result["class_counts"] = {
         cls: counts_by_class[cls] for cls in ("no_shared_family", *RECONSTITUTION_CLASSES)
     }
-    shared = [r for r in rows if r["pfam_family"]]
-    result["family_rows"] = len(shared)
-    result["events_with_a_shared_family"] = len(
-        {(r["aliquot_id"], r["sv_id"], r["five_prime_gene"], r["three_prime_gene"]) for r in shared}
-    )
+    result.update(shared_family_aggregates(rows))
     unassessed = [r for r in rows if r["reconstitution_class"] == "no_transcript_model"]
-    ambiguous = [
-        r
-        for r in unassessed
-        if r["pfam_family"] and "ambiguous genomic breakpoints" in r["pre_annotation_reason"]
-    ]
     save_summary(
         screen=result,
         model_outcome_counts=dict(Counter(r["model_outcome_category"] for r in unassessed)),
-        ambiguous_breakpoint_shared_rows=len(ambiguous),
-        ambiguous_breakpoint_svs=len({(r["aliquot_id"], r["sv_id"]) for r in ambiguous}),
+        **ambiguous_breakpoint_aggregates(rows),
     )
     log(f"screen complete: {result['class_counts']}")
+
+
+def finalize_pcawg_row(row: dict[str, Any], source: TranscriptModelSource) -> None:
+    """Annotate one screened row and void it if its canonical model is rejected."""
+    row["cohort"] = COHORT
+    row["patient_id"] = row["icgc_donor_id"]
+    row["cancer_type"] = row["dcc_project_code"].removesuffix("-US")
+    # What the screen said before the identity check, for traceability.
+    row["pre_annotation_class"] = row["reconstitution_class"]
+    row["pre_annotation_reason"] = row["class_reason"]
+    problem = row.get("annotation_problem") or annotation_problem(row, source)
+    row["annotation_problem"] = problem or ""
+    if problem:
+        # Void both conventions, not just the primary class.
+        void_junction_call(row, problem)
+    row["assessment_status"] = (
+        "not_assessed" if row["reconstitution_class"] == "no_transcript_model" else "assessed"
+    )
+    row["model_outcome_category"] = model_outcome_category(row)
+
+
+def shared_family_aggregates(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Shared-family rows and gene-pair events; rejected annotations are counted apart."""
+    shared = [r for r in rows if known_family(r)]
+    rejected = [r for r in rows if r.get("pfam_family") and r.get("annotation_problem")]
+    return {
+        "family_rows": len(shared),
+        "events_with_a_shared_family": len(
+            {
+                (r["aliquot_id"], r["sv_id"], r["five_prime_gene"], r["three_prime_gene"])
+                for r in shared
+            }
+        ),
+        "rejected_annotation_family_rows": len(rejected),
+    }
+
+
+def ambiguous_breakpoint_aggregates(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Shared-family rows the base screen called ambiguous, excluding rejected annotations."""
+    ambiguous = [
+        r
+        for r in rows
+        if r["reconstitution_class"] == "no_transcript_model"
+        and r.get("pfam_family")
+        and "ambiguous genomic breakpoints" in (r.get("pre_annotation_reason") or "")
+    ]
+    known = [r for r in ambiguous if known_family(r)]
+    return {
+        "ambiguous_breakpoint_shared_rows": len(known),
+        "ambiguous_breakpoint_svs": len({(r["aliquot_id"], r["sv_id"]) for r in known}),
+        "ambiguous_breakpoint_rejected_rows": len(ambiguous) - len(known),
+    }
 
 
 class SafeSequences(EnsemblSequenceSource):
@@ -375,7 +450,11 @@ def donor_burdens(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     donors = {r["donor_unique_id"] for r in rows}
     for row in rows:
         donor = row["donor_unique_id"]
-        if row.get("pfam_family"):
+        if row.get("annotation_problem"):
+            # A rejected transcript's Pfam label is not a known family: the
+            # donor's lookup is incomplete, never counted burden.
+            unknown.add(donor)
+        elif known_family(row):
             calls[donor].add((row["aliquot_id"], row["sv_id"]))
         elif row["reconstitution_class"] == "no_transcript_model":
             unknown.add(donor)
@@ -403,8 +482,8 @@ def donor_burdens(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     }
 
 
-def flags() -> None:
-    rows = read_rows(OUT / "domain_screen.tsv.gz")
+def flags(repeat_tracks: RepeatTracks) -> None:
+    rows = read_rows(require_input(OUT / "domain_screen.tsv.gz"))
     candidates = [
         r
         for r in rows
@@ -413,6 +492,12 @@ def flags() -> None:
     seq = SafeSequences("GRCh37", WORK / "flags_GRCh37", timeout=30, max_retries=2)
     prefetch_sequences(candidates, {"GRCh37": seq}, workers=4, progress=log)
     burden = donor_burdens(rows)
+    repeat_hits = repeat_tracks.overlaps(
+        (row[f"{side}_chromosome"], int(row[f"{side}_breakpoint"]))
+        for row in candidates
+        for side in ("five_prime", "three_prime")
+        if row.get(f"{side}_chromosome") and row.get(f"{side}_breakpoint")
+    )
     paralog_assessed: dict[str, set] = defaultdict(set)
     paralog_burden: dict[str, set] = defaultdict(set)
     for row in candidates:
@@ -427,9 +512,8 @@ def flags() -> None:
             genomic_flags(
                 row,
                 seq,
-                None,
+                repeat_hits,
                 burden[row["donor_unique_id"]]["sample_shared_family_calls"],
-                "GRCh37 segdup and RepeatMasker tracks not supplied",
             )
         )
         row.update(burden[row["donor_unique_id"]])
@@ -462,7 +546,7 @@ def flags() -> None:
                 < burden.get(sample["donor_unique_id"], {}).get("sample_shared_family_calls", 0)
                 else "assessed",
             }
-            for sample in read_rows(OUT / "sample_inventory.tsv")
+            for sample in read_rows(require_input(OUT / "sample_inventory.tsv"))
         ],
     )
     write_rows(OUT / "shared_family_flags.tsv.gz", candidates)
@@ -508,7 +592,7 @@ def dna_tier(row: dict[str, Any], sequence_tier: str) -> str:
 def sequence() -> None:
     rows = [
         r
-        for r in read_rows(OUT / "shared_family_flags.tsv.gz")
+        for r in read_rows(require_input(OUT / "shared_family_flags.tsv.gz"))
         if r["reconstitution_class"] in NONTRIVIAL
     ]
     records, problems = build_records(
@@ -574,7 +658,7 @@ def sequence() -> None:
     write_rows(OUT / "nontrivial_candidates.tsv", rows)
     save_summary(
         candidate_tiers=dict(Counter(r["tier"] for r in rows)),
-        sequence_tiers=tier_counts(metrics, records),
+        sequence_tiers=tier_counts(metrics, records, unbuilt=problems),
         candidate_sequence_tiers=dict(Counter(r["sequence_tier"] for r in rows)),
         sequence_problems=dict(problems),
         hmm_problems=hmm_problems,
@@ -587,7 +671,12 @@ def sequence() -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", choices=("screen", "flags", "sequence"), required=True)
+    parser.add_argument("--superdups", type=Path, default=REPEAT_TRACKS["segdup"][0])
+    parser.add_argument("--rmsk", type=Path, default=REPEAT_TRACKS["rmsk"][0])
     args = parser.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
-    {"screen": screen, "flags": flags, "sequence": sequence}[args.stage]()
+    if args.stage == "flags":
+        flags(verified_repeat_tracks(args.superdups, args.rmsk))
+    else:
+        {"screen": screen, "sequence": sequence}[args.stage]()

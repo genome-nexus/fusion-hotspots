@@ -1,0 +1,20 @@
+{
+  "class_counts": {
+    "no_shared_family": 5148,
+    "no_transcript_model": 17,
+    "not_split_on_both": 66,
+    "out_of_frame": 2,
+    "splice_site_unresolved": 3,
+    "tandem_duplication_or_insertion": 2
+  },
+  "events_with_a_shared_family": 53,
+  "family_rows": 90,
+  "mechanism_counts": {
+    "mid_exon_dna": 17,
+    "no_credible_product": 17,
+    "splice_mediated": 53,
+    "splice_site_unresolved": 3
+  },
+  "mode": "any_domain",
+  "screened_fusion_events": 5201
+}

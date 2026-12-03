@@ -200,6 +200,7 @@ def _row(**overrides):
         "sample_id": "S1",
         "genome_build": "GRCh38",
         "reconstitution_class": "clean_reconstitution",
+        "pfam_family": "PF00001",
         "five_prime_gene": "AAA",
         "three_prime_gene": "BBB",
         "five_prime_chromosome": "chr1",

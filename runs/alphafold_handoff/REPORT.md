@@ -1,28 +1,28 @@
 # AlphaFold handoff export
 
-- Chimera records: 42
-- Parent records: 84
-- FASTA records and manifest rows: 126 each
+- Chimera records: 44
+- Parent records: 88
+- FASTA records and manifest rows: 132 each
 
 | Sequence tier | Chimeras |
 | --- | ---: |
 | likely_broken | 11 |
 | likely_intact | 19 |
 | not_assessed | 1 |
-| uncertain | 11 |
+| uncertain | 13 |
 
 | Cohort | Chimeras |
 | --- | ---: |
 | depmap_22q2 | 18 |
 | msk_impact_50k_2026 | 2 |
-| pcawg_tcga_sv | 5 |
+| pcawg_tcga_sv | 7 |
 | target_consolidated | 7 |
 | target_starfusion | 6 |
 | tcga_gtex | 23 |
 
 A chimera can contribute to several cohort counts.
 
-PCAWG TCGA DNA inputs available. Screen: 16 event-family rows / 15 events; 11 rows / 10 events excluded because no scored chimeric protein was available (not_assessed):
+PCAWG TCGA DNA inputs available. Screen: 18 event-family rows / 17 events; 11 rows / 10 events excluded because no scored chimeric protein was available (not_assessed):
 
 - LMNB2::KRT85 (SARC-US::f75d2589-fd7b-49a1-a1c8-0b4726b81f3c, SVMERGE347, PF00038): the junction shifts the reading frame
 - RBP2::RBP1 (UCEC-US::e56491af-718f-4ca1-b3cd-0e5b3154697b, SVMERGE66, PF00061): the junction shifts the reading frame

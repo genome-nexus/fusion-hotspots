@@ -1,0 +1,96 @@
+{
+ "unbuilt_rows_not_assessed": {},
+ "unbuilt_rows_not_assessed_total": 0,
+ "overall_records": {
+  "uncertain": 5,
+  "likely_intact": 14,
+  "not_assessed": 3
+ },
+ "overall_distinct_sequences": {
+  "uncertain": 5,
+  "likely_intact": 14,
+  "not_assessed": 2
+ },
+ "distinct_sequences": 21,
+ "records": {
+  "depmap_22q2|ambiguous_junction_register": {
+   "likely_intact": 2
+  },
+  "depmap_22q2|clean_reconstitution": {
+   "likely_intact": 7
+  },
+  "depmap_22q2|gap_or_deletion": {
+   "uncertain": 3,
+   "likely_intact": 3
+  },
+  "depmap_22q2|tandem_duplication_or_insertion": {
+   "uncertain": 2
+  },
+  "target_consolidated|clean_reconstitution": {
+   "not_assessed": 3
+  },
+  "target_starfusion|clean_reconstitution": {
+   "not_assessed": 3
+  },
+  "tcga_gtex|ambiguous_junction_register": {
+   "likely_intact": 2
+  },
+  "tcga_gtex|clean_reconstitution": {
+   "likely_intact": 6
+  }
+ },
+ "rows": {
+  "depmap_22q2|ambiguous_junction_register": {
+   "likely_intact": 19
+  },
+  "depmap_22q2|clean_reconstitution": {
+   "likely_intact": 30
+  },
+  "depmap_22q2|gap_or_deletion": {
+   "uncertain": 11,
+   "likely_intact": 20
+  },
+  "depmap_22q2|tandem_duplication_or_insertion": {
+   "uncertain": 2
+  },
+  "target_consolidated|clean_reconstitution": {
+   "not_assessed": 42
+  },
+  "target_starfusion|clean_reconstitution": {
+   "not_assessed": 42
+  },
+  "tcga_gtex|ambiguous_junction_register": {
+   "likely_intact": 18
+  },
+  "tcga_gtex|clean_reconstitution": {
+   "likely_intact": 186
+  }
+ },
+ "samples": {
+  "depmap_22q2|ambiguous_junction_register": {
+   "likely_intact": 19
+  },
+  "depmap_22q2|clean_reconstitution": {
+   "likely_intact": 30
+  },
+  "depmap_22q2|gap_or_deletion": {
+   "uncertain": 11,
+   "likely_intact": 20
+  },
+  "depmap_22q2|tandem_duplication_or_insertion": {
+   "uncertain": 2
+  },
+  "target_consolidated|clean_reconstitution": {
+   "not_assessed": 42
+  },
+  "target_starfusion|clean_reconstitution": {
+   "not_assessed": 42
+  },
+  "tcga_gtex|ambiguous_junction_register": {
+   "likely_intact": 18
+  },
+  "tcga_gtex|clean_reconstitution": {
+   "likely_intact": 186
+  }
+ }
+}

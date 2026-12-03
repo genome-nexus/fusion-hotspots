@@ -39,28 +39,46 @@
   "assembly_evidence": "https://www.nature.com/articles/s41586-020-1969-6 (Extended Data Fig. 1: alignment genome build hs37d5)",
   "code_sha256": {
     "src/cfh/ingestion/pcawg_sv.py": "14331b4daf0751d32a39c169cd762caaa0a3da967ea9aea55cd1316bd1090540",
-    "scripts/pcawg_tcga_sv_report.py": "f515b5baed008186f9f26df926fb792938b5d90ed8b157aea562c60232ee399c",
-    "scripts/pcawg_tcga_sv_screen.py": "2e133dfcaba6d0b489885bedcf3444930b161612927f17cfc502aea045776780",
-    "src/cfh/domain_function/uniprot.py": "fd5ba8a0f81c370a3b1d176d8bf5fa024a0b02a53a26bb161c25185f7d01a1ff",
+    "scripts/pcawg_tcga_sv_report.py": "89377316a1f0b296a53d39ec8e2e2b5f69f66e83ecc7555f402f47861f6b69c8",
+    "scripts/pcawg_tcga_sv_screen.py": "9611b06107d30668a60957daaf0a35fccd2f405c83eaa5852e22ff19d0abccef",
+    "src/cfh/domain_function/uniprot.py": "1affdf5db310e1d76f51004a0c1f683b63e4db4ad56e199d36a052a2f38ef7ed",
     "src/cfh/domain_function/metrics.py": "399a1ae7930785de0ef4304b74daa25075578b2f7bd3602bc568b4b0a8f63967",
-    "src/cfh/domain_function/run.py": "78bb1c2d90100e23c8a062a33450a2ecca9973d765bcbce21226e10a44438359",
+    "src/cfh/domain_function/run.py": "d42cfb28edaac5c8c0e093adaef6413b05a0e83366e59b6d490f8827807753ed",
     "src/cfh/domain_function/afdb.py": "f88bf03523af48f87745c59b25d071f8c66f74ec8bc383ff676a2a4adeeb0093",
-    "src/cfh/domain_function/__init__.py": "bc3a012f2b24aa2c16211aa7a1962507a25850cc29d29f79f1339f4855765ce2",
+    "src/cfh/domain_function/__init__.py": "18ce3aef9edc5c53d634d5a21d3bd4ced0cbe6076469d5df81485395813f3d46",
     "src/cfh/domain_function/assess.py": "5d36ba316edae60e3f967786dfe1828f91cfa2843746c96f3ebc0c2fc58f3703",
     "src/cfh/domain_function/pfam_hmm.py": "f674a6bab28b3b19761ea1439f68bef9c1b278f80c7863fc0ed02ca41e255008",
-    "src/cfh/domain_function/record.py": "3523e4d7cf2fb4f626c61cb959a73305f3a077d18c643fcfedb57386540c7b83",
+    "src/cfh/domain_function/record.py": "92448140b676ce3989e5d7d408d98f2f7c70d2979dba1cc22149d6c268c6b5c0",
     "src/cfh/domain_function/tiers.py": "04d352d1125723ea8ba9164faf1e1726111a99fa8b23239cfeaba3720c21118e",
     "src/cfh/cohort/artefact_flags.py": "0b4ac89cc00c2bdff12f1fa224b7413d1068ced273cc6ebac02ea0ee51bab06f",
-    "src/cfh/cohort/domain_screen.py": "e75c445019b4c81b45b4b17563f016811c8ae1ed067658c1b9f278a1c165fc9b",
-    "src/cfh/mapping/junction_domain_classifier.py": "d216c4a4cc13fcf5bbeec8ea7a4ffc0c137ddcae18506d37b87dca697cf768c7",
-    "src/cfh/mapping/junction_event.py": "00b046231d7e09368a250e649bcf371963f5cfdff006e092644dd0ec92e66d0b",
-    "src/cfh/mapping/junction_translation.py": "ea2aefefad1889439c65efacd7e624519ca6e9de4741c3ec82ef5152fcc5686d",
-    "src/cfh/mapping/transcript_models.py": "fa5db6667ea54e1c26cff59720f79885f602ef3dcc6000dd8740f56853e079a7"
+    "src/cfh/cohort/domain_screen.py": "d467aeee620dae4d4c93de6b9925cec825102e66ab1705ae4ef10dc45723add4",
+    "src/cfh/mapping/junction_domain_classifier.py": "66e76f0acfae8d125a69c4397905d757fc61e37e085db0b67265a1345bb76afd",
+    "src/cfh/mapping/junction_event.py": "58975a998cced175719170835dc6a10a3a940929ef1915a2573ba36004edba50",
+    "src/cfh/mapping/junction_translation.py": "0f993f197b056e9800f4475f1cf86f05e3cda3ba9327ebea0249de49cbd46e91",
+    "src/cfh/mapping/transcript_models.py": "c80d3d20598a3f2ea140f0b1c6bfc8d0f1d7317ba3542f4af74551f5b79d488b",
+    "src/cfh/mapping/gene_aliases.py": "6fcc15c5d73b89ff75701e170dea804f021016b37503cd11b2cf077fe6c41970",
+    "src/cfh/mapping/data/hgnc_previous_symbols.tsv.gz": "2d81f2316dc0664a67eb59775d911b42926068410a32e22a7425d582f2bc44d8"
   },
   "lookup_correction": {
     "baseline_commit": "539b78874390defcd80683ad2d1045d66ae43036",
     "removed_poisoned_markers": 3657,
     "single_gene_fallback_required": true,
     "definitive_notfound_only": true
+  },
+  "repeat_tracks": {
+    "genomicSuperDups": {
+      "url": "https://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/genomicSuperDups.txt.gz",
+      "sha256": "832689d7379f4b63266f450da949e10df48547a9561699b7ea33ca669d01b88e"
+    },
+    "rmsk": {
+      "url": "https://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/rmsk.txt.gz",
+      "sha256": "af22a795f18a4b7d8dbe9c065f8a83f53271cbff1e04bc519ab31a5159a74416"
+    },
+    "source": "runs/domain_screen_pilot_2026-11-10/run_manifest.json (same files)"
+  },
+  "coverage_fixes_rerun": {
+    "date": "2026-12-01",
+    "code_commit": "6c5e0d00bf9ae4e7c60c67a705cff21f214e1dd1",
+    "note": "screen, flags and sequence stages re-run in place after review round 1 of PR #172; before/after in runs/screen_coverage_fixes_2026-11-30"
   }
 }

@@ -69,7 +69,13 @@ def main() -> None:
     type=click.Path(path_type=Path, file_okay=False),
     default=PCAWG_RUN,
     show_default=True,
-    help="Optional PCAWG sequence scorer run containing records and metrics.",
+    help="PCAWG sequence scorer run containing records and metrics (both required).",
+)
+@click.option(
+    "--exclude-pcawg",
+    is_flag=True,
+    default=False,
+    help="Leave the PCAWG DNA cases out on purpose (recorded as not_assessed).",
 )
 @click.option("--seed", type=click.IntRange(0, 4294967295), default=1, show_default=True)
 @click.option("--jobs-per-day", type=click.IntRange(1, 100), default=30, show_default=True)
@@ -85,6 +91,7 @@ def handoff_export(
     out: Path,
     sequence_run: Path,
     pcawg_run: Path,
+    exclude_pcawg: bool,
     tiers: tuple[str, ...],
     cohorts: tuple[str, ...],
     min_read_support: int | None,
@@ -101,7 +108,7 @@ def handoff_export(
         count = export_handoff(
             out,
             sequence_run,
-            pcawg_run,
+            None if exclude_pcawg else pcawg_run,
             tiers=tiers,
             cohorts=cohorts,
             min_read_support=min_read_support,
@@ -381,7 +388,10 @@ def analyze(
     "--omit-unshared-rows",
     is_flag=True,
     default=False,
-    help="Count no_shared_family rows in the summary but leave them out of the TSV.",
+    help=(
+        "Count no_shared_family rows, and rows with no transcript model for a partner,"
+        " in the summary but leave them out of the TSV (rejected rows are kept)."
+    ),
 )
 def domain_screen(
     archive: Path,
@@ -443,6 +453,14 @@ def domain_screen(
         paths = write_screen_outputs(rows, summary, output_dir, extra_columns=passthrough)
     except Exception as exc:
         raise click.ClickException(f"Domain screen failed: {type(exc).__name__}: {exc}") from None
+    unresolved = summary.get("unresolved_retired_symbols") or {}
+    if unresolved:
+        click.echo(
+            f"WARNING: {len(unresolved)} retired HGNC symbols resolve under neither name "
+            f"({summary.get('events_with_unresolved_retired_symbol')} events not assessed): "
+            + ", ".join(f"{old}->{new}" for old, new in unresolved.items()),
+            err=True,
+        )
     click.echo(json.dumps(summary, indent=2, sort_keys=True))
     for kind, path in paths.items():
         click.echo(f"{kind}: {path}")

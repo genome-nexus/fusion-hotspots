@@ -6,14 +6,14 @@
     37339,
     37408
   ],
-  "records": 3039,
-  "scored": 224,
+  "records": 3041,
+  "scored": 226,
   "not_assessed": 2815,
-  "priority_scored": 45,
+  "priority_scored": 47,
   "random_order_scored": 179,
-  "upstream_tiers_preserved": 3039,
+  "upstream_tiers_preserved": 3041,
   "upstream_structure_flags_preserved": 27,
-  "profile_rows": 4479,
+  "profile_rows": 4519,
   "checks_passed": [
     "unique complete input record set",
     "all priority records assessed",
@@ -23,5 +23,39 @@
     "upstream run directories unchanged vs 09207fc",
     "input and archived-log SHA256 checks",
     "both scoring drivers and workers absent"
-  ]
+  ],
+  "amended_2026-12-01": {
+    "reason": "PCAWG inputs read from the canonical runs/pcawg_tcga_sv_screen_2026-11-13 (re-run in PR #172); duplicate inputs/ copy removed",
+    "pcawg_records_scored": 6,
+    "new_pcawg_record": "chim_d6de6f79b9d338aa (ISY1::ISY1-RAB43)",
+    "pr155_rows_byte_identical": 3034,
+    "pr155_rank_labels_changed": 0,
+    "checks_rerun": [
+      "upstream tiers and flags copied unchanged",
+      "finite metrics and profiles",
+      "not-assessed metrics blank; no PLM disagreement",
+      "input and archived-log SHA256 checks"
+    ],
+    "note": "process-absence and upstream-directory checks above are from the original 2026-11-13 audit"
+  },
+  "amended_2026-12-02": {
+    "reason": "PR #172 review round 2 re-ran PCAWG; the corrected shared-exon guard adds one PCAWG record",
+    "pcawg_records_scored": 7,
+    "new_pcawg_record": "chim_ddf14ee189b4a4ca (CHURC1::CHURC1-FNTB)",
+    "existing_rows_identical": 3040,
+    "rank_labels_changed": 0,
+    "disagreements": 39,
+    "checks_rerun": [
+      "upstream tiers and flags copied unchanged",
+      "finite metrics and profiles",
+      "not-assessed metrics blank; no PLM disagreement",
+      "input and archived-log SHA256 checks"
+    ],
+    "note": "process-absence and upstream-directory checks above are from the original 2026-11-13 audit"
+  },
+  "amended_2026-12-02_round3": {
+    "reason": "PR #172 review round 3 re-ran PCAWG flags; the PCAWG records/metrics inputs changed only in provenance hash and feature-list order",
+    "rows_changed": 0,
+    "note": "manifest input hashes refreshed via score --pcawg-only (all cached) and analyze"
+  }
 }

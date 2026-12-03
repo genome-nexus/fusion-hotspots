@@ -11,7 +11,16 @@ import pytest
 from click.testing import CliRunner
 
 from cfh.cli import main
-from cfh.domain_function.handoff import METRICS, RECORDS, SEQUENCE_RUN, _ranges, export_handoff
+from cfh.domain_function.handoff import (
+    METRICS,
+    PCAWG_EXCLUDED_NOTE,
+    RECORDS,
+    SEQUENCE_RUN,
+    _ranges,
+    export_handoff,
+    pcawg_run_files,
+    pcawg_scorer_copies,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / SEQUENCE_RUN
@@ -45,7 +54,7 @@ def test_committed_handoff_round_trip(tmp_path: Path) -> None:
     assert len(package) == len(manifest) == len(fasta) == len(lines) // 2
     assert manifest.keys() == fasta.keys()
     assert len(chimera_rows) == 37
-    assert len(package) == 126
+    assert len(package) == 132  # 37 pilot + 7 PCAWG chimeras, each with 2 parents
 
     with gzip.open(RUN / RECORDS, "rt") as stream:
         scorer = {row["record_id"]: row for row in json.load(stream)["records"]}
@@ -131,11 +140,19 @@ def test_optional_pcawg_inputs(tmp_path: Path) -> None:
     with gzip.open(dna / RECORDS, "wt") as stream:
         json.dump(payload, stream)
 
-    absent = tmp_path / "absent"
-    export_handoff(absent, RUN, dna)
+    # Only the records file is present: a missing input fails loudly, it is never
+    # read as "no DNA events".
+    with pytest.raises(FileNotFoundError, match=METRICS):
+        export_handoff(tmp_path / "partial", RUN, dna)
+    with pytest.raises(FileNotFoundError, match="PCAWG TCGA DNA inputs missing"):
+        export_handoff(tmp_path / "absent_dir", RUN, tmp_path / "no_such_run")
+    assert not (tmp_path / "partial").exists() and not (tmp_path / "absent_dir").exists()
+
+    excluded = tmp_path / "excluded"
+    export_handoff(excluded, RUN, None)
     for name in ("README.md", "REPORT.md"):
-        assert "PCAWG TCGA DNA inputs unavailable (not_assessed" in (absent / name).read_text()
-    assert all(row["source_run"] != "pcawg_tcga_sv" for row in _manifest(absent))
+        assert PCAWG_EXCLUDED_NOTE in (excluded / name).read_text()
+    assert all(row["source_run"] != "pcawg_tcga_sv" for row in _manifest(excluded))
 
     with gzip.open(RUN / METRICS, "rt") as stream:
         metric = next(
@@ -180,8 +197,7 @@ def test_cli_selectors_can_widen_default(tmp_path: Path) -> None:
         str(output),
         "--sequence-run",
         str(RUN),
-        "--pcawg-run",
-        str(tmp_path / "missing"),
+        "--exclude-pcawg",
     ]
     filters = [
         "--tier",
@@ -231,8 +247,7 @@ def test_tier_alone_replaces_default_selection(tmp_path: Path) -> None:
             str(tmp_path),
             "--sequence-run",
             str(RUN),
-            "--pcawg-run",
-            str(tmp_path / "absent"),
+            "--exclude-pcawg",
             "--tier",
             tier,
         ],
@@ -253,6 +268,70 @@ def test_inserted_ranges_reject_out_of_window_positions() -> None:
             _ranges([position], 10, "test_record")
 
 
+def test_cli_fails_on_missing_pcawg_run(tmp_path: Path) -> None:
+    result = CliRunner().invoke(
+        main,
+        [
+            "handoff-export",
+            "--out",
+            str(tmp_path / "out"),
+            "--sequence-run",
+            str(RUN),
+            "--pcawg-run",
+            str(tmp_path / "missing"),
+        ],
+    )
+    assert result.exit_code == 1
+    assert "PCAWG TCGA DNA inputs missing" in result.output
+
+
+def test_committed_pcawg_run_is_the_single_source() -> None:
+    """The committed PCAWG run holds both files every consumer reads."""
+    records, metrics = pcawg_run_files(ROOT / "runs" / "pcawg_tcga_sv_screen_2026-11-13")
+    assert records.is_file() and metrics.is_file()
+
+
+def test_no_second_committed_copy_of_the_pcawg_scorer_inputs() -> None:
+    """One source of truth: no committed PCAWG records/metrics copy outside PCAWG_RUN.
+
+    A consumer that needs the PCAWG DNA records reads them through
+    ``pcawg_run_files``; a copy committed elsewhere (as the PLM scoring step's
+    ``inputs/`` directory does in open PR #160) silently drifts when the run is
+    redone.
+    """
+    assert pcawg_scorer_copies(ROOT) == []
+
+
+def test_pcawg_copy_tripwire_matches_by_content_not_filename(tmp_path: Path) -> None:
+    from cfh.domain_function.handoff import PCAWG_RUN
+
+    source = tmp_path / PCAWG_RUN
+    source.mkdir(parents=True)
+    for name in (RECORDS, METRICS):
+        (source / name).write_bytes((ROOT / PCAWG_RUN / name).read_bytes())
+    assert pcawg_scorer_copies(tmp_path) == []
+    # An identical copy under the canonical basename, with no "pcawg" in its path.
+    plm = tmp_path / "runs" / "domain_stability_plm_2026-11-13" / "inputs"
+    plm.mkdir(parents=True)
+    (plm / RECORDS).write_bytes((source / RECORDS).read_bytes())
+    assert pcawg_scorer_copies(tmp_path) == [plm.relative_to(tmp_path) / RECORDS]
+    # A drifted copy (different bytes) is still caught by its PCAWG records.
+    with gzip.open(source / RECORDS, "rt") as handle:
+        payload = json.load(handle)
+    payload["records"] = payload["records"][:1]
+    (plm / RECORDS).unlink()
+    with gzip.open(plm / "records.json.gz", "wt") as handle:
+        json.dump(payload, handle)
+    (plm / "records.json.gz").rename(plm / "chimera_records_v2.json.gz")
+    assert pcawg_scorer_copies(tmp_path) == [
+        plm.relative_to(tmp_path) / "chimera_records_v2.json.gz"
+    ]
+    # The pilot's own records (no PCAWG cohort) are not a copy.
+    (plm / "chimera_records_v2.json.gz").unlink()
+    (plm / RECORDS).write_bytes((RUN / RECORDS).read_bytes())
+    assert pcawg_scorer_copies(tmp_path) == []
+
+
 def test_server_batches_cover_manifest_in_priority_order() -> None:
     rows = _manifest(COMMITTED)
     jobs = []
@@ -263,8 +342,10 @@ def test_server_batches_cover_manifest_in_priority_order() -> None:
     assert {job["name"] for job in jobs} == {row["record_id"] for row in rows}
     assert len(jobs) == len(rows)
     types = {row["record_id"]: row["record_type"] for row in rows}
-    assert all(types[job["name"]] == "chimera" for job in jobs[:42])
-    assert all(types[job["name"]] != "chimera" for job in jobs[42:])
+    chimeras = sum(kind == "chimera" for kind in types.values())
+    assert chimeras == 44  # 37 pilot + 7 PCAWG (main: 5 PCAWG before this PR's re-run)
+    assert all(types[job["name"]] == "chimera" for job in jobs[:chimeras])
+    assert all(types[job["name"]] != "chimera" for job in jobs[chimeras:])
     for job in jobs:
         assert job["dialect"] == "alphafoldserver" and job["version"] == 1
         assert job["modelSeeds"] == ["1"]

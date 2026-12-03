@@ -14,6 +14,16 @@ and a client serving another build is rejected.
 Each partner uses the transcript the source call annotated when one exists,
 and is reported with which transcript was used and whether it is the
 canonical one.
+
+A symbol Genome Nexus does not know is looked up again under its current HGNC
+symbol when it is a retired one (:mod:`cfh.mapping.gene_aliases`); the row
+records the symbol used. The transcript found that way is accepted only when its
+Genome Nexus ``geneId`` equals HGNC's Ensembl gene ID for the current symbol (the
+same gene-identity check the PCAWG screen applies against GENCODE); otherwise
+the alias is unresolved, with the reason. A retired symbol whose current symbol does not resolve
+either is never recorded as a plain gene without a transcript: it is kept in
+:attr:`TranscriptModelSource.unresolved_aliases`, its note says so, and the
+screen counts and lists it (see :mod:`cfh.cohort.domain_screen`).
 """
 
 from __future__ import annotations
@@ -27,6 +37,7 @@ from pathlib import Path
 import requests
 
 from cfh.cohort.auto_config import DEFAULT_BATCH_SIZE, batch_fetch_canonical_transcripts
+from cfh.mapping.gene_aliases import current_gene_id, current_symbol
 from cfh.mapping.genome_nexus_source import (
     DEFAULT_ISOFORM_OVERRIDE_SOURCE,
     TRANSIENT_REQUEST_ERRORS,
@@ -260,6 +271,15 @@ class TranscriptModelSource:
             cache_dir=self.cache_dir / "ensembl_cds" / build if self.cache_dir else None,
         )
         self._canonical: dict[str, CanonicalTranscript | None] = {}
+        self._aliases: dict[str, str] = {}
+        self.unresolved_aliases: dict[str, str] = {}
+        self.alias_problems: dict[str, str] = {}
+        """Retired symbol -> why its alias was not accepted (not found, or wrong gene)."""
+        self.alias_identity_problems: dict[str, str] = {}
+        """Retired symbol -> why a transcript FOUND under its current symbol was rejected
+        (gene ID mismatch or unchecked): a rejection, unlike a symbol with no transcript."""
+        self._gene_ids: dict[str, str | None] = {}
+        """Retired symbol -> current symbol, for retired symbols neither of which resolves."""
         self._isoforms: dict[str, list[dict]] = {}
         self._models: dict[str, tuple[TranscriptModel | None, str | None]] = {}
 
@@ -291,7 +311,7 @@ class TranscriptModelSource:
                 continue
             marker = self._not_found_marker(gene)
             if marker is not None and marker.exists():
-                self._canonical[gene] = None
+                self.canonical(gene)  # not found as given: try its current symbol
                 continue
             pending.append(gene)
         if not pending:
@@ -306,6 +326,64 @@ class TranscriptModelSource:
         )
         for gene, transcript in result.by_gene_symbol.items():
             self._canonical[gene] = transcript
+        # Resolve retired symbols now, alongside the batch.
+        for gene in pending:
+            if gene not in self._canonical and current_symbol(gene) is not None:
+                self.canonical(gene)
+
+    def current_symbol(self, gene: str) -> str:
+        """The symbol ``gene``'s transcript was found under (``gene`` unless aliased)."""
+        return self._aliases.get(gene, gene)
+
+    def _payload_gene_id(self, symbol: str) -> str | None:
+        """The Ensembl ``geneId`` of ``symbol``'s Genome Nexus canonical payload."""
+        if symbol not in self._gene_ids:
+            cache_dir = self._canonical_cache_dir
+            cache_file = cache_dir / f"{symbol.upper()}.json" if cache_dir else None
+            payload: dict | None = None
+            if cache_file is not None and cache_file.exists():
+                try:
+                    payload = json.loads(cache_file.read_text())
+                except (OSError, json.JSONDecodeError):
+                    payload = None
+            if payload is None:
+                payload = self.client.fetch_canonical_transcript(symbol)
+            self._gene_ids[symbol] = (payload or {}).get("geneId")
+        return self._gene_ids[symbol]
+
+    def _alias_canonical(self, gene: str) -> CanonicalTranscript | None:
+        """The canonical transcript under ``gene``'s current HGNC symbol, if retired.
+
+        Accepted only when the payload's Ensembl gene ID is HGNC's for that symbol.
+        """
+        current = current_symbol(gene)
+        if current is None:
+            self._canonical[gene] = None
+            return None
+        transcript = self.canonical(current)
+        problem = None
+        if transcript is None:
+            problem = f"Genome Nexus ({self.genome_build}) has no transcript under either symbol"
+        else:
+            expected = current_gene_id(gene)
+            observed = self._payload_gene_id(current)
+            if not expected:
+                problem = f"HGNC lists no Ensembl gene ID for {current}, so identity is unchecked"
+            elif not observed or observed.split(".")[0] != expected:
+                problem = (
+                    f"Genome Nexus's {current} transcript {transcript.transcript_id} belongs to "
+                    f"{observed or 'an unreported gene'}, not HGNC's {expected}"
+                )
+        if problem:
+            self.unresolved_aliases[gene] = current
+            self.alias_problems[gene] = problem
+            if transcript is not None:
+                self.alias_identity_problems[gene] = problem
+            self._canonical[gene] = None
+            return None
+        self._aliases[gene] = current
+        self._canonical[gene] = transcript
+        return transcript
 
     def canonical(self, gene: str) -> CanonicalTranscript | None:
         if gene in self._canonical:
@@ -314,28 +392,27 @@ class TranscriptModelSource:
         cache_file = cache_dir / f"{gene.upper()}.json" if cache_dir else None
         if cache_file is not None and cache_file.exists():
             try:
-                self._canonical[gene] = parse_canonical_transcript(
-                    json.loads(cache_file.read_text())
-                )
+                cached = json.loads(cache_file.read_text())
+                self._canonical[gene] = parse_canonical_transcript(cached)
+                self._gene_ids[gene] = cached.get("geneId")
                 return self._canonical[gene]
             except (OSError, json.JSONDecodeError, KeyError):
                 pass
         marker = self._not_found_marker(gene)
         if marker is not None and marker.exists():
-            self._canonical[gene] = None
-            return None
+            return self._alias_canonical(gene)
         try:
             payload = self.client.fetch_canonical_transcript(gene)
         except GenomeNexusGeneNotFound:
-            self._canonical[gene] = None
             if marker is not None:
                 marker.parent.mkdir(parents=True, exist_ok=True)
                 marker.write_text("404\n")
-            return None
+            return self._alias_canonical(gene)
         if cache_file is not None:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
             cache_file.write_text(json.dumps(payload))
         self._canonical[gene] = parse_canonical_transcript(payload)
+        self._gene_ids[gene] = payload.get("geneId")
         return self._canonical[gene]
 
     def _gene_isoforms(self, gene: str) -> list[dict]:
@@ -375,9 +452,20 @@ class TranscriptModelSource:
         """Use the first annotated transcript that exists, else the canonical."""
         canonical = self.canonical(gene)
         canonical_id = canonical.transcript_id if canonical else None
+        symbol = self.current_symbol(gene)
+        alias_note = (
+            f"{gene} is a retired HGNC symbol; transcript found under {symbol}"
+            if symbol != gene
+            else None
+        )
         annotated = annotated or []
         if annotated:
-            matched = self._match_annotated(gene, annotated, canonical_id)
+            matched = self._match_annotated(
+                symbol,
+                annotated,
+                canonical_id,
+                gene_id=current_gene_id(gene) if symbol != gene else None,
+            )
             if matched is not None:
                 transcript, note = matched
                 return ResolvedTranscript(
@@ -387,9 +475,10 @@ class TranscriptModelSource:
                     canonical_id,
                     transcript.transcript_id != canonical_id if canonical_id else None,
                     tuple(annotated),
-                    note,
+                    "; ".join(n for n in (alias_note, note) if n) or None,
                 )
         if canonical is None:
+            unresolved = self.unresolved_aliases.get(gene)
             return ResolvedTranscript(
                 gene,
                 None,
@@ -397,8 +486,18 @@ class TranscriptModelSource:
                 None,
                 None,
                 tuple(annotated),
-                f"Genome Nexus has no transcript for {gene}",
+                (
+                    f"{gene} is a retired HGNC symbol for {unresolved}; "
+                    f"{self.alias_problems.get(gene, 'not resolved')} (not_assessed)"
+                    if unresolved
+                    else f"Genome Nexus has no transcript for {gene}"
+                ),
             )
+        unmatched_note = (
+            f"annotated transcript(s) {', '.join(annotated)} not found for {gene}; canonical used"
+            if annotated
+            else None
+        )
         return ResolvedTranscript(
             gene,
             canonical,
@@ -406,18 +505,22 @@ class TranscriptModelSource:
             canonical_id,
             False,
             tuple(annotated),
-            (
-                f"annotated transcript(s) {', '.join(annotated)} not found for {gene}; "
-                "canonical used"
-                if annotated
-                else None
-            ),
+            "; ".join(n for n in (alias_note, unmatched_note) if n) or None,
         )
 
     def _match_annotated(
-        self, gene: str, annotated: list[str], canonical_id: str | None
+        self,
+        gene: str,
+        annotated: list[str],
+        canonical_id: str | None,
+        *,
+        gene_id: str | None = None,
     ) -> tuple[CanonicalTranscript, str | None] | None:
-        """First annotated id with an isoform; among several, a repeatable pick."""
+        """First annotated id with an isoform; among several, a repeatable pick.
+
+        ``gene_id`` (for a symbol reached through an alias) keeps only isoforms of
+        that Ensembl gene.
+        """
         for position, wanted in enumerate(annotated):
             hits = [
                 payload
@@ -429,6 +532,7 @@ class TranscriptModelSource:
                 )
                 and payload.get("proteinLength")
                 and payload.get("exons")
+                and (gene_id is None or (payload.get("geneId") or "").split(".")[0] == gene_id)
             ]
             if not hits:
                 continue
