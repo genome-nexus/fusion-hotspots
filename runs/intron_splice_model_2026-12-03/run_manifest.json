@@ -1,0 +1,79 @@
+{
+  "run": "intron_splice_model_2026-12-03",
+  "genome_build": "GRCh37 (PCAWG, MSK-IMPACT); census also GRCh38 for the RNA screens",
+  "inputs": {
+    "pcawg_domain_screen": {
+      "path": "runs/pcawg_tcga_sv_screen_2026-11-13/domain_screen.tsv.gz",
+      "sha256": "515afa9d0cc8499a3bf408207ca2911e3b8141c2514cc7765a4e502ea24d1f0b"
+    },
+    "pcawg_breakend_gene_audit": {
+      "path": "runs/pcawg_tcga_sv_screen_2026-11-13/breakend_gene_audit.tsv.gz",
+      "sha256": "bcdd2acc1ebb45496c304d53e82ed104a5196e4b364b9b93d341d68f3e104a3e"
+    },
+    "msk_committed_domain_screen": {
+      "path": "runs/screen_coverage_fixes_2026-11-30/msk_impact_50k_2026.domain_screen.tsv.gz",
+      "sha256": "1886dbcd045803720981112ded2e713ca799dd5868a319cc1ec28c9de68ec9cd"
+    },
+    "msk_all_events_domain_screen": {
+      "path": "runs/.intron_splice_work/msk_all_events/domain_screen.tsv",
+      "sha256": "5c27a2f07acd2566bc024a714966e0c17f330cf7e1bffd443502e2ae339ae009"
+    },
+    "msk_archive": {
+      "path": "runs/.intron_splice_work/inputs/msk_impact_50k_2026.tar.gz",
+      "sha256": "ef15dd34a56590befa65967c0c5db5c8c5a10da2612c65612fd55197e3f7a85e"
+    },
+    "gencode_v19_comp": {
+      "path": "runs/.intron_splice_work/inputs/gencode_comp.txt.gz",
+      "sha256": "630ca235b9daf221b512ad0ed8def4ae3aadc71e06ff4e86c9bc45cbb7063b4f"
+    },
+    "gencode_v19_attrs": {
+      "path": "runs/.intron_splice_work/inputs/gencode_attrs.txt.gz",
+      "sha256": "d464efa58f6b72f0fcfea646addfe121c9b79a93cc1c02148562a841e492c941"
+    },
+    "gencode_v19_tags": {
+      "path": "runs/.intron_splice_work/inputs/wgEncodeGencodeTagV19.txt.gz",
+      "sha256": "71491553374f2ab3f39194d8b8e59027ec04c246a5ca2d370c3f2fdb4ce0050b"
+    },
+    "maxentpy_source_archive": {
+      "path": "runs/.intron_splice_work/inputs/maxentpy_b5e69aa.tar.gz",
+      "sha256": "e7ecdb803b13771c5a0176825f6d6d6afb7252b17119059ccbbfa0e34e05448c"
+    },
+    "rna_screen_tcga_gtex": {
+      "path": "runs/screen_coverage_fixes_2026-11-30/tcga_gtex.domain_screen.tsv.gz",
+      "sha256": "e04bf85db95467ba139f52e64de08b077d5045bb4f48f55595df9d6b09088a67"
+    },
+    "rna_screen_target_starfusion": {
+      "path": "runs/screen_coverage_fixes_2026-11-30/target_starfusion.domain_screen.tsv.gz",
+      "sha256": "f76871efda1bee25092ca79c2e36e07f2337ca493d51b9ed3864162697e29432"
+    },
+    "rna_screen_target_consolidated": {
+      "path": "runs/screen_coverage_fixes_2026-11-30/target_consolidated.domain_screen.tsv.gz",
+      "sha256": "dac82f754f6dc13f3d1ae3475eaa4127c63c1b65a99b1b33f2e4117c83dbde00"
+    },
+    "rna_screen_depmap_22q2": {
+      "path": "runs/screen_coverage_fixes_2026-11-30/depmap_22q2.domain_screen.tsv.gz",
+      "sha256": "d77a3268ca4d31c47b962b2648938f813409fdc03f37b89bbe072da5faebe5a5"
+    }
+  },
+  "input_notes": {
+    "msk_all_events_domain_screen": "domain-screen re-run on msk_archive without --omit-unshared-rows; its shared-family rows are checked content-identical to the committed MSK screen before every events stage",
+    "gencode_v19_tags": "http://hgdownload.soe.ucsc.edu/goldenPath/hg19/database/wgEncodeGencodeTagV19.txt.gz, downloaded 2026-12-03",
+    "maxentpy_source_archive": "https://github.com/kepbod/maxentpy commit b5e69aadd745fcd9ee65c9dd0ff21b902a63a825 (MIT); its maxent/ directory holds the original Burge lab Perl scripts used for the parity check"
+  },
+  "caches": {
+    "transcripts_pcawg": "runs/.intron_splice_work/cache_pcawg_GRCh37",
+    "transcripts_msk": "runs/.intron_splice_work/cache_msk_GRCh37",
+    "transcripts_rna_GRCh38": "runs/.intron_splice_work/cache_rna_GRCh38",
+    "ensembl_windows": "runs/.intron_splice_work/cache_windows/ensembl_region/GRCh37",
+    "note": "transcript caches are build-stamped copies of the caches the committed screens used; window cache holds only validated windows"
+  },
+  "commands": [
+    "caffeinate -i .venv/bin/python -I -m cfh.cli domain-screen runs/.intron_splice_work/inputs/msk_impact_50k_2026.tar.gz --cohort msk_impact_50k_2026 --genome-build GRCh37 --input-format cbioportal-sv --mode any-domain --genome-nexus-batch-size 200 --output-dir runs/.intron_splice_work/msk_all_events --cache-dir runs/.intron_splice_work/cache_msk_GRCh37",
+    "uv run python scripts/maxentscan_parity.py --perl-dir runs/.intron_splice_work/maxentscan_perl --out runs/intron_splice_model_2026-12-03",
+    "uv run python scripts/intron_splice_model.py --stage events --cohort msk_impact_50k_2026",
+    "uv run python scripts/intron_splice_model.py --stage events --cohort pcawg_tcga_sv",
+    "uv run python scripts/intron_splice_model.py --stage census --extra-genes FEV",
+    "uv run python scripts/intron_splice_model.py --stage manifest",
+    "uv run python scripts/intron_splice_model_report.py"
+  ]
+}
