@@ -1,0 +1,20 @@
+{
+  "domain_records": {
+    "assessed": 31901,
+    "not_assessed": 989
+  },
+  "extra_genes": [
+    "FEV"
+  ],
+  "families_in_screens": 1062,
+  "family_build_rows": 1893,
+  "gene_universe": {
+    "GRCh37": 9933,
+    "GRCh38": 3699
+  },
+  "transcript_lookups": {
+    "GRCh37:found": 9922,
+    "GRCh37:no_transcript": 11,
+    "GRCh38:found": 3699
+  }
+}

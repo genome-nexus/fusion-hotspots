@@ -1,0 +1,305 @@
+{
+  "breakpoint_resolution": {
+    "end_reasons": {
+      "no_interval_available: the PCAWG open consensus SV release gives single-base BEDPE breakends with no confidence interval (no CIPOS/CIEND or equivalent) and no precision field": 24396,
+      "not_assessed: the end has no located transcript": 1676
+    },
+    "ends": {
+      "no_interval_available": 24396,
+      "not_assessed": 1676
+    },
+    "rejected_events_not_counted": 7063,
+    "retained_product_events": {
+      "not_assessed": 496
+    },
+    "spliced_product_events": {
+      "not_assessed": 480
+    }
+  },
+  "cohort": "pcawg_tcga_sv",
+  "domain_survival": {
+    "all_retained_products_as_before": {
+      "any_domain_survives": 444,
+      "whole_domain_kept": 324
+    },
+    "also_requiring_a_determined_breakpoint": {
+      "any_domain_survives": 0,
+      "whole_domain_kept": 0
+    },
+    "excluding_nmd_predicted_and_nmd_not_assessed": {
+      "any_domain_survives": 17,
+      "whole_domain_kept": 12
+    },
+    "retained_assessed": 496,
+    "retained_products_escaping_nmd": 21,
+    "retained_products_escaping_nmd_with_determined_breakpoint": 0
+  },
+  "ends": 40198,
+  "events": 20099,
+  "events_rejected_transcript": 7063,
+  "events_sharing_a_key_with_another_screen_event": 363,
+  "genome_build": "GRCh37",
+  "identity_check": {
+    "identical": true,
+    "pre_existing_columns": 99,
+    "rows": 1247
+  },
+  "locations": {
+    "by_region": {
+      "coding_exon": 1031,
+      "five_prime_utr": 184,
+      "intergenic": 4335,
+      "intron": 23586,
+      "no_transcript_model": 9259,
+      "not_assessed": 942,
+      "three_prime_utr": 861
+    },
+    "ends_the_screen_located": 1136,
+    "intronic_by_context": {
+      "coding": 20657,
+      "five_prime_utr": 2791,
+      "three_prime_utr": 138
+    },
+    "intronic_ends": 23586,
+    "intronic_more_than_100_nt_from_both": 22519,
+    "intronic_nearest_boundary_bins": {
+      "1-6": 78,
+      "101-500": 2920,
+      "21-100": 835,
+      "7-20": 154,
+      ">500": 19599
+    },
+    "located_by_breakpoint_source": {
+      "pcawg_bedpe_site": 1986,
+      "screen": 28011
+    },
+    "located_by_region_and_side": {
+      "five_prime": {
+        "coding_exon": 539,
+        "five_prime_utr": 84,
+        "intergenic": 2172,
+        "intron": 11669,
+        "three_prime_utr": 421
+      },
+      "three_prime": {
+        "coding_exon": 492,
+        "five_prime_utr": 100,
+        "intergenic": 2163,
+        "intron": 11917,
+        "three_prime_utr": 440
+      }
+    },
+    "located_ends": 29997,
+    "located_ends_on_events_with_a_rejected_or_missing_partner": 5601,
+    "screen_located_ends_region_agreement": {
+      "true": 1136
+    },
+    "unlocated_by_reason": {
+      "canonical_transcript_not_protein_coding": 1842,
+      "no_breakpoint_coordinate": 379,
+      "no_canonical_transcript": 7417,
+      "screen_rows_disagree_on_identity": 186,
+      "transcript_rejected_identity_or_strand": 377
+    },
+    "unlocated_by_region": {
+      "no_transcript_model": 9259,
+      "not_assessed": 942
+    },
+    "unlocated_ends": 10201
+  },
+  "nmd": {
+    "retained": {
+      "nmd_predicted_at_50_nt": {
+        "no": 21,
+        "yes": 472
+      },
+      "nmd_predicted_at_55_nt": {
+        "no": 21,
+        "yes": 472
+      },
+      "not_assessed_reasons": {
+        "ENST00000253925: the CDS start is not inside an exon": 1,
+        "ENST00000376561: the CDS start is not inside an exon": 1,
+        "ENST00000394945: the CDS start is not inside an exon": 1
+      },
+      "products": 496,
+      "status": {
+        "assessed": 493,
+        "not_assessed": 3
+      }
+    },
+    "rule": "stop codon more than 50 nt upstream of the last exon-exon junction (50-55 nt rule: Nagy & Maquat 1998, Trends Biochem Sci 23:198; Lewis, Green & Brenner 2003, PNAS 100:189)",
+    "sensitivity_nt": 55,
+    "spliced": {
+      "nmd_predicted_at_50_nt": {
+        "no": 392,
+        "yes": 75
+      },
+      "nmd_predicted_at_55_nt": {
+        "no": 393,
+        "yes": 74
+      },
+      "not_assessed_reasons": {
+        "ENST00000253925: the CDS start is not inside an exon": 1,
+        "ENST00000376561: the CDS start is not inside an exon": 1,
+        "ENST00000394945: the CDS start is not inside an exon": 1,
+        "no stop codon within the fused coding sequence; the 3' UTR sequence it would read into is not modelled": 3,
+        "the spliced 3' side does not start at an exon boundary": 7
+      },
+      "products": 480,
+      "status": {
+        "assessed": 467,
+        "not_assessed": 13
+      }
+    },
+    "threshold_nt": 50
+  },
+  "products": {
+    "alternative_retained_status": {
+      "assessed": 496,
+      "not_applicable": 72,
+      "not_assessed": 84
+    },
+    "cryptic_acceptor_rescue": {
+      "no_rescuing_acceptor": 492,
+      "not_assessed": 154,
+      "rescuing_acceptor_found": 6
+    },
+    "events_in_product_scope": 652,
+    "family_rows": 1247,
+    "family_rows_spliced_basis": {
+      "direct DNA join of two coding exons (no splicing assumed)": 2,
+      "no product predicted by the screen": 278,
+      "no spliced product: a break is inside the splice site it relies on": 4,
+      "predicted, assumes canonical splicing": 874
+    },
+    "retained_any_domain_survives": {
+      "False": 52,
+      "True": 444
+    },
+    "retained_first_stop_region": {
+      "five_prime_cds": 2,
+      "five_prime_intron": 463,
+      "three_prime_intron": 31
+    },
+    "retained_not_applicable_reasons": {
+      "3' break in ABCB1 is outside its coding region": 1,
+      "3' break in CBR1 is not in a coding exon or intron": 1,
+      "3' break in CDH12 is outside its coding region": 1,
+      "3' break in CLEC9A is outside its coding region": 2,
+      "3' break in LINGO2 is outside its coding region": 1,
+      "3' break in NCK2 is outside its coding region": 1,
+      "3' break in NR6A1 is not in a coding exon or intron": 1,
+      "3' break in PTPRD is not in a coding exon or intron": 1,
+      "3' break in ZFP14 is not in a coding exon or intron": 1,
+      "3' break in ZNF101 is not in a coding exon or intron": 1,
+      "3' break in ZNF536 is not in a coding exon or intron": 2,
+      "5' break in ARHGAP9 is not in a coding exon or intron": 1,
+      "5' break in BRINP1 is not in a coding exon or intron": 1,
+      "5' break in CADM2 is not in a coding exon or intron": 1,
+      "5' break in CDH12 is outside its coding region": 3,
+      "5' break in CDK12 is not in a coding exon or intron": 1,
+      "5' break in CHIA is outside its coding region": 1,
+      "5' break in CLEC9A is outside its coding region": 1,
+      "5' break in CPEB3 is not in a coding exon or intron": 1,
+      "5' break in EIF2AK2 is not in a coding exon or intron": 1,
+      "5' break in FLRT2 is outside its coding region": 1,
+      "5' break in FNDC3B is outside its coding region": 1,
+      "5' break in FOXP2 is not in a coding exon or intron": 1,
+      "5' break in GDPD4 is outside its coding region": 1,
+      "5' break in HBE1 is outside its coding region": 3,
+      "5' break in HBG2 is outside its coding region": 3,
+      "5' break in KCTD7 is outside its coding region": 1,
+      "5' break in LIFR is outside its coding region": 1,
+      "5' break in LINGO2 is outside its coding region": 1,
+      "5' break in LRRC8B is outside its coding region": 1,
+      "5' break in OR2L13 is outside its coding region": 1,
+      "5' break in OSMR is outside its coding region": 1,
+      "5' break in PLEKHA6 is outside its coding region": 1,
+      "5' break in PLEKHG4B is not in a coding exon or intron": 1,
+      "5' break in PRKG1 is not in a coding exon or intron": 1,
+      "5' break in RABGEF1 is outside its coding region": 1,
+      "5' break in SHANK2 is not in a coding exon or intron": 1,
+      "5' break in TMEM189 is not in a coding exon or intron": 2,
+      "5' break in TSPAN18 is outside its coding region": 1,
+      "5' break in UBE2F is outside its coding region": 1,
+      "5' break in UBE2F-SCLY is outside its coding region": 1,
+      "5' break in ZBTB7A is not in a coding exon or intron": 1,
+      "5' break in ZFP14 is outside its coding region": 1,
+      "5' break in ZMYM5 is outside its coding region": 1,
+      "5' break in ZNF121 is outside its coding region": 1,
+      "5' break in ZNF154 is not in a coding exon or intron": 1,
+      "5' break in ZNF226 is outside its coding region": 2,
+      "5' break in ZNF415 is outside its coding region": 1,
+      "5' break in ZNF536 is outside its coding region": 1,
+      "5' break in ZNF540 is outside its coding region": 1,
+      "5' break in ZNF551 is not in a coding exon or intron": 1,
+      "5' break in ZNF611 is not in a coding exon or intron": 1,
+      "neither break is intronic": 10
+    },
+    "retained_not_assessed_reasons": {
+      "ENST00000502978 exon structure gives a 1033 nt CDS but its sequence is 1035 nt": 2,
+      "ENST00000605528 CDS length 859 is not a whole codon": 2,
+      "a partner has no located transcript": 3,
+      "missing or invalid chromosome or breakpoint": 77
+    },
+    "retained_status": {
+      "assessed": 496,
+      "not_applicable": 72,
+      "not_assessed": 84
+    },
+    "splice_evidence_status": {
+      "assessed": 568,
+      "not_assessed": 84
+    }
+  },
+  "qc": {
+    "orientation_class": {
+      "None": 690,
+      "sense_sense": 12346
+    },
+    "orientation_flag": {
+      "not_assessed": 690,
+      "pass": 12346
+    },
+    "partner_sv_flag": {
+      "flagged": 2022,
+      "pass": 11014
+    },
+    "partner_sv_kind": {
+      "other": 638,
+      "reciprocal": 1126,
+      "same_order": 258
+    },
+    "readthrough_flag": {
+      "flagged": 1027,
+      "pass": 12009
+    },
+    "rejected_events_not_counted": 7063
+  },
+  "qc_inputs": {
+    "breakpoint_interval_source": {
+      "archive": "https://object.genomeinformatics.org/icgc25k-open/PCAWG/consensus_sv/final_consensus_sv_bedpe_passonly.tcga.public.tgz",
+      "archive_sha256": "3be5502baa2726142137ac83c234623ca215fb356b8645c63933ee516e5c94f6",
+      "bedpe_headers": {
+        "chrom1\tstart1\tend1\tchrom2\tstart2\tend2\tsv_id\tpe_support\tstrand1\tstrand2\tsvclass\tsvmethod": 822
+      },
+      "bedpe_rows": 129273,
+      "bedpe_rows_with_single_base_breakends": 129273,
+      "interval_or_precision_columns": [],
+      "members_by_kind": {
+        "bedpe.gz": 822,
+        "md5": 822
+      }
+    },
+    "events_with_contested_identity_all_ends_voided": 93,
+    "per_end_check_vs_screen": {
+      "both_accept": 13116,
+      "both_reject": 6983
+    }
+  },
+  "screen_rows": 21004,
+  "window_failure_examples": [],
+  "window_failures": 0,
+  "window_requests": 0
+}

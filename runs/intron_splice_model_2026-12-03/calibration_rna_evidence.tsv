@@ -1,0 +1,3 @@
+cohort	fusion_name	sample_prefix	rna_observation	split_reads	in_frame	source
+pcawg_tcga_sv	ABCA6::ABCA10	81a8b064	exact_predicted_junction	14	true	same-patient RNA, as stated in the task brief for this PR (not re-derived here)
+pcawg_tcga_sv	LNPEP::ERAP2	fca08ee9	skips_exon_whose_splice_site_the_break_damages	1		same-patient RNA, as stated in the task brief for this PR (not re-derived here)

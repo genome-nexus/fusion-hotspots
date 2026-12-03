@@ -1,0 +1,61 @@
+{
+  "afdb_model_versions": [
+    "6"
+  ],
+  "afdb_problems": {},
+  "cohort": "msk_impact_50k_2026",
+  "hmm_problems": {},
+  "pcawg_committed_spliced_tier_cross_check": {},
+  "pfam_release": {
+    "interpro_release_date": "2026-11-05T00:00:00Z",
+    "interpro_version": "111.0",
+    "pfam_release_date": "2026-10-01T00:00:00Z",
+    "pfam_version": "39.0"
+  },
+  "records_assessed": 24,
+  "rejected_family_rows_not_counted": 0,
+  "retained_status": {
+    "domain_absent": 37,
+    "not_assessed": 30,
+    "record": 23
+  },
+  "retained_tier_by_nmd": {
+    "no": {
+      "uncertain": 2
+    },
+    "not_assessed": {},
+    "yes": {
+      "likely_broken": 5,
+      "uncertain": 16
+    }
+  },
+  "retained_tier_rules_fired": {
+    "B1_below_GA": 2,
+    "B2_low_coverage": 4,
+    "B3_point_feature_lost": 2,
+    "U2_bit_drop": 2,
+    "U3_partial_coverage": 2,
+    "U7_junction_outside_hit": 17
+  },
+  "spliced_status": {
+    "no_chimeric_domain": 69,
+    "not_assessed": 19,
+    "record": 2
+  },
+  "spliced_tier": {
+    "uncertain": 2
+  },
+  "spliced_vs_retained": {
+    "no_chimeric_domain | domain_absent": 34,
+    "no_chimeric_domain | likely_broken": 5,
+    "no_chimeric_domain | not_assessed": 14,
+    "no_chimeric_domain | uncertain": 16,
+    "not_assessed | domain_absent": 3,
+    "not_assessed | not_assessed": 14,
+    "not_assessed | uncertain": 2,
+    "uncertain | not_assessed": 2
+  },
+  "uniprot_genes_without_entry": [],
+  "uniprot_release": "2026_04",
+  "validated_event_family_pairs": 90
+}
