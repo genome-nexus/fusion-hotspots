@@ -53,10 +53,12 @@ from cfh.cohort.intron_splice_model import (
     PROBLEM_REJECTED,
     EndInput,
     EventContext,
+    contested_identity,
     event_columns,
     family_retained_status,
     in_product_scope,
     spliced_product_basis,
+    void_contested_ends,
 )
 from cfh.mapping.breakpoint_context import parse_strand, valid_gene_id
 from cfh.mapping.domain_intron_census import domain_boundaries
@@ -510,6 +512,9 @@ def events_stage(cohort: str, workers: int) -> None:
         qc_meta["per_end_check_vs_screen"] = per_end_agreement(grouped, ends)
     else:
         qc, qc_meta, ends = msk_qc(grouped, genes)
+    contested = [key for key, event in grouped.items() if contested_identity(event)]
+    qc_meta["events_with_contested_identity_all_ends_voided"] = len(contested)
+    ends = {key: void_contested_ends(grouped[key], ends[key]) for key in grouped}
     log("QC flags done")
 
     def assess(item: tuple[tuple, list[dict[str, str]]]) -> tuple[tuple, dict[str, Any]]:
@@ -665,6 +670,8 @@ def summarize(events: list[dict[str, Any]], family_rows: list[dict[str, Any]]) -
 
     def reason_kind(end: Mapping[str, Any]) -> str:
         reason = end["location_reason"] or ""
+        if "disagree on transcript identity" in reason:
+            return "screen_rows_disagree_on_identity"
         if reason.startswith("transcript rejected"):
             return "transcript_rejected_identity_or_strand"
         if reason.startswith("no canonical transcript mapping"):

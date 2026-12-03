@@ -356,3 +356,28 @@ def family_retained_status(retained_domains: str | None, family: str, partner: s
 def in_product_scope(rows: Sequence[Mapping[str, Any]]) -> bool:
     """An event the screen predicted a product for: some row has a known shared family."""
     return any(known_family(row) for row in rows)
+
+
+def contested_identity(rows: Sequence[Mapping[str, Any]]) -> str | None:
+    """Why an event's screen rows disagree on transcript acceptance, else ``None``.
+
+    Two screen rows can share an event key (same sample, genes and breakpoints)
+    yet carry different gene identities, so one is rejected and the other is
+    not. The event then has a rejected transcript, and every derived column is
+    void, including the ends' locations.
+    """
+    verdicts = {bool(row.get(REJECTION_COLUMN)) for row in rows}
+    if len(verdicts) < 2:
+        return None
+    problem = next(str(r[REJECTION_COLUMN]) for r in rows if r.get(REJECTION_COLUMN))
+    return f"screen rows for this event disagree on transcript identity ({problem})"
+
+
+def void_contested_ends(
+    rows: Sequence[Mapping[str, Any]], ends: Mapping[str, EndInput]
+) -> dict[str, EndInput]:
+    """``ends`` unchanged, or both replaced by a rejection when the rows are contested."""
+    problem = contested_identity(rows)
+    if problem is None:
+        return dict(ends)
+    return {side: EndInput(problem, PROBLEM_REJECTED) for side in ends}

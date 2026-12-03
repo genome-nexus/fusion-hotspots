@@ -16,10 +16,14 @@ import requests
 from cfh.cohort import fusion_qc
 from cfh.cohort.domain_screen import SCREEN_COLUMNS
 from cfh.cohort.intron_splice_model import (
+    PROBLEM_REJECTED,
+    EndInput,
     EventContext,
+    contested_identity,
     event_columns,
     family_retained_status,
     spliced_product_basis,
+    void_contested_ends,
 )
 from cfh.mapping import maxentscan
 from cfh.mapping.breakpoint_context import (
@@ -560,3 +564,17 @@ def test_partner_sv_flags():
     alone = fusion_qc.partner_sv("A", "B", "sv1", {key: [fusion_qc.LinkedSv("sv1", "A")]})
     assert alone.value == "pass"
     assert fusion_qc.partner_sv("A", "B", "sv1", None).value == "not_assessed"
+
+
+def test_contested_identity_voids_both_ends() -> None:
+    accepted = {"annotation_problem": ""}
+    rejected = {"annotation_problem": "CFB: canonical gene ID ENSG1 disagrees with ENSG2"}
+    ends = {"five_prime": EndInput(breakpoint=10), "three_prime": EndInput()}
+    assert contested_identity([accepted, accepted]) is None
+    assert contested_identity([rejected, rejected]) is None
+    assert void_contested_ends([accepted], ends) == ends
+    voided = void_contested_ends([accepted, rejected], ends)
+    for end in voided.values():
+        assert end.problem_kind == PROBLEM_REJECTED
+        assert end.breakpoint is None
+        assert end.problem is not None and "disagree on transcript identity" in end.problem
