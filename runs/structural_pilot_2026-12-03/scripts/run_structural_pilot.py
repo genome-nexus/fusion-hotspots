@@ -4,7 +4,8 @@ Structural pilot analysis for PR #160 (fusion-hotspots) local ColabFold models:
   1. Inventory all 71 local coordinate files + audit all junction-spanning kinase hits.
   2. LPO::MPO heme-pocket geometry vs 5MFA:A (human proMPO) & 2R5L:A (bovine LPO).
   3. PIM3::ULK1 ATP-pocket geometry vs 1YXT:A (human PIM1 + AMP-PNP) & 4WNO:A (human ULK1 + 3RF).
-  4. FLI1::ERG ETS-DNA template overlay vs 4IRI:A (human ERG + 12bp DNA) & 5JVT:A (human FLI1 + 11bp DNA).
+  4. FLI1::ERG ETS-DNA overlay vs 4IRI:A (human ERG + 12 bp DNA) and
+     5JVT:A (human FLI1 + 11 bp DNA).
 
 Runs chimera + 5' parent + 3' parent for every system and retains model IDs,
 template chains, pairwise alignments, and 1-to-1 residue mappings.
@@ -35,36 +36,56 @@ ALN_DIR = OUT_DIR / "alignments"
 MAP_DIR = OUT_DIR / "mappings"
 
 AA3TO1 = {
-    "ALA": "A", "CYS": "C", "ASP": "D", "GLU": "E", "PHE": "F",
-    "GLY": "G", "HIS": "H", "ILE": "I", "LYS": "K", "LEU": "L",
-    "MET": "M", "ASN": "N", "PRO": "P", "GLN": "Q", "ARG": "R",
-    "SER": "S", "THR": "T", "VAL": "V", "TRP": "W", "TYR": "Y",
-    "TPO": "T", "SEP": "S", "PTR": "Y", "CSO": "C", "MSE": "M",
+    "ALA": "A",
+    "CYS": "C",
+    "ASP": "D",
+    "GLU": "E",
+    "PHE": "F",
+    "GLY": "G",
+    "HIS": "H",
+    "ILE": "I",
+    "LYS": "K",
+    "LEU": "L",
+    "MET": "M",
+    "ASN": "N",
+    "PRO": "P",
+    "GLN": "Q",
+    "ARG": "R",
+    "SER": "S",
+    "THR": "T",
+    "VAL": "V",
+    "TRP": "W",
+    "TYR": "Y",
+    "TPO": "T",
+    "SEP": "S",
+    "PTR": "Y",
+    "CSO": "C",
+    "MSE": "M",
 }
 
 # Standard BLOSUM62 scoring matrix for Needleman-Wunsch alignment
 _BLOSUM62_ORDER = "ARNDCQEGHILKMFPSTWYV"
 _BLOSUM62_ROWS = [
-    [ 4,-1,-2,-2, 0,-1,-1, 0,-2,-1,-1,-1,-1,-2,-1, 1, 0,-3,-2, 0],
-    [-1, 5, 0,-2,-3, 1, 0,-2, 0,-3,-2, 2,-1,-3,-2,-1,-1,-3,-2,-3],
-    [-2, 0, 6, 1,-3, 0, 0, 0, 1,-3,-3, 0,-2,-3,-2, 1, 0,-4,-2,-3],
-    [-2,-2, 1, 6,-3, 0, 2,-1,-1,-3,-4,-1,-3,-3,-1, 0,-1,-4,-3,-3],
-    [ 0,-3,-3,-3, 9,-3,-4,-3,-3,-1,-1,-3,-1,-2,-3,-1,-1,-2,-2,-1],
-    [-1, 1, 0, 0,-3, 5, 2,-2, 0,-3,-2, 1, 0,-3,-1, 0,-1,-2,-1,-2],
-    [-1, 0, 0, 2,-4, 2, 5,-2, 0,-3,-3, 1,-2,-3,-1, 0,-1,-3,-2,-2],
-    [ 0,-2, 0,-1,-3,-2,-2, 6,-2,-4,-4,-2,-3,-3,-2, 0,-2,-2,-3,-3],
-    [-2, 0, 1,-1,-3, 0, 0,-2, 8,-3,-3,-1,-2,-1,-2,-1,-2,-2, 2,-3],
-    [-1,-3,-3,-3,-1,-3,-3,-4,-3, 4, 2,-3, 1, 0,-3,-2,-1,-3,-1, 3],
-    [-1,-2,-3,-4,-1,-2,-3,-4,-3, 2, 4,-2, 2, 0,-3,-2,-1,-2,-1, 1],
-    [-1, 2, 0,-1,-3, 1, 1,-2,-1,-3,-2, 5,-1,-3,-1, 0,-1,-3,-2,-2],
-    [-1,-1,-2,-3,-1, 0,-2,-3,-2, 1, 2,-1, 5, 0,-2,-1,-1,-1,-1, 1],
-    [-2,-3,-3,-3,-2,-3,-3,-3,-1, 0, 0,-3, 0, 6,-4,-2,-2, 1, 3,-1],
-    [-1,-2,-2,-1,-3,-1,-1,-2,-2,-3,-3,-1,-2,-4, 7,-1,-1,-4,-3,-2],
-    [ 1,-1, 1, 0,-1, 0, 0, 0,-1,-2,-2, 0,-1,-2,-1, 4, 1,-3,-2,-2],
-    [ 0,-1, 0,-1,-1,-1,-1,-2,-2,-1,-1,-1,-1,-2,-1, 1, 5,-2,-2, 0],
-    [-3,-3,-4,-4,-2,-2,-3,-2,-2,-3,-2,-3,-1, 1,-4,-3,-2,11, 2,-3],
-    [-2,-2,-2,-3,-2,-1,-2,-3, 2,-1,-1,-2,-1, 3,-3,-2,-2, 2, 7,-1],
-    [ 0,-3,-3,-3,-1,-2,-2,-3,-3, 3, 1,-2, 1,-1,-2,-2, 0,-3,-1, 4],
+    [4, -1, -2, -2, 0, -1, -1, 0, -2, -1, -1, -1, -1, -2, -1, 1, 0, -3, -2, 0],
+    [-1, 5, 0, -2, -3, 1, 0, -2, 0, -3, -2, 2, -1, -3, -2, -1, -1, -3, -2, -3],
+    [-2, 0, 6, 1, -3, 0, 0, 0, 1, -3, -3, 0, -2, -3, -2, 1, 0, -4, -2, -3],
+    [-2, -2, 1, 6, -3, 0, 2, -1, -1, -3, -4, -1, -3, -3, -1, 0, -1, -4, -3, -3],
+    [0, -3, -3, -3, 9, -3, -4, -3, -3, -1, -1, -3, -1, -2, -3, -1, -1, -2, -2, -1],
+    [-1, 1, 0, 0, -3, 5, 2, -2, 0, -3, -2, 1, 0, -3, -1, 0, -1, -2, -1, -2],
+    [-1, 0, 0, 2, -4, 2, 5, -2, 0, -3, -3, 1, -2, -3, -1, 0, -1, -3, -2, -2],
+    [0, -2, 0, -1, -3, -2, -2, 6, -2, -4, -4, -2, -3, -3, -2, 0, -2, -2, -3, -3],
+    [-2, 0, 1, -1, -3, 0, 0, -2, 8, -3, -3, -1, -2, -1, -2, -1, -2, -2, 2, -3],
+    [-1, -3, -3, -3, -1, -3, -3, -4, -3, 4, 2, -3, 1, 0, -3, -2, -1, -3, -1, 3],
+    [-1, -2, -3, -4, -1, -2, -3, -4, -3, 2, 4, -2, 2, 0, -3, -2, -1, -2, -1, 1],
+    [-1, 2, 0, -1, -3, 1, 1, -2, -1, -3, -2, 5, -1, -3, -1, 0, -1, -3, -2, -2],
+    [-1, -1, -2, -3, -1, 0, -2, -3, -2, 1, 2, -1, 5, 0, -2, -1, -1, -1, -1, 1],
+    [-2, -3, -3, -3, -2, -3, -3, -3, -1, 0, 0, -3, 0, 6, -4, -2, -2, 1, 3, -1],
+    [-1, -2, -2, -1, -3, -1, -1, -2, -2, -3, -3, -1, -2, -4, 7, -1, -1, -4, -3, -2],
+    [1, -1, 1, 0, -1, 0, 0, 0, -1, -2, -2, 0, -1, -2, -1, 4, 1, -3, -2, -2],
+    [0, -1, 0, -1, -1, -1, -1, -2, -2, -1, -1, -1, -1, -2, -1, 1, 5, -2, -2, 0],
+    [-3, -3, -4, -4, -2, -2, -3, -2, -2, -3, -2, -3, -1, 1, -4, -3, -2, 11, 2, -3],
+    [-2, -2, -2, -3, -2, -1, -2, -3, 2, -1, -1, -2, -1, 3, -3, -2, -2, 2, 7, -1],
+    [0, -3, -3, -3, -1, -2, -2, -3, -3, 3, 1, -2, 1, -1, -2, -2, 0, -3, -1, 4],
 ]
 BLOSUM62 = {
     (a, b): _BLOSUM62_ROWS[i][j]
@@ -110,14 +131,22 @@ def parse_pdb_chain(pdb_path: Path, chain_id: str | None = None) -> dict[str, An
             element = line[76:78].strip() if len(line) >= 78 else ""
             if not is_heavy_atom(aname, element):
                 continue
-            xyz = np.array([float(line[30:38]), float(line[38:46]), float(line[46:54])], dtype=np.float64)
+            xyz = np.array(
+                [float(line[30:38]), float(line[38:46]), float(line[46:54])], dtype=np.float64
+            )
             bfac = float(line[60:66]) if len(line) >= 66 else 0.0
 
             if rec == "ATOM" and resn in ("DA", "DT", "DG", "DC", "A", "T", "G", "C"):
-                dna_atoms.append({
-                    "chain": ch, "resseq": resseq, "resn": resn,
-                    "atom": aname, "xyz": xyz, "bfac": bfac,
-                })
+                dna_atoms.append(
+                    {
+                        "chain": ch,
+                        "resseq": resseq,
+                        "resn": resn,
+                        "atom": aname,
+                        "xyz": xyz,
+                        "bfac": bfac,
+                    }
+                )
                 continue
 
             if rec == "ATOM" or (rec == "HETATM" and resn in ("TPO", "SEP", "PTR", "CSO", "MSE")):
@@ -139,10 +168,16 @@ def parse_pdb_chain(pdb_path: Path, chain_id: str | None = None) -> dict[str, An
                 if aname == "CA":
                     residues[key]["plddt"] = bfac
             elif rec == "HETATM" and resn not in ("HOH", "WAT"):
-                het_atoms[(ch, resn, resseq)].append({
-                    "chain": ch, "resseq": resseq, "resn": resn,
-                    "atom": aname, "xyz": xyz, "bfac": bfac,
-                })
+                het_atoms[(ch, resn, resseq)].append(
+                    {
+                        "chain": ch,
+                        "resseq": resseq,
+                        "resn": resn,
+                        "atom": aname,
+                        "xyz": xyz,
+                        "bfac": bfac,
+                    }
+                )
 
     ordered_res = [residues[k] for k in res_order if "CA" in residues[k]["atoms"]]
     return {
@@ -153,10 +188,12 @@ def parse_pdb_chain(pdb_path: Path, chain_id: str | None = None) -> dict[str, An
     }
 
 
-def nw_align_affine(seq1: str, seq2: str, gap_open: int = -11, gap_ext: int = -1) -> tuple[str, str, list[tuple[int, int]]]:
+def nw_align_affine(
+    seq1: str, seq2: str, gap_open: int = -11, gap_ext: int = -1
+) -> tuple[str, str, list[tuple[int, int]]]:
     """Semiglobal/global affine-gap Needleman-Wunsch with BLOSUM62 (free end gaps on seq1/seq2)."""
     n, m = len(seq1), len(seq2)
-    NEG = -10**9
+    NEG = -(10**9)
     M = np.full((n + 1, m + 1), NEG, dtype=np.int64)
     Ix = np.full((n + 1, m + 1), NEG, dtype=np.int64)
     Iy = np.full((n + 1, m + 1), NEG, dtype=np.int64)
@@ -273,7 +310,9 @@ def nw_align_affine(seq1: str, seq2: str, gap_open: int = -11, gap_ext: int = -1
     return "".join(aln1), "".join(aln2), pairs
 
 
-def kabsch_superpose(mobile: np.ndarray, target: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
+def kabsch_superpose(
+    mobile: np.ndarray, target: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, float]:
     """Return rotation R (3x3), translation t (3,), and RMSD such that mobile @ R + t ~ target."""
     c_mob = mobile.mean(axis=0)
     c_tgt = target.mean(axis=0)
@@ -290,13 +329,17 @@ def kabsch_superpose(mobile: np.ndarray, target: np.ndarray) -> tuple[np.ndarray
     return R, t, rmsd
 
 
-def transform_residues(residues: list[dict[str, Any]], R: np.ndarray, t: np.ndarray) -> list[dict[str, Any]]:
+def transform_residues(
+    residues: list[dict[str, Any]], R: np.ndarray, t: np.ndarray
+) -> list[dict[str, Any]]:
     out = []
     for r in residues:
-        out.append({
-            **r,
-            "atoms": {an: xyz @ R + t for an, xyz in r["atoms"].items()},
-        })
+        out.append(
+            {
+                **r,
+                "atoms": {an: xyz @ R + t for an, xyz in r["atoms"].items()},
+            }
+        )
     return out
 
 
@@ -327,9 +370,14 @@ def save_alignment_and_mapping(
         f.write(f"# aligned_columns: {n_aln}, identical: {n_id} ({seq_id:.2f}%)\n\n")
         width = 80
         for s in range(0, len(aln_q), width):
-            q_chunk = aln_q[s:s + width]
-            t_chunk = aln_t[s:s + width]
-            mid = "".join("|" if a == b and a != "-" else ("." if a != "-" and b != "-" and BLOSUM62.get((a, b), -1) > 0 else " ") for a, b in zip(q_chunk, t_chunk))
+            q_chunk = aln_q[s : s + width]
+            t_chunk = aln_t[s : s + width]
+            mid = "".join(
+                "|"
+                if a == b and a != "-"
+                else ("." if a != "-" and b != "-" and BLOSUM62.get((a, b), -1) > 0 else " ")
+                for a, b in zip(q_chunk, t_chunk)
+            )
             f.write(f"QUERY    {q_chunk}\n")
             f.write(f"         {mid}".rstrip() + "\n")
             f.write(f"TEMPLATE {t_chunk}\n")
@@ -343,25 +391,29 @@ def save_alignment_and_mapping(
         d_glob = float(np.linalg.norm(q_aligned_global[qi]["atoms"]["CA"] - tr["atoms"]["CA"]))
         d_pock = (
             float(np.linalg.norm(q_aligned_pocket[qi]["atoms"]["CA"] - tr["atoms"]["CA"]))
-            if q_aligned_pocket is not None else np.nan
+            if q_aligned_pocket is not None
+            else np.nan
         )
         near_junc = (
             abs(qr["resseq"] - junction_model_resseq) <= 10
-            if junction_model_resseq is not None else False
+            if junction_model_resseq is not None
+            else False
         )
-        rows.append({
-            "model_resseq": qr["resseq"],
-            "model_aa": qr["aa"],
-            "model_plddt": round(qr["plddt"], 2),
-            "template_chain": tr["chain"],
-            "template_resseq": tr["resseq"],
-            "template_aa": tr["aa"],
-            "identical": qr["aa"] == tr["aa"],
-            "ca_dist_global_A": round(d_glob, 3),
-            "ca_dist_pocket_A": round(d_pock, 3) if not np.isnan(d_pock) else "",
-            "in_pocket_or_interface": tr["resseq"] in pocket_t_resseqs,
-            "near_junction_pm10": near_junc,
-        })
+        rows.append(
+            {
+                "model_resseq": qr["resseq"],
+                "model_aa": qr["aa"],
+                "model_plddt": round(qr["plddt"], 2),
+                "template_chain": tr["chain"],
+                "template_resseq": tr["resseq"],
+                "template_aa": tr["aa"],
+                "identical": qr["aa"] == tr["aa"],
+                "ca_dist_global_A": round(d_glob, 3),
+                "ca_dist_pocket_A": round(d_pock, 3) if not np.isnan(d_pock) else "",
+                "in_pocket_or_interface": tr["resseq"] in pocket_t_resseqs,
+                "near_junction_pm10": near_junc,
+            }
+        )
     pd.DataFrame(rows).to_csv(map_path, sep="\t", index=False)
     return str(aln_path.relative_to(OUT_DIR)), str(map_path.relative_to(OUT_DIR))
 
@@ -394,7 +446,10 @@ def count_clashes(
             if d < min_d:
                 min_d = float(d)
                 ta = target_atoms[int(idx)]
-                min_pair = f"{r['aa']}{r['resseq']}:{aname}->{ta['chain']}:{ta['resn']}{ta['resseq']}:{ta['atom']}"
+                min_pair = (
+                    f"{r['aa']}{r['resseq']}:{aname}->"
+                    f"{ta['chain']}:{ta['resn']}{ta['resseq']}:{ta['atom']}"
+                )
             if d < cutoff:
                 n_atom_clashes += 1
                 clashing_res.add(r["resseq"])
@@ -442,15 +497,17 @@ def build_inventory() -> dict[str, Any]:
     inv_rows = []
     for jid, m in sorted(man["models"].items()):
         p = pred_by_id.get(jid, "")
-        inv_rows.append({
-            "job_id": jid,
-            "roles": ";".join(m["roles"]),
-            "length": m["length"],
-            "model_name": m["model_name"],
-            "exported_in_run_dir": m["exported"],
-            "local_pdb_exists": bool(p),
-            "local_pdb_path": str(Path(p).relative_to(BASE_RUNS)) if p else "",
-        })
+        inv_rows.append(
+            {
+                "job_id": jid,
+                "roles": ";".join(m["roles"]),
+                "length": m["length"],
+                "model_name": m["model_name"],
+                "exported_in_run_dir": m["exported"],
+                "local_pdb_exists": bool(p),
+                "local_pdb_path": str(Path(p).relative_to(BASE_RUNS)) if p else "",
+            }
+        )
     inv_df = pd.DataFrame(inv_rows)
     inv_df.to_csv(OUT_DIR / "inventory_71_models.tsv", sep="\t", index=False)
 
@@ -460,14 +517,23 @@ def build_inventory() -> dict[str, Any]:
     kin_seq = df_seq[df_seq["pfam_family"].isin(kin_pfams)].copy()
     in_160 = set(df_struct["record_id"])
     kin_seq["modeled_in_pr160"] = kin_seq["record_id"].isin(in_160)
-    kin_seq = kin_seq.sort_values(
-        by=["modeled_in_pr160", "n_samples"], ascending=[False, False]
-    )
-    kin_cols = [c for c in [
-        "record_id", "fusion", "pfam_family", "junction_class", "tier",
-        "n_samples", "chimeric_domain_length", "junction_index",
-        "modeled_in_pr160", "cohorts",
-    ] if c in kin_seq.columns]
+    kin_seq = kin_seq.sort_values(by=["modeled_in_pr160", "n_samples"], ascending=[False, False])
+    kin_cols = [
+        c
+        for c in [
+            "record_id",
+            "fusion",
+            "pfam_family",
+            "junction_class",
+            "tier",
+            "n_samples",
+            "chimeric_domain_length",
+            "junction_index",
+            "modeled_in_pr160",
+            "cohorts",
+        ]
+        if c in kin_seq.columns
+    ]
     kin_seq[kin_cols].to_csv(OUT_DIR / "kinase_hits_audit.tsv", sep="\t", index=False)
 
     return {
@@ -475,17 +541,23 @@ def build_inventory() -> dict[str, Any]:
         "n_manifest_models": len(man["models"]),
         "n_pr160_chimeras": len(df_struct),
         "n_pr160_kinase_chimeras": int(df_struct["pfam_family"].isin(kin_pfams).sum()),
-        "pr160_kinase_fusions": df_struct[df_struct["pfam_family"].isin(kin_pfams)]["fusion"].tolist(),
+        "pr160_kinase_fusions": df_struct[df_struct["pfam_family"].isin(kin_pfams)][
+            "fusion"
+        ].tolist(),
         "n_pr1_upstream_kinase_hits": len(kin_seq),
         "top_unmodeled_pr1_clean_kinase_hits": kin_seq[
             (~kin_seq["modeled_in_pr160"]) & (kin_seq["junction_class"] == "clean_reconstitution")
-        ][["fusion", "pfam_family", "n_samples", "tier"]].head(10).to_dict(orient="records"),
+        ][["fusion", "pfam_family", "n_samples", "tier"]]
+        .head(10)
+        .to_dict(orient="records"),
     }
 
 
 def run_lpo_mpo_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
     row = df_struct[df_struct["fusion"] == "LPO::MPO"].iloc[0]
-    junc_model = 262  # verified: domain_start=138, flank=30 -> offset 107; junction_index=369 -> 262 (G)
+    junc_model = (
+        262  # verified: domain_start=138, flank=30 -> offset 107; junction_index=369 -> 262 (G)
+    )
     models = [
         ("chimera", "LPO::MPO", row["chimera_job"], junc_model),
         ("parent5", "LPO", row["parent5_job"], None),
@@ -493,8 +565,11 @@ def run_lpo_mpo_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
     ]
     templates = [
         {
-            "pdb": "5MFA", "chain": "A", "label": "human_proMPO_1.20A",
-            "hem_key": ("A", "HEM", 812), "ca_key": ("A", "CA", 813),
+            "pdb": "5MFA",
+            "chain": "A",
+            "label": "human_proMPO_1.20A",
+            "hem_key": ("A", "HEM", 812),
+            "ca_key": ("A", "CA", 813),
             "key_res": {
                 "proximal_His": (502, "NE2"),
                 "distal_His": (261, "NE2"),
@@ -507,8 +582,11 @@ def run_lpo_mpo_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
             "ca_loop_res": [262, 334, 336, 338, 340],
         },
         {
-            "pdb": "2R5L", "chain": "A", "label": "bovine_LPO_2.40A",
-            "hem_key": ("A", "HEM", 618), "ca_key": ("A", "CA", 607),
+            "pdb": "2R5L",
+            "chain": "A",
+            "label": "bovine_LPO_2.40A",
+            "hem_key": ("A", "HEM", 618),
+            "ca_key": ("A", "CA", 607),
             "key_res": {
                 "proximal_His": (351, "NE2"),
                 "distal_His": (109, "NE2"),
@@ -558,7 +636,9 @@ def run_lpo_mpo_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
             Rp, tp, rmsd_pock = kabsch_superpose(mob_p, tgt_p)
             q_pock = transform_residues(q_res, Rp, tp)
 
-            pock_heavy_rmsd, n_heavy_atoms = pocket_heavy_atom_rmsd(p_pairs, q_pock, t_res, pocket_t)
+            pock_heavy_rmsd, n_heavy_atoms = pocket_heavy_atom_rmsd(
+                p_pairs, q_pock, t_res, pocket_t
+            )
 
             # Map template resseq -> aligned model residue (in pocket-superposed frame)
             t2q = {t_res[ti]["resseq"]: qi for qi, ti in pairs}
@@ -575,7 +655,19 @@ def run_lpo_mpo_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
                 if kname in ("proximal_His", "ester_Asp", "ester_Glu", "sulfonium_Met_or_LPO_Gln"):
                     covalent_q_resseqs.add(qr["resseq"])
                 # Pick functional atom
-                cand_atoms = [preferred_atom, "NE2", "OD1", "OD2", "OE1", "OE2", "SD", "CG", "CD", "CZ", "CA"]
+                cand_atoms = [
+                    preferred_atom,
+                    "NE2",
+                    "OD1",
+                    "OD2",
+                    "OE1",
+                    "OE2",
+                    "SD",
+                    "CG",
+                    "CD",
+                    "CZ",
+                    "CA",
+                ]
                 q_an = next((a for a in cand_atoms if a in qr["atoms"]), "CA")
                 t_an = next((a for a in cand_atoms if a in tr["atoms"]), "CA")
                 d_fe_q = float(np.linalg.norm(qr["atoms"][q_an] - fe_xyz))
@@ -586,7 +678,11 @@ def run_lpo_mpo_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
                 ca_shift = float(np.linalg.norm(qr["atoms"]["CA"] - tr["atoms"]["CA"]))
                 origin = None
                 if role == "chimera":
-                    origin = "LPO_5p" if qr["resseq"] < j_res else ("hybrid" if qr["resseq"] == j_res else "MPO_3p")
+                    origin = (
+                        "LPO_5p"
+                        if qr["resseq"] < j_res
+                        else ("hybrid" if qr["resseq"] == j_res else "MPO_3p")
+                    )
                 key_metrics[kname] = {
                     "model_res": f"{qr['aa']}{qr['resseq']}",
                     "template_res": f"{tr['aa']}{tr['resseq']}",
@@ -607,13 +703,17 @@ def run_lpo_mpo_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
                 if qi is not None:
                     qr = q_pock[qi]
                     tr = t_res[t_by_resseq[tres]]
-                    ca_ca_shifts.append(float(np.linalg.norm(qr["atoms"]["CA"] - tr["atoms"]["CA"])))
+                    ca_ca_shifts.append(
+                        float(np.linalg.norm(qr["atoms"]["CA"] - tr["atoms"]["CA"]))
+                    )
                     oxy = [v for k, v in qr["atoms"].items() if k.startswith("O")]
                     if oxy:
                         ca_min_dists.append(min(float(np.linalg.norm(x - ca_xyz)) for x in oxy))
 
             clashes_all = count_clashes(q_pock, hem_atoms, cutoff=2.0)
-            clashes_noncov = count_clashes(q_pock, hem_atoms, cutoff=2.0, exclude_resseqs=covalent_q_resseqs)
+            clashes_noncov = count_clashes(
+                q_pock, hem_atoms, cutoff=2.0, exclude_resseqs=covalent_q_resseqs
+            )
 
             junc_fe_dist = None
             junc_hem_dist = None
@@ -627,43 +727,66 @@ def run_lpo_mpo_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
             aln_path, map_path = save_alignment_and_mapping(
                 tag,
                 {
-                    "system": "LPO::MPO", "role": role, "protein": name, "model_id": jid,
-                    "source_pdb": str(pdb_path.relative_to(BASE_RUNS)), "template_pdb": tpl["pdb"], "template_chain": tpl["chain"],
-                    "ligand_ids": f"{tpl['hem_key']}; {tpl['ca_key']}", "junction_model_resseq": j_res,
+                    "system": "LPO::MPO",
+                    "role": role,
+                    "protein": name,
+                    "model_id": jid,
+                    "source_pdb": str(pdb_path.relative_to(BASE_RUNS)),
+                    "template_pdb": tpl["pdb"],
+                    "template_chain": tpl["chain"],
+                    "ligand_ids": f"{tpl['hem_key']}; {tpl['ca_key']}",
+                    "junction_model_resseq": j_res,
                 },
-                aln_q, aln_t, pairs, q_res, t_res, q_glob, q_pock, pocket_t, j_res,
+                aln_q,
+                aln_t,
+                pairs,
+                q_res,
+                t_res,
+                q_glob,
+                q_pock,
+                pocket_t,
+                j_res,
             )
 
             n_id = sum(1 for qi, ti in pairs if q_res[qi]["aa"] == t_res[ti]["aa"])
-            results.append({
-                "system": "LPO::MPO",
-                "role": role,
-                "protein": name,
-                "model_id": jid,
-                "source_pdb": str(pdb_path.relative_to(BASE_RUNS)),
-                "model_length": len(q_res),
-                "junction_model_resseq": j_res,
-                "template_pdb": tpl["pdb"],
-                "template_chain": tpl["chain"],
-                "template_label": tpl["label"],
-                "ligand_or_dna_chains": f"HEM:{tpl['hem_key'][0]}:{tpl['hem_key'][2]}, CA:{tpl['ca_key'][0]}:{tpl['ca_key'][2]}",
-                "n_aligned": len(pairs),
-                "seq_identity_pct": round(100.0 * n_id / len(pairs), 2),
-                "global_ca_rmsd_A": round(rmsd_glob, 3),
-                "pocket_n_res": len(p_pairs),
-                "pocket_ca_rmsd_A": round(rmsd_pock, 3),
-                "pocket_heavy_atom_rmsd_A": round(pock_heavy_rmsd, 3),
-                "pocket_heavy_atoms_n": n_heavy_atoms,
-                "ca_loop_mean_ca_shift_A": round(float(np.mean(ca_ca_shifts)), 3) if ca_ca_shifts else None,
-                "ca_loop_mean_O_to_CA_A": round(float(np.mean(ca_min_dists)), 3) if ca_min_dists else None,
-                "clashes_hem_all_lt2A": clashes_all,
-                "clashes_hem_noncov_lt2A": clashes_noncov,
-                "junction_ca_to_FE_A": junc_fe_dist,
-                "junction_min_to_HEM_A": junc_hem_dist,
-                "key_residues": key_metrics,
-                "alignment_file": aln_path,
-                "mapping_file": map_path,
-            })
+            results.append(
+                {
+                    "system": "LPO::MPO",
+                    "role": role,
+                    "protein": name,
+                    "model_id": jid,
+                    "source_pdb": str(pdb_path.relative_to(BASE_RUNS)),
+                    "model_length": len(q_res),
+                    "junction_model_resseq": j_res,
+                    "template_pdb": tpl["pdb"],
+                    "template_chain": tpl["chain"],
+                    "template_label": tpl["label"],
+                    "ligand_or_dna_chains": (
+                        f"HEM:{tpl['hem_key'][0]}:{tpl['hem_key'][2]}, "
+                        f"CA:{tpl['ca_key'][0]}:{tpl['ca_key'][2]}"
+                    ),
+                    "n_aligned": len(pairs),
+                    "seq_identity_pct": round(100.0 * n_id / len(pairs), 2),
+                    "global_ca_rmsd_A": round(rmsd_glob, 3),
+                    "pocket_n_res": len(p_pairs),
+                    "pocket_ca_rmsd_A": round(rmsd_pock, 3),
+                    "pocket_heavy_atom_rmsd_A": round(pock_heavy_rmsd, 3),
+                    "pocket_heavy_atoms_n": n_heavy_atoms,
+                    "ca_loop_mean_ca_shift_A": round(float(np.mean(ca_ca_shifts)), 3)
+                    if ca_ca_shifts
+                    else None,
+                    "ca_loop_mean_O_to_CA_A": round(float(np.mean(ca_min_dists)), 3)
+                    if ca_min_dists
+                    else None,
+                    "clashes_hem_all_lt2A": clashes_all,
+                    "clashes_hem_noncov_lt2A": clashes_noncov,
+                    "junction_ca_to_FE_A": junc_fe_dist,
+                    "junction_min_to_HEM_A": junc_hem_dist,
+                    "key_residues": key_metrics,
+                    "alignment_file": aln_path,
+                    "mapping_file": map_path,
+                }
+            )
     return results
 
 
@@ -689,28 +812,32 @@ def run_pim3_ulk1_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
     ]
     templates = [
         {
-            "pdb": "1YXT", "chain": "A", "label": "human_PIM1_AMPPNP_2.00A",
+            "pdb": "1YXT",
+            "chain": "A",
+            "label": "human_PIM1_AMPPNP_2.00A",
             "lig_key": ("A", "ANP", 322),
             "motifs": {
-                "P_loop": list(range(45, 51)),       # GSGGFG
+                "P_loop": list(range(45, 51)),  # GSGGFG
                 "VAIK_Lys": 67,
                 "alphaC_Glu": 89,
-                "gatekeeper": 120,                   # L120
-                "hinge": [121, 122, 123, 124],       # ERPE
+                "gatekeeper": 120,  # L120
+                "hinge": [121, 122, 123, 124],  # ERPE
                 "HRD_Asp": 167,
                 "DFG_Asp": 186,
                 "n_lobe_end": 122,
             },
         },
         {
-            "pdb": "4WNO", "chain": "A", "label": "human_ULK1_3RF_1.56A",
+            "pdb": "4WNO",
+            "chain": "A",
+            "label": "human_ULK1_3RF_1.56A",
             "lig_key": ("A", "3RF", 401),
             "motifs": {
-                "P_loop": list(range(23, 29)),       # GHGAFA
+                "P_loop": list(range(23, 29)),  # GHGAFA
                 "VAIK_Lys": 46,
                 "alphaC_Glu": 63,
-                "gatekeeper": 92,                    # M92
-                "hinge": [93, 94, 95, 96],           # EYCN
+                "gatekeeper": 92,  # M92
+                "hinge": [93, 94, 95, 96],  # EYCN
                 "HRD_Asp": 138,
                 "DFG_Asp": 165,
                 "n_lobe_end": 94,
@@ -752,16 +879,28 @@ def run_pim3_ulk1_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
             pock_heavy_rmsd, n_heavy = pocket_heavy_atom_rmsd(p_pairs, q_pock, t_res, pocket_t)
 
             # Separate N-lobe and C-lobe RMSDs (critical for fold_doubtful / non-packed halves!)
-            nlobe_pairs = [(qi, ti) for qi, ti in pairs if t_res[ti]["resseq"] <= tpl["motifs"]["n_lobe_end"]]
-            clobe_pairs = [(qi, ti) for qi, ti in pairs if t_res[ti]["resseq"] > tpl["motifs"]["n_lobe_end"]]
-            nlobe_rmsd = kabsch_superpose(
-                np.array([q_res[qi]["atoms"]["CA"] for qi, _ in nlobe_pairs]),
-                np.array([t_res[ti]["atoms"]["CA"] for _, ti in nlobe_pairs]),
-            )[2] if len(nlobe_pairs) >= 10 else None
-            clobe_rmsd = kabsch_superpose(
-                np.array([q_res[qi]["atoms"]["CA"] for qi, _ in clobe_pairs]),
-                np.array([t_res[ti]["atoms"]["CA"] for _, ti in clobe_pairs]),
-            )[2] if len(clobe_pairs) >= 10 else None
+            nlobe_pairs = [
+                (qi, ti) for qi, ti in pairs if t_res[ti]["resseq"] <= tpl["motifs"]["n_lobe_end"]
+            ]
+            clobe_pairs = [
+                (qi, ti) for qi, ti in pairs if t_res[ti]["resseq"] > tpl["motifs"]["n_lobe_end"]
+            ]
+            nlobe_rmsd = (
+                kabsch_superpose(
+                    np.array([q_res[qi]["atoms"]["CA"] for qi, _ in nlobe_pairs]),
+                    np.array([t_res[ti]["atoms"]["CA"] for _, ti in nlobe_pairs]),
+                )[2]
+                if len(nlobe_pairs) >= 10
+                else None
+            )
+            clobe_rmsd = (
+                kabsch_superpose(
+                    np.array([q_res[qi]["atoms"]["CA"] for qi, _ in clobe_pairs]),
+                    np.array([t_res[ti]["atoms"]["CA"] for _, ti in clobe_pairs]),
+                )[2]
+                if len(clobe_pairs) >= 10
+                else None
+            )
 
             t2q = {t_res[ti]["resseq"]: qi for qi, ti in pairs}
             mot = tpl["motifs"]
@@ -775,12 +914,16 @@ def run_pim3_ulk1_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
                 kr, er = q_res[k_qi], q_res[e_qi]
                 if "NZ" in kr["atoms"] and ("OE1" in er["atoms"] or "OE2" in er["atoms"]):
                     oes = [er["atoms"][a] for a in ("OE1", "OE2") if a in er["atoms"]]
-                    ke_dist_model = round(min(float(np.linalg.norm(kr["atoms"]["NZ"] - o)) for o in oes), 3)
+                    ke_dist_model = round(
+                        min(float(np.linalg.norm(kr["atoms"]["NZ"] - o)) for o in oes), 3
+                    )
             tk = t_res[t_by_resseq[mot["VAIK_Lys"]]]
             te = t_res[t_by_resseq[mot["alphaC_Glu"]]]
             if "NZ" in tk["atoms"] and ("OE1" in te["atoms"] or "OE2" in te["atoms"]):
                 oes = [te["atoms"][a] for a in ("OE1", "OE2") if a in te["atoms"]]
-                ke_dist_tpl = round(min(float(np.linalg.norm(tk["atoms"]["NZ"] - o)) for o in oes), 3)
+                ke_dist_tpl = round(
+                    min(float(np.linalg.norm(tk["atoms"]["NZ"] - o)) for o in oes), 3
+                )
 
             # Check motif mapping & shifts
             motif_summary = {}
@@ -794,30 +937,51 @@ def run_pim3_ulk1_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
                 qi = t2q.get(mval)
                 tr = t_res[t_by_resseq[mval]]
                 if qi is None:
-                    motif_summary[mname] = {"mapped": False, "template_res": f"{tr['aa']}{tr['resseq']}"}
+                    motif_summary[mname] = {
+                        "mapped": False,
+                        "template_res": f"{tr['aa']}{tr['resseq']}",
+                    }
                 else:
                     qr = q_pock[qi]
                     origin = None
                     if role == "chimera":
-                        origin = "PIM3_5p" if qr["resseq"] < j_res else ("hybrid" if qr["resseq"] == j_res else "ULK1_3p")
+                        origin = (
+                            "PIM3_5p"
+                            if qr["resseq"] < j_res
+                            else ("hybrid" if qr["resseq"] == j_res else "ULK1_3p")
+                        )
                     motif_summary[mname] = {
                         "mapped": True,
                         "model_res": f"{qr['aa']}{qr['resseq']}",
                         "template_res": f"{tr['aa']}{tr['resseq']}",
                         "origin": origin,
                         "plddt": round(qr["plddt"], 2),
-                        "ca_shift_pocket_A": round(float(np.linalg.norm(qr["atoms"]["CA"] - tr["atoms"]["CA"])), 3),
-                        "ca_shift_global_A": round(float(np.linalg.norm(q_glob[qi]["atoms"]["CA"] - tr["atoms"]["CA"])), 3),
+                        "ca_shift_pocket_A": round(
+                            float(np.linalg.norm(qr["atoms"]["CA"] - tr["atoms"]["CA"])), 3
+                        ),
+                        "ca_shift_global_A": round(
+                            float(np.linalg.norm(q_glob[qi]["atoms"]["CA"] - tr["atoms"]["CA"])), 3
+                        ),
                     }
 
             # Check P-loop and hinge mean shifts
             ploop_shifts = [
-                float(np.linalg.norm(q_pock[t2q[tr_id]]["atoms"]["CA"] - t_res[t_by_resseq[tr_id]]["atoms"]["CA"]))
-                for tr_id in mot["P_loop"] if tr_id in t2q
+                float(
+                    np.linalg.norm(
+                        q_pock[t2q[tr_id]]["atoms"]["CA"] - t_res[t_by_resseq[tr_id]]["atoms"]["CA"]
+                    )
+                )
+                for tr_id in mot["P_loop"]
+                if tr_id in t2q
             ]
             hinge_shifts = [
-                float(np.linalg.norm(q_pock[t2q[tr_id]]["atoms"]["CA"] - t_res[t_by_resseq[tr_id]]["atoms"]["CA"]))
-                for tr_id in mot["hinge"] if tr_id in t2q
+                float(
+                    np.linalg.norm(
+                        q_pock[t2q[tr_id]]["atoms"]["CA"] - t_res[t_by_resseq[tr_id]]["atoms"]["CA"]
+                    )
+                )
+                for tr_id in mot["hinge"]
+                if tr_id in t2q
             ]
 
             # Count all HRD/HLD and DFG occurrences in the model sequence (detects duplication!)
@@ -826,13 +990,16 @@ def run_pim3_ulk1_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
                 "HRD_positions": [q_res[i]["resseq"] for i in find_motif_in_seq(seq, "HRD")],
                 "DFG_positions": [q_res[i]["resseq"] for i in find_motif_in_seq(seq, "DFG")],
                 "VAIK_VAVK_positions": [
-                    q_res[i]["resseq"] for pat in ("VAIK", "VAVK") for i in find_motif_in_seq(seq, pat)
+                    q_res[i]["resseq"]
+                    for pat in ("VAIK", "VAVK")
+                    for i in find_motif_in_seq(seq, pat)
                 ],
             }
 
             clashes = count_clashes(q_pock, lig_atoms, cutoff=2.0)
 
-            # For chimera, also check PIM3-half (1..196) alone vs 1YXT and ULK1-half (197..399) alone vs 4WNO
+            # For chimera, also check PIM3-half (1..196) alone vs 1YXT and ULK1-half (197..399)
+            # alone vs 4WNO
             half_fit = None
             if role == "chimera":
                 if tpl["pdb"] == "1YXT":
@@ -865,47 +1032,69 @@ def run_pim3_ulk1_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
             aln_path, map_path = save_alignment_and_mapping(
                 tag,
                 {
-                    "system": "PIM3::ULK1", "role": role, "protein": name, "model_id": jid,
-                    "source_pdb": str(pdb_path.relative_to(BASE_RUNS)), "template_pdb": tpl["pdb"], "template_chain": tpl["chain"],
-                    "ligand_ids": str(tpl["lig_key"]), "junction_model_resseq": j_res,
+                    "system": "PIM3::ULK1",
+                    "role": role,
+                    "protein": name,
+                    "model_id": jid,
+                    "source_pdb": str(pdb_path.relative_to(BASE_RUNS)),
+                    "template_pdb": tpl["pdb"],
+                    "template_chain": tpl["chain"],
+                    "ligand_ids": str(tpl["lig_key"]),
+                    "junction_model_resseq": j_res,
                 },
-                aln_q, aln_t, pairs, q_res, t_res, q_glob, q_pock, pocket_t, j_res,
+                aln_q,
+                aln_t,
+                pairs,
+                q_res,
+                t_res,
+                q_glob,
+                q_pock,
+                pocket_t,
+                j_res,
             )
 
             n_id = sum(1 for qi, ti in pairs if q_res[qi]["aa"] == t_res[ti]["aa"])
-            results.append({
-                "system": "PIM3::ULK1",
-                "role": role,
-                "protein": name,
-                "model_id": jid,
-                "source_pdb": str(pdb_path.relative_to(BASE_RUNS)),
-                "model_length": len(q_res),
-                "junction_model_resseq": j_res,
-                "template_pdb": tpl["pdb"],
-                "template_chain": tpl["chain"],
-                "template_label": tpl["label"],
-                "ligand_or_dna_chains": f"{tpl['lig_key'][1]}:{tpl['lig_key'][0]}:{tpl['lig_key'][2]}",
-                "n_aligned": len(pairs),
-                "seq_identity_pct": round(100.0 * n_id / len(pairs), 2),
-                "global_ca_rmsd_A": round(rmsd_glob, 3),
-                "nlobe_ca_rmsd_A": round(nlobe_rmsd, 3) if nlobe_rmsd is not None else None,
-                "clobe_ca_rmsd_A": round(clobe_rmsd, 3) if clobe_rmsd is not None else None,
-                "pocket_n_res": len(p_pairs),
-                "pocket_ca_rmsd_A": round(rmsd_pock, 3),
-                "pocket_heavy_atom_rmsd_A": round(pock_heavy_rmsd, 3),
-                "pocket_heavy_atoms_n": n_heavy,
-                "ploop_mean_ca_shift_A": round(float(np.mean(ploop_shifts)), 3) if ploop_shifts else None,
-                "hinge_mean_ca_shift_A": round(float(np.mean(hinge_shifts)), 3) if hinge_shifts else None,
-                "lys_glu_salt_bridge_model_A": ke_dist_model,
-                "lys_glu_salt_bridge_template_A": ke_dist_tpl,
-                "clashes_lig_lt2A": clashes,
-                "junction_min_to_lig_A": junc_lig_dist,
-                "motifs": motif_summary,
-                "sequence_motif_occurrences": seq_motifs,
-                "chimera_half_fit": half_fit,
-                "alignment_file": aln_path,
-                "mapping_file": map_path,
-            })
+            results.append(
+                {
+                    "system": "PIM3::ULK1",
+                    "role": role,
+                    "protein": name,
+                    "model_id": jid,
+                    "source_pdb": str(pdb_path.relative_to(BASE_RUNS)),
+                    "model_length": len(q_res),
+                    "junction_model_resseq": j_res,
+                    "template_pdb": tpl["pdb"],
+                    "template_chain": tpl["chain"],
+                    "template_label": tpl["label"],
+                    "ligand_or_dna_chains": (
+                        f"{tpl['lig_key'][1]}:{tpl['lig_key'][0]}:{tpl['lig_key'][2]}"
+                    ),
+                    "n_aligned": len(pairs),
+                    "seq_identity_pct": round(100.0 * n_id / len(pairs), 2),
+                    "global_ca_rmsd_A": round(rmsd_glob, 3),
+                    "nlobe_ca_rmsd_A": round(nlobe_rmsd, 3) if nlobe_rmsd is not None else None,
+                    "clobe_ca_rmsd_A": round(clobe_rmsd, 3) if clobe_rmsd is not None else None,
+                    "pocket_n_res": len(p_pairs),
+                    "pocket_ca_rmsd_A": round(rmsd_pock, 3),
+                    "pocket_heavy_atom_rmsd_A": round(pock_heavy_rmsd, 3),
+                    "pocket_heavy_atoms_n": n_heavy,
+                    "ploop_mean_ca_shift_A": round(float(np.mean(ploop_shifts)), 3)
+                    if ploop_shifts
+                    else None,
+                    "hinge_mean_ca_shift_A": round(float(np.mean(hinge_shifts)), 3)
+                    if hinge_shifts
+                    else None,
+                    "lys_glu_salt_bridge_model_A": ke_dist_model,
+                    "lys_glu_salt_bridge_template_A": ke_dist_tpl,
+                    "clashes_lig_lt2A": clashes,
+                    "junction_min_to_lig_A": junc_lig_dist,
+                    "motifs": motif_summary,
+                    "sequence_motif_occurrences": seq_motifs,
+                    "chimera_half_fit": half_fit,
+                    "alignment_file": aln_path,
+                    "mapping_file": map_path,
+                }
+            )
     return results
 
 
@@ -920,7 +1109,10 @@ def run_fli1_erg_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
     ]
     templates = [
         {
-            "pdb": "4IRI", "chain": "A", "dna_chains": ("B", "C"), "label": "human_ERG_12bpDNA_2.77A",
+            "pdb": "4IRI",
+            "chain": "A",
+            "dna_chains": ("B", "C"),
+            "label": "human_ERG_12bpDNA_2.77A",
             "alpha3_range": list(range(346, 360)),  # GLSRALRYYYDKNI (347..360)
             "key_res": {
                 "alpha3_Arg1_GGAA": (350, "NE", ("B", 6, "O6")),
@@ -934,7 +1126,10 @@ def run_fli1_erg_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
             },
         },
         {
-            "pdb": "5JVT", "chain": "A", "dna_chains": ("B", "C"), "label": "human_FLI1_11bpDNA_3.10A",
+            "pdb": "5JVT",
+            "chain": "A",
+            "dna_chains": ("B", "C"),
+            "label": "human_FLI1_11bpDNA_3.10A",
             "alpha3_range": list(range(333, 347)),
             "key_res": {
                 "alpha3_Arg1_GGAA": (337, "NE", ("B", 6, "O6")),
@@ -985,14 +1180,28 @@ def run_fli1_erg_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
 
             a3_set = set(tpl["alpha3_range"])
             a3_pairs = [(qi, ti) for qi, ti in pairs if t_res[ti]["resseq"] in a3_set]
-            a3_rmsd_in_global = float(np.sqrt(np.mean([
-                np.sum((q_glob[qi]["atoms"]["CA"] - t_res[ti]["atoms"]["CA"]) ** 2)
-                for qi, ti in a3_pairs
-            ]))) if a3_pairs else None
-            a3_rmsd_local = kabsch_superpose(
-                np.array([q_res[qi]["atoms"]["CA"] for qi, _ in a3_pairs]),
-                np.array([t_res[ti]["atoms"]["CA"] for _, ti in a3_pairs]),
-            )[2] if len(a3_pairs) >= 4 else None
+            a3_rmsd_in_global = (
+                float(
+                    np.sqrt(
+                        np.mean(
+                            [
+                                np.sum((q_glob[qi]["atoms"]["CA"] - t_res[ti]["atoms"]["CA"]) ** 2)
+                                for qi, ti in a3_pairs
+                            ]
+                        )
+                    )
+                )
+                if a3_pairs
+                else None
+            )
+            a3_rmsd_local = (
+                kabsch_superpose(
+                    np.array([q_res[qi]["atoms"]["CA"] for qi, _ in a3_pairs]),
+                    np.array([t_res[ti]["atoms"]["CA"] for _, ti in a3_pairs]),
+                )[2]
+                if len(a3_pairs) >= 4
+                else None
+            )
 
             t2q = {t_res[ti]["resseq"]: qi for qi, ti in pairs}
             key_metrics = {}
@@ -1017,15 +1226,19 @@ def run_fli1_erg_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
                     "model_res": f"{qr['aa']}{qr['resseq']}",
                     "template_res": f"{tr['aa']}{tr['resseq']}",
                     "plddt": round(qr["plddt"], 2),
-                    "ca_shift_global_A": round(float(np.linalg.norm(qr["atoms"]["CA"] - tr["atoms"]["CA"])), 3),
+                    "ca_shift_global_A": round(
+                        float(np.linalg.norm(qr["atoms"]["CA"] - tr["atoms"]["CA"])), 3
+                    ),
                     "contact_atom_to_DNA_model_A": d_dna_q,
                     "contact_atom_to_DNA_template_A": d_dna_t,
                     "min_to_DNA_model_A": round(d_any_q, 3),
                     "min_to_DNA_template_A": round(d_any_t, 3),
                 }
 
-            # Clashes with DNA in global ETS-domain superposition (only ETS core + flank within modeled domain)
-            # Restrict to ETS domain + flanking residues aligned or within +/-15 of aligned span so disordered N/C tails don't dominate,
+            # Clashes with DNA in global ETS-domain superposition (only ETS core + flank within
+            # modeled domain)
+            # Restrict to ETS domain + flanking residues aligned or within +/-15 of aligned span so
+            # disordered N/C tails don't dominate,
             # AND also report full-model clashes separately.
             aln_q_min = min(q_res[qi]["resseq"] for qi, _ in pairs)
             aln_q_max = max(q_res[qi]["resseq"] for qi, _ in pairs)
@@ -1053,7 +1266,8 @@ def run_fli1_erg_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
                 # to resolve which copy (Copy 1: 92..98 vs Copy 2: 99..105) occupies helix alpha3
                 t_by_r = {r["resseq"]: r for r in t_res}
                 core_pairs_3d = [
-                    (q_res[qi], t_res[ti]) for qi, ti in pairs
+                    (q_res[qi], t_res[ti])
+                    for qi, ti in pairs
                     if not (92 <= q_res[qi]["resseq"] <= 105)
                 ]
                 Rc, tc, rmsd_core_nodup = kabsch_superpose(
@@ -1070,13 +1284,15 @@ def run_fli1_erg_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
                         tr = t_by_r[t_y1 + k]
                         ca_s = float(np.linalg.norm(qr["atoms"]["CA"] - tr["atoms"]["CA"]))
                         d_dna, _, _ = min_atom_dist(np.array(list(qr["atoms"].values())), dna_xyz)
-                        rows_c.append({
-                            "model_res": f"{qr['aa']}{qr['resseq']}",
-                            "template_res": f"{tr['aa']}{tr['resseq']}",
-                            "plddt": round(qr["plddt"], 2),
-                            "ca_shift_core_superposed_A": round(ca_s, 3),
-                            "min_to_DNA_A": round(d_dna, 3),
-                        })
+                        rows_c.append(
+                            {
+                                "model_res": f"{qr['aa']}{qr['resseq']}",
+                                "template_res": f"{tr['aa']}{tr['resseq']}",
+                                "plddt": round(qr["plddt"], 2),
+                                "ca_shift_core_superposed_A": round(ca_s, 3),
+                                "min_to_DNA_A": round(d_dna, 3),
+                            }
+                        )
                     copy_cmp[cname] = rows_c
                 dup_info["core_excl_dup_ca_rmsd_A"] = round(rmsd_core_nodup, 3)
                 dup_info["core_excl_dup_n_res"] = len(core_pairs_3d)
@@ -1086,41 +1302,61 @@ def run_fli1_erg_pilot(df_struct: pd.DataFrame) -> list[dict[str, Any]]:
             aln_path, map_path = save_alignment_and_mapping(
                 tag,
                 {
-                    "system": "FLI1::ERG", "role": role, "protein": name, "model_id": jid,
-                    "source_pdb": str(pdb_path.relative_to(BASE_RUNS)), "template_pdb": tpl["pdb"], "template_chain": tpl["chain"],
-                    "dna_chains": ",".join(tpl["dna_chains"]), "junction_model_resseq": j_res,
+                    "system": "FLI1::ERG",
+                    "role": role,
+                    "protein": name,
+                    "model_id": jid,
+                    "source_pdb": str(pdb_path.relative_to(BASE_RUNS)),
+                    "template_pdb": tpl["pdb"],
+                    "template_chain": tpl["chain"],
+                    "dna_chains": ",".join(tpl["dna_chains"]),
+                    "junction_model_resseq": j_res,
                 },
-                aln_q, aln_t, pairs, q_res, t_res, q_glob, q_iface, iface_t, j_res,
+                aln_q,
+                aln_t,
+                pairs,
+                q_res,
+                t_res,
+                q_glob,
+                q_iface,
+                iface_t,
+                j_res,
             )
 
             n_id = sum(1 for qi, ti in pairs if q_res[qi]["aa"] == t_res[ti]["aa"])
-            results.append({
-                "system": "FLI1::ERG",
-                "role": role,
-                "protein": name,
-                "model_id": jid,
-                "source_pdb": str(pdb_path.relative_to(BASE_RUNS)),
-                "model_length": len(q_res),
-                "junction_model_resseq": j_res,
-                "template_pdb": tpl["pdb"],
-                "template_chain": tpl["chain"],
-                "template_label": tpl["label"],
-                "ligand_or_dna_chains": f"DNA:{','.join(tpl['dna_chains'])}",
-                "n_aligned": len(pairs),
-                "seq_identity_pct": round(100.0 * n_id / len(pairs), 2),
-                "global_ca_rmsd_A": round(rmsd_glob, 3),
-                "interface_n_res": len(i_pairs),
-                "interface_ca_rmsd_A": round(rmsd_iface, 3),
-                "alpha3_ca_rmsd_in_global_A": round(a3_rmsd_in_global, 3) if a3_rmsd_in_global is not None else None,
-                "alpha3_ca_rmsd_local_A": round(a3_rmsd_local, 3) if a3_rmsd_local is not None else None,
-                "clashes_core_dna_lt2A": clashes_core_20,
-                "clashes_core_dna_lt25A": clashes_core_25,
-                "junction_min_to_DNA_A": junc_dna_dist,
-                "duplication_segment_analysis": dup_info,
-                "key_residues": key_metrics,
-                "alignment_file": aln_path,
-                "mapping_file": map_path,
-            })
+            results.append(
+                {
+                    "system": "FLI1::ERG",
+                    "role": role,
+                    "protein": name,
+                    "model_id": jid,
+                    "source_pdb": str(pdb_path.relative_to(BASE_RUNS)),
+                    "model_length": len(q_res),
+                    "junction_model_resseq": j_res,
+                    "template_pdb": tpl["pdb"],
+                    "template_chain": tpl["chain"],
+                    "template_label": tpl["label"],
+                    "ligand_or_dna_chains": f"DNA:{','.join(tpl['dna_chains'])}",
+                    "n_aligned": len(pairs),
+                    "seq_identity_pct": round(100.0 * n_id / len(pairs), 2),
+                    "global_ca_rmsd_A": round(rmsd_glob, 3),
+                    "interface_n_res": len(i_pairs),
+                    "interface_ca_rmsd_A": round(rmsd_iface, 3),
+                    "alpha3_ca_rmsd_in_global_A": round(a3_rmsd_in_global, 3)
+                    if a3_rmsd_in_global is not None
+                    else None,
+                    "alpha3_ca_rmsd_local_A": round(a3_rmsd_local, 3)
+                    if a3_rmsd_local is not None
+                    else None,
+                    "clashes_core_dna_lt2A": clashes_core_20,
+                    "clashes_core_dna_lt25A": clashes_core_25,
+                    "junction_min_to_DNA_A": junc_dna_dist,
+                    "duplication_segment_analysis": dup_info,
+                    "key_residues": key_metrics,
+                    "alignment_file": aln_path,
+                    "mapping_file": map_path,
+                }
+            )
     return results
 
 
@@ -1151,25 +1387,32 @@ def main() -> None:
 
     flat_rows = []
     for r in all_res:
-        flat_rows.append({
-            "system": r["system"],
-            "role": r["role"],
-            "protein": r["protein"],
-            "model_id": r["model_id"],
-            "model_length": r["model_length"],
-            "junction_model_resseq": r["junction_model_resseq"] or "",
-            "template_pdb": r["template_pdb"],
-            "template_chain": r["template_chain"],
-            "ligand_or_dna_chains": r["ligand_or_dna_chains"],
-            "n_aligned": r["n_aligned"],
-            "seq_identity_pct": r["seq_identity_pct"],
-            "global_ca_rmsd_A": r["global_ca_rmsd_A"],
-            "pocket_or_interface_ca_rmsd_A": r.get("pocket_ca_rmsd_A", r.get("interface_ca_rmsd_A")),
-            "alignment_file": r["alignment_file"],
-            "mapping_file": r["mapping_file"],
-        })
+        flat_rows.append(
+            {
+                "system": r["system"],
+                "role": r["role"],
+                "protein": r["protein"],
+                "model_id": r["model_id"],
+                "model_length": r["model_length"],
+                "junction_model_resseq": r["junction_model_resseq"] or "",
+                "template_pdb": r["template_pdb"],
+                "template_chain": r["template_chain"],
+                "ligand_or_dna_chains": r["ligand_or_dna_chains"],
+                "n_aligned": r["n_aligned"],
+                "seq_identity_pct": r["seq_identity_pct"],
+                "global_ca_rmsd_A": r["global_ca_rmsd_A"],
+                "pocket_or_interface_ca_rmsd_A": r.get(
+                    "pocket_ca_rmsd_A", r.get("interface_ca_rmsd_A")
+                ),
+                "alignment_file": r["alignment_file"],
+                "mapping_file": r["mapping_file"],
+            }
+        )
     pd.DataFrame(flat_rows).to_csv(OUT_DIR / "pilot_metrics.tsv", sep="\t", index=False)
-    print("DONE! Wrote pilot_summary.json, pilot_metrics.tsv, inventory_71_models.tsv, kinase_hits_audit.tsv")
+    print(
+        "DONE! Wrote pilot_summary.json, pilot_metrics.tsv, "
+        "inventory_71_models.tsv, kinase_hits_audit.tsv"
+    )
     print(f"Total superpositions saved: {len(all_res)}")
 
 
