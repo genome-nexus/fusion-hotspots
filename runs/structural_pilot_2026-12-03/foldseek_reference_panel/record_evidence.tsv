@@ -1,0 +1,4 @@
+record_id	fusion	pfam_family	chimera_top_junction_spanning_target	chimera_job	chimera_top_target	chimera_top_paired_fraction	chimera_hit_count	parent5_job	parent5_top_target	parent5_top_paired_fraction	parent5_hit_count	parent3_job	parent3_top_target	parent3_top_paired_fraction	parent3_hit_count
+chim_4277e22644ac73b3	LPO::MPO	PF03098	5MFA_A	job_00c5c3adbcd93664	5MFA_A	0.947107438016529	6	job_fe3b0ecb1dda3597	2R5L_A	0.9785123966942149	6	job_0fc9e48fd4c19caf	5MFA_A	0.9751243781094527	6
+chim_97417cac3653327e	PIM3::ULK1	PF00069		job_a67cb310a36ae844	4WNO	0.6666666666666666	2	job_763ed499d54530e8	1YXT	0.8248407643312102	2	job_e02959dbabb139d4	4WNO	0.8863636363636364	2
+chim_e37f8e6307348429	FLI1::ERG	PF00178		job_47c289e5003afbfe	5JVT_A	0.6333333333333333	4	job_03a94fc9ca22fbb8	5JVT_A	0.6643356643356644	4	job_0d8ca49e544398c8	5JVT_A	0.6643356643356644	4
