@@ -1,0 +1,1053 @@
+{
+  "generator": "cfh.mapping.batch_generate_fasta",
+  "source_results_file": "runs/cohort-scan_msk_impact_50k_2026_20261029T155229Z/cohort_scan/gene_reports/braf/results.tsv",
+  "source_results_sha256": "65f55f12065da6f591a8b3c30a2650a2dae8d2656bdc501c1657c7f48f9b0937",
+  "target_gene": "BRAF",
+  "genome_build": "GRCh37",
+  "coordinate_convention": "both_breakpoint_bases_retained",
+  "upstream_window": 100,
+  "downstream_window": 150,
+  "fasta_count": 47,
+  "skipped_count": 104,
+  "fastas": [
+    {
+      "event_id": "EVT-P-0021458-T01-IM6-1",
+      "filename": "ABCC1_BRAF_16116105_140493152.fasta",
+      "five_prime_gene": "ABCC1",
+      "five_prime_transcript": "ENST00000399410",
+      "five_prime_breakpoint": 16116105,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140493152,
+      "fasta_sha256": "2a21c12d87f0205ddbd01bf5535ba25d9456589270bc6812e74b8a5bb5db6374"
+    },
+    {
+      "event_id": "EVT-P-0022257-T01-IM6-88",
+      "filename": "EPB41_BRAF_29424227_140482687.fasta",
+      "five_prime_gene": "EPB41",
+      "five_prime_transcript": "ENST00000343067",
+      "five_prime_breakpoint": 29424227,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140482687,
+      "fasta_sha256": "b6499ee4af68b2735e5a2040bfd4dd2aefa53bc74a548b17c714492f881164ec"
+    },
+    {
+      "event_id": "EVT-P-0010494-T01-IM5-90",
+      "filename": "GIPC2_BRAF_78571528_140487276.fasta",
+      "five_prime_gene": "GIPC2",
+      "five_prime_transcript": "ENST00000370759",
+      "five_prime_breakpoint": 78571528,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140487276,
+      "fasta_sha256": "1c3156c45e76c92b07a45c63b695fd94c68e6dc67e1ef62313d6c00b91d4496c"
+    },
+    {
+      "event_id": "EVT-P-0014377-T01-IM6-99",
+      "filename": "NFIA_BRAF_61836194_140486673.fasta",
+      "five_prime_gene": "NFIA",
+      "five_prime_transcript": "ENST00000371189",
+      "five_prime_breakpoint": 61836194,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140486673,
+      "fasta_sha256": "0097762907f56ed0de9c1a4fa83f1e6ea61c6aacf710e42a45618c5212c0c907"
+    },
+    {
+      "event_id": "EVT-P-0010398-T01-IM5-100",
+      "filename": "OSBPL9_BRAF_52228623_140484912.fasta",
+      "five_prime_gene": "OSBPL9",
+      "five_prime_transcript": "ENST00000337809",
+      "five_prime_breakpoint": 52228623,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140484912,
+      "fasta_sha256": "70d48d06ebb49e7541a04e44344476e21b3d19fe1da4dc2b564baab9f34418d1"
+    },
+    {
+      "event_id": "EVT-P-0036870-T01-IM6-102",
+      "filename": "PRIM2_BRAF_57410815_140493232.fasta",
+      "five_prime_gene": "PRIM2",
+      "five_prime_transcript": "ENST00000607273",
+      "five_prime_breakpoint": 57410815,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140493232,
+      "fasta_sha256": "a055e507a0697b21e361832800cb26b8af53689044221aad33816c62c7d93a3a"
+    },
+    {
+      "event_id": "EVT-P-0064764-T01-IM7-105",
+      "filename": "BRAF_SND1_140493289_127357391.fasta",
+      "five_prime_gene": "BRAF",
+      "five_prime_transcript": "ENST00000288602",
+      "five_prime_breakpoint": 140493289,
+      "three_prime_gene": "SND1",
+      "three_prime_transcript": "ENST00000354725",
+      "three_prime_breakpoint": 127357391,
+      "fasta_sha256": "7ba4b1ac0fea2696588dd358d8102802127d6a8ab3a39344c556be0c3362cdab"
+    },
+    {
+      "event_id": "EVT-P-0029981-T01-IM6-106",
+      "filename": "SPOCK1_BRAF_136401840_140483862.fasta",
+      "five_prime_gene": "SPOCK1",
+      "five_prime_transcript": "ENST00000394945",
+      "five_prime_breakpoint": 136401840,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140483862,
+      "fasta_sha256": "8c1afbe06d28f022cc3e22dc8dc1fe58c3136686a766f41424a7b4c5f3f3492a"
+    },
+    {
+      "event_id": "EVT-P-0021469-T01-IM6-108",
+      "filename": "TRIM33_BRAF_114963985_140481644.fasta",
+      "five_prime_gene": "TRIM33",
+      "five_prime_transcript": "ENST00000358465",
+      "five_prime_breakpoint": 114963985,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140481644,
+      "fasta_sha256": "3bbc3f70b3d2ed496ed6acd0bf242a92fb3d0e4471d95adff105d17799dedf73"
+    },
+    {
+      "event_id": "EVT-P-0030796-T01-IM6-112",
+      "filename": "CARMIL1_BRAF_25580104_140491645.fasta",
+      "five_prime_gene": "CARMIL1",
+      "five_prime_transcript": "ENST00000329474",
+      "five_prime_breakpoint": 25580104,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140491645,
+      "fasta_sha256": "688059812a37fda11b9bce0ac4e68b6549b227d679492f56d8d7128b8b674cfe"
+    },
+    {
+      "event_id": "EVT-P-0033764-T04-IM6-113",
+      "filename": "CARMIL1_BRAF_25554753_140491509.fasta",
+      "five_prime_gene": "CARMIL1",
+      "five_prime_transcript": "ENST00000329474",
+      "five_prime_breakpoint": 25554753,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140491509,
+      "fasta_sha256": "0523e070f5978740542c4a8c8b7f98107a302f3d3a50c8cbc06402f2bb99a611"
+    },
+    {
+      "event_id": "EVT-P-0005834-T01-IM5-114",
+      "filename": "CCDC6_BRAF_61627617_140488401.fasta",
+      "five_prime_gene": "CCDC6",
+      "five_prime_transcript": "ENST00000263102",
+      "five_prime_breakpoint": 61627617,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140488401,
+      "fasta_sha256": "d0d7d3538de63ae7407d1fe7e32f268b2364b5a95dd276a615256b8750166b95"
+    },
+    {
+      "event_id": "EVT-P-0014969-T01-IM6-117",
+      "filename": "BRAF_CDK5RAP2_140493700_123269531.fasta",
+      "five_prime_gene": "BRAF",
+      "five_prime_transcript": "ENST00000288602",
+      "five_prime_breakpoint": 140493700,
+      "three_prime_gene": "CDK5RAP2",
+      "three_prime_transcript": "ENST00000349780",
+      "three_prime_breakpoint": 123269531,
+      "fasta_sha256": "b052f8bf80a91d2dcdab213bf27023a58a18964a338dd3048c93bd28ad387c44"
+    },
+    {
+      "event_id": "EVT-P-0038194-T01-IM6-118",
+      "filename": "CDK5RAP2_BRAF_123187156_140484954.fasta",
+      "five_prime_gene": "CDK5RAP2",
+      "five_prime_transcript": "ENST00000349780",
+      "five_prime_breakpoint": 123187156,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140484954,
+      "fasta_sha256": "e87ebb6ddde8a34ad45ee3f9829aa982dc77c3eb9d160e1b0b6e5fd17273b1dc"
+    },
+    {
+      "event_id": "EVT-P-0040461-T01-IM6-119",
+      "filename": "CLIP1_BRAF_122833264_140488218.fasta",
+      "five_prime_gene": "CLIP1",
+      "five_prime_transcript": "ENST00000540338",
+      "five_prime_breakpoint": 122833264,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140488218,
+      "fasta_sha256": "dd3ea167cf8e2d5c04c809194fd8804317a39d1e2247b82d8208843ffaf9968f"
+    },
+    {
+      "event_id": "EVT-P-0007266-T02-IM6-120",
+      "filename": "CLIP1_BRAF_122767026_140495673.fasta",
+      "five_prime_gene": "CLIP1",
+      "five_prime_transcript": "ENST00000540338",
+      "five_prime_breakpoint": 122767026,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140495673,
+      "fasta_sha256": "06cc670ad70bfff48337973a0a4050deca6b42d11e96ba55308cccb56390a0a7"
+    },
+    {
+      "event_id": "EVT-P-0050196-T01-IM6-126",
+      "filename": "DBI_BRAF_120128894_140486284.fasta",
+      "five_prime_gene": "DBI",
+      "five_prime_transcript": "ENST00000542275",
+      "five_prime_breakpoint": 120128894,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140486284,
+      "fasta_sha256": "560d42a615a5f1dfd3289c1a4e455f2a211a87f7fcf6b8edd36b1534df25245c"
+    },
+    {
+      "event_id": "EVT-P-0014833-T02-IM6-128",
+      "filename": "ERC1_BRAF_1246645_140490668.fasta",
+      "five_prime_gene": "ERC1",
+      "five_prime_transcript": "ENST00000360905",
+      "five_prime_breakpoint": 1246645,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140490668,
+      "fasta_sha256": "34354b50915f978d5ffc16b23ac085a27860bc7e669be50fe189765b93702175"
+    },
+    {
+      "event_id": "EVT-P-0036680-T01-IM6-181",
+      "filename": "KLHL12_BRAF_202880970_140493984.fasta",
+      "five_prime_gene": "KLHL12",
+      "five_prime_transcript": "ENST00000367261",
+      "five_prime_breakpoint": 202880970,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140493984,
+      "fasta_sha256": "8012662c4b56175b31014342220e5d7bd82c18d2841431a046488f606b6bee6a"
+    },
+    {
+      "event_id": "EVT-P-0047833-T02-IM6-183",
+      "filename": "LRBA_BRAF_151502269_140493444.fasta",
+      "five_prime_gene": "LRBA",
+      "five_prime_transcript": "ENST00000510413",
+      "five_prime_breakpoint": 151502269,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140493444,
+      "fasta_sha256": "206fdc78cc9b7ff1f4b89f8fe510660cc25ed9e81c142922409d3545477b2258"
+    },
+    {
+      "event_id": "EVT-P-0048036-T01-IM6-199",
+      "filename": "NEO1_BRAF_73575682_140497651.fasta",
+      "five_prime_gene": "NEO1",
+      "five_prime_transcript": "ENST00000261908",
+      "five_prime_breakpoint": 73575682,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140497651,
+      "fasta_sha256": "3987d812583fee1e47144442713fc3d8fd55c2ba4e48b5d99bcf352a7e22aa9f"
+    },
+    {
+      "event_id": "EVT-P-0059002-T01-IM7-202",
+      "filename": "OSBPL7_BRAF_45890381_140491530.fasta",
+      "five_prime_gene": "OSBPL7",
+      "five_prime_transcript": "ENST00000007414",
+      "five_prime_breakpoint": 45890381,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140491530,
+      "fasta_sha256": "665b0887581c9715e0d006e24f51849f47cedce26f7b33ef7cd348d404752fa0"
+    },
+    {
+      "event_id": "EVT-P-0054958-T02-IM6-203",
+      "filename": "PAK2_BRAF_196530579_140486065.fasta",
+      "five_prime_gene": "PAK2",
+      "five_prime_transcript": "ENST00000327134",
+      "five_prime_breakpoint": 196530579,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140486065,
+      "fasta_sha256": "ed573152a10820e8c592b0c7da13453bffcb0109a1ef451784afb2189259ad9f"
+    },
+    {
+      "event_id": "EVT-P-0012884-T01-IM5-210",
+      "filename": "PWWP2A_BRAF_159539324_140495243.fasta",
+      "five_prime_gene": "PWWP2A",
+      "five_prime_transcript": "ENST00000307063",
+      "five_prime_breakpoint": 159539324,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140495243,
+      "fasta_sha256": "cf3411d2fc40b9583085c41fb2069288601e642d08dae683d920dc45fb271e5b"
+    },
+    {
+      "event_id": "EVT-P-0068260-T01-IM7-211",
+      "filename": "RBMS3_BRAF_30030473_140482707.fasta",
+      "five_prime_gene": "RBMS3",
+      "five_prime_transcript": "ENST00000383767",
+      "five_prime_breakpoint": 30030473,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140482707,
+      "fasta_sha256": "bdc4fbf952c3e8d5350b124bfc86877e1e9b08d20e4ec82d3fe0777d219bc4e5"
+    },
+    {
+      "event_id": "EVT-P-0041308-T02-IM6-213",
+      "filename": "RRBP1_BRAF_17634546_140485917.fasta",
+      "five_prime_gene": "RRBP1",
+      "five_prime_transcript": "ENST00000360807",
+      "five_prime_breakpoint": 17634546,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140485917,
+      "fasta_sha256": "10b468dc480bb4bd5f0f7ef062a985dcdc160f64ba3bfa4db37a0b099597db62"
+    },
+    {
+      "event_id": "EVT-P-0007392-T01-IM5-214",
+      "filename": "SCRIB_BRAF_144876675_140482150.fasta",
+      "five_prime_gene": "SCRIB",
+      "five_prime_transcript": "ENST00000356994",
+      "five_prime_breakpoint": 144876675,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140482150,
+      "fasta_sha256": "c134fe3d6bdbd6bf0fc6549f4d75a41f4c61756bdaa9df0d41ada4f31a2c38a5"
+    },
+    {
+      "event_id": "EVT-P-0056639-T01-IM6-215",
+      "filename": "SETBP1_BRAF_42638299_140486594.fasta",
+      "five_prime_gene": "SETBP1",
+      "five_prime_transcript": "ENST00000282030",
+      "five_prime_breakpoint": 42638299,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140486594,
+      "fasta_sha256": "07d949dee5db4aff52a64c34f60ec16a06ba43db739868da753d0869eeea24bd"
+    },
+    {
+      "event_id": "EVT-P-0002197-T01-IM3-216",
+      "filename": "BRAF_SND1_140488303_127357391.fasta",
+      "five_prime_gene": "BRAF",
+      "five_prime_transcript": "ENST00000288602",
+      "five_prime_breakpoint": 140488303,
+      "three_prime_gene": "SND1",
+      "three_prime_transcript": "ENST00000354725",
+      "three_prime_breakpoint": 127357391,
+      "fasta_sha256": "7ba4b1ac0fea2696588dd358d8102802127d6a8ab3a39344c556be0c3362cdab"
+    },
+    {
+      "event_id": "EVT-P-0007533-T01-IM5-217",
+      "filename": "SND1_BRAF_127357391_140482226.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140482226,
+      "fasta_sha256": "5123aa94bf00df126a92696087552f312c40be8d91af11cda325c093296c9ab5"
+    },
+    {
+      "event_id": "EVT-P-0004103-T01-IM5-218",
+      "filename": "SND1_BRAF_127357391_140481685.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140481685,
+      "fasta_sha256": "5123aa94bf00df126a92696087552f312c40be8d91af11cda325c093296c9ab5"
+    },
+    {
+      "event_id": "EVT-P-0048950-T01-IM6-219",
+      "filename": "SND1_BRAF_127357391_140492033.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140492033,
+      "fasta_sha256": "17fb031b0a27fc0d48ad2214547e4ead80932835d1ee0b90e24d7637d86de06b"
+    },
+    {
+      "event_id": "EVT-P-0012395-T01-IM5-220",
+      "filename": "SND1_BRAF_127357391_140493527.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140493527,
+      "fasta_sha256": "17fb031b0a27fc0d48ad2214547e4ead80932835d1ee0b90e24d7637d86de06b"
+    },
+    {
+      "event_id": "EVT-P-0029727-T01-IM6-221",
+      "filename": "SND1_BRAF_127357391_140482257.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140482257,
+      "fasta_sha256": "5123aa94bf00df126a92696087552f312c40be8d91af11cda325c093296c9ab5"
+    },
+    {
+      "event_id": "EVT-P-0025075-T01-IM6-222",
+      "filename": "SND1_BRAF_127357391_140490546.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140490546,
+      "fasta_sha256": "17fb031b0a27fc0d48ad2214547e4ead80932835d1ee0b90e24d7637d86de06b"
+    },
+    {
+      "event_id": "EVT-P-0034168-T01-IM6-223",
+      "filename": "SND1_BRAF_127357391_140489421.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140489421,
+      "fasta_sha256": "17fb031b0a27fc0d48ad2214547e4ead80932835d1ee0b90e24d7637d86de06b"
+    },
+    {
+      "event_id": "EVT-P-0008140-T01-IM5-224",
+      "filename": "SND1_BRAF_127357391_140489439.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140489439,
+      "fasta_sha256": "17fb031b0a27fc0d48ad2214547e4ead80932835d1ee0b90e24d7637d86de06b"
+    },
+    {
+      "event_id": "EVT-P-0068194-T01-IM7-225",
+      "filename": "SND1_BRAF_127357391_140489175.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140489175,
+      "fasta_sha256": "17fb031b0a27fc0d48ad2214547e4ead80932835d1ee0b90e24d7637d86de06b"
+    },
+    {
+      "event_id": "EVT-P-0001687-T01-IM3-226",
+      "filename": "SND1_BRAF_127357391_140490224.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140490224,
+      "fasta_sha256": "17fb031b0a27fc0d48ad2214547e4ead80932835d1ee0b90e24d7637d86de06b"
+    },
+    {
+      "event_id": "EVT-P-0036567-T01-IM6-227",
+      "filename": "SND1_BRAF_127357391_140493552.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140493552,
+      "fasta_sha256": "17fb031b0a27fc0d48ad2214547e4ead80932835d1ee0b90e24d7637d86de06b"
+    },
+    {
+      "event_id": "EVT-P-0002071-T02-IM5-228",
+      "filename": "SND1_BRAF_127357391_140489292.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140489292,
+      "fasta_sha256": "17fb031b0a27fc0d48ad2214547e4ead80932835d1ee0b90e24d7637d86de06b"
+    },
+    {
+      "event_id": "EVT-P-0034845-T01-IM6-229",
+      "filename": "SND1_BRAF_127357391_140489241.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140489241,
+      "fasta_sha256": "17fb031b0a27fc0d48ad2214547e4ead80932835d1ee0b90e24d7637d86de06b"
+    },
+    {
+      "event_id": "EVT-P-0009619-T01-IM5-231",
+      "filename": "SND1_BRAF_127357391_140482494.fasta",
+      "five_prime_gene": "SND1",
+      "five_prime_transcript": "ENST00000354725",
+      "five_prime_breakpoint": 127357391,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140482494,
+      "fasta_sha256": "5123aa94bf00df126a92696087552f312c40be8d91af11cda325c093296c9ab5"
+    },
+    {
+      "event_id": "EVT-P-0051214-T01-IM6-236",
+      "filename": "TMPRSS2_BRAF_42867846_140502592.fasta",
+      "five_prime_gene": "TMPRSS2",
+      "five_prime_transcript": "ENST00000398585",
+      "five_prime_breakpoint": 42867846,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140502592,
+      "fasta_sha256": "23e14e22b46e904813201eb89b87de9526861b0691ef20c92d05d79ab913edaa"
+    },
+    {
+      "event_id": "EVT-P-0022778-T01-IM6-238",
+      "filename": "TMPRSS2_BRAF_42878796_140483147.fasta",
+      "five_prime_gene": "TMPRSS2",
+      "five_prime_transcript": "ENST00000398585",
+      "five_prime_breakpoint": 42878796,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140483147,
+      "fasta_sha256": "f2b5a6d5365d902c75fabbe53407e6c14b2cd41e87c42cdd5bb4d5fd40a55755"
+    },
+    {
+      "event_id": "EVT-P-0043836-T01-IM6-239",
+      "filename": "TRA2B_BRAF_185650761_140491978.fasta",
+      "five_prime_gene": "TRA2B",
+      "five_prime_transcript": "ENST00000453386",
+      "five_prime_breakpoint": 185650761,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140491978,
+      "fasta_sha256": "5d4d476ca7d350c4578747ccf4851edb8f556a033945bac04f212d5e284d3094"
+    },
+    {
+      "event_id": "EVT-P-0008920-T01-IM5-251",
+      "filename": "ZNF207_BRAF_30687533_140485847.fasta",
+      "five_prime_gene": "ZNF207",
+      "five_prime_transcript": "ENST00000394670",
+      "five_prime_breakpoint": 30687533,
+      "three_prime_gene": "BRAF",
+      "three_prime_transcript": "ENST00000288602",
+      "three_prime_breakpoint": 140485847,
+      "fasta_sha256": "a71337e36a5d693212f5b806314d72ca1e89bb46fcacad25dbd13ddbb8af1c8b"
+    }
+  ],
+  "skipped_events": [
+    {
+      "event_id": "EVT-P-0039799-T01-IM6-4",
+      "partner_gene": "AGAP3",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0050574-T02-IM6-5",
+      "partner_gene": "AGAP3",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0042835-T02-IM6-6",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0042835-T03-IM6-7",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0050931-T01-IM6-8",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0030237-T03-IM6-9",
+      "partner_gene": "AKAP9",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0050635-T01-IM6-10",
+      "partner_gene": "AKAP9",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0023821-T01-IM6-12",
+      "partner_gene": "ATF7",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0021519-T02-IM6-13",
+      "partner_gene": "AGAP3",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0007861-T01-IM5-14",
+      "partner_gene": "AGAP3",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0009757-T01-IM5-15",
+      "partner_gene": "AGAP3",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0010945-T01-IM5-16",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0001832-T02-IM6-17",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0004477-T01-IM5-18",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0023378-T01-IM6-19",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0024227-T01-IM6-20",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0025561-T01-IM6-21",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0025561-T03-IM6-22",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0030746-T01-IM6-24",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0000913-T02-IM5-25",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0036886-T01-IM6-26",
+      "partner_gene": "AGK",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0049035-T01-IM6-85",
+      "partner_gene": "CLEC2L",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0004795-T01-IM5-87",
+      "partner_gene": "CUL1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0001988-T01-IM3-89",
+      "partner_gene": "FAM131B",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0054046-T01-IM6-93",
+      "partner_gene": "GTF2IRD1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0000828-T03-IM6-94",
+      "partner_gene": "GTF2IRD1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0003502-T01-IM5-101",
+      "partner_gene": "PJA2",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0009246-T01-IM5-103",
+      "partner_gene": "RBM33",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0015985-T03-IM6-110",
+      "partner_gene": "CAPZA2",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0005461-T02-IM5-115",
+      "partner_gene": "CDK5RAP2",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0004203-T01-IM5-116",
+      "partner_gene": "CDK5RAP2",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0039648-T03-IM6-122",
+      "partner_gene": "CUL1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0039648-T01-IM6-123",
+      "partner_gene": "CUL1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0064088-T01-IM7-124",
+      "partner_gene": "CUL1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0068173-T01-IM7-125",
+      "partner_gene": "CUL1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0047918-T02-IM6-131",
+      "partner_gene": "FAM131B",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0047918-T04-IM7-132",
+      "partner_gene": "FAM131B",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0000828-T05-IM6-135",
+      "partner_gene": "GTF2IRD1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0064310-T04-IM7-138",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0035153-T01-IM6-139",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0035153-T03-IM6-140",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0035844-T03-IM7-141",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0035844-T04-IM7-142",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0009097-T01-IM5-143",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0017693-T01-IM6-144",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0017693-T02-IM6-145",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0019127-T01-IM6-146",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0040760-T01-IM6-147",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0021127-T01-IM6-149",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0043372-T01-IM6-150",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0043874-T01-IM6-151",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0044270-T02-IM6-152",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0022404-T01-IM6-153",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0004032-T01-IM5-155",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0049925-T01-IM6-156",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0012575-T01-IM5-157",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0016557-T01-IM6-158",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0052411-T03-IM6-159",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0052411-T05-IM7-160",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0027592-T01-IM6-161",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0028611-T01-IM6-162",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0055099-T03-IM6-163",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0056952-T01-IM6-164",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0028611-T02-IM6-165",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0058584-T01-IM7-166",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0029361-T01-IM6-167",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0014191-T01-IM6-168",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0062070-T01-IM7-169",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0062963-T01-IM7-170",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0005121-T02-IM5-171",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0014381-T01-IM6-172",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0064872-T01-IM7-173",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0066022-T01-IM7-174",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0066030-T01-IM7-175",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0032982-T01-IM6-176",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0015540-T01-IM6-177",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0034117-T01-IM6-179",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0013777-T01-IM5-180",
+      "partner_gene": "KIAA1549",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0026158-T04-IM6-185",
+      "partner_gene": "MAD1L1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0026158-T01-IM6-186",
+      "partner_gene": "MAD1L1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0006601-T03-IM6-187",
+      "partner_gene": "MINDY4",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0023220-T01-IM6-188",
+      "partner_gene": "MKLN1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0047135-T01-IM6-190",
+      "partner_gene": "MKRN1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0001036-T01-IM3-191",
+      "partner_gene": "MKRN1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0035393-T02-IM6-192",
+      "partner_gene": "MKRN1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0009024-T01-IM5-193",
+      "partner_gene": "MKRN1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0031896-T02-IM6-194",
+      "partner_gene": "MKRN1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0009024-T02-IM6-195",
+      "partner_gene": "MKRN1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0013536-T01-IM5-197",
+      "partner_gene": "MKRN1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0043972-T03-IM6-200",
+      "partner_gene": "NRF1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0065446-T01-IM7-201",
+      "partner_gene": "NRF1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0008789-T01-IM5-205",
+      "partner_gene": "PHTF2",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0009694-T01-IM5-207",
+      "partner_gene": "PRKAR1B",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0008567-T01-IM5-208",
+      "partner_gene": "PRKAR2B",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0041181-T01-IM6-209",
+      "partner_gene": "PTPRZ1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0054364-T01-IM6-232",
+      "partner_gene": "SNX8",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0054430-T02-IM6-240",
+      "partner_gene": "TRIM24",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0032569-T02-IM6-241",
+      "partner_gene": "TRIM24",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0045111-T01-IM6-242",
+      "partner_gene": "TRIM24",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0066835-T01-IM7-243",
+      "partner_gene": "TRIM24",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0068451-T01-IM7-244",
+      "partner_gene": "TRIM24",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0025699-T02-IM6-245",
+      "partner_gene": "TRIM24",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0032569-T01-IM6-247",
+      "partner_gene": "TRIM24",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    },
+    {
+      "event_id": "EVT-P-0027762-T01-IM6-250",
+      "partner_gene": "ZC3HAV1",
+      "reason": "Could not resolve genomic partner breakpoint from annotation"
+    }
+  ]
+}
