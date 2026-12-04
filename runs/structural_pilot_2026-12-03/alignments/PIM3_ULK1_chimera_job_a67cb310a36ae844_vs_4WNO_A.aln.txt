@@ -1,0 +1,35 @@
+# PIM3_ULK1_chimera_job_a67cb310a36ae844_vs_4WNO_A
+# system: PIM3::ULK1
+# role: chimera
+# protein: PIM3::ULK1
+# model_id: job_a67cb310a36ae844
+# source_pdb: .domain_structure_work/predictions/set_f6b2876d27c8/job_a67cb310a36ae844/model.pdb.gz
+# template_pdb: 4WNO
+# template_chain: A
+# ligand_ids: ('A', '3RF', 401)
+# junction_model_resseq: 197
+# aligned_columns: 271, identical: 204 (75.28%)
+
+QUERY    AHLCGPGGVDHLPVKILQPAKADKESFEK-AYQVGAVLGSGGFGTVYAG-SRIADGLPVAVKHVVKERVTEWGSLGGATV
+                                 |.  |  .    ..| | |  |. |  | |  | |||| . |. . .  .| |
+TEMPLATE -----------------------TETVGKFEFSRKDLIGHGAFAVVFKGRHRAAHDLEVAVKCINKKNLAKSQTLLGK--
+
+QUERY    PLEVVLLRKVGAAGGARGVIRLLDWFERPDGFLLVLERPEPAQDLFDFITERGALDEPLARRFFAQVLAAVRHCHSCGVV
+           |. .|...        .. | |. |  .   ||.|                                   .|
+TEMPLATE --EIKILKEL----KHENIVALYDFQEMANSVYLVME-----------------------------------YC------
+
+QUERY    HRDIKDENLLVDLRSGELKLIDFGSGALLKDTVYTDFDAMRTLSEDTIRLFLQQIAGAMRLLHSKGIIHRDLKPQNILLS
+                                 .|  | | ..    ||||||||||||||||||||||||||||||||||||||||||
+TEMPLATE ------------------------NGGDLADYLH----AMRTLSEDTIRLFLQQIAGAMRLLHSKGIIHRDLKPQNILLS
+
+QUERY    NPAGRRANPNSIRVKIADFGFARYLQSNMMAATLCGSPMYMAPEVIMSQHYDGKADLWSIGTIVYQCLTGKAPFQASSPQ
+         ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+TEMPLATE NPAGRRANPNSIRVKIADFGFARYLQSNMMAATLCGSPMYMAPEVIMSQHYDGKADLWSIGTIVYQCLTGKAPFQASSPQ
+
+QUERY    DLRLFYEKNKTLVPTIPRETSAPLRQLLLALLQRNHKDRMDFDEFFHHPFLDASPSVRKSPPVPVPSYPSSGSGSSSSSS
+         |||||||||||||||||||||||||||||||||||||||||||||||||||||
+TEMPLATE DLRLFYEKNKTLVPTIPRETSAPLRQLLLALLQRNHKDRMDFDEFFHHPFLDA---------------------------
+
+QUERY    S
+
+TEMPLATE -

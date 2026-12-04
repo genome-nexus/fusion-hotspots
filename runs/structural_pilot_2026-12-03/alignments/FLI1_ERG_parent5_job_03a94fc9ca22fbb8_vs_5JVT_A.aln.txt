@@ -1,0 +1,19 @@
+# FLI1_ERG_parent5_job_03a94fc9ca22fbb8_vs_5JVT_A
+# system: FLI1::ERG
+# role: parent5
+# protein: FLI1
+# model_id: job_03a94fc9ca22fbb8
+# source_pdb: .domain_structure_work/predictions/set_f6b2876d27c8/job_03a94fc9ca22fbb8/model.pdb.gz
+# template_pdb: 5JVT
+# template_chain: A
+# dna_chains: B,C
+# junction_model_resseq: None
+# aligned_columns: 96, identical: 96 (100.00%)
+
+QUERY    ISKNTEQRPQPDPYQILGPTSSRLANPGSGQIQLWQFLLELLSDSANASCITWEGTNGEFKMTDPDEVARRWGERKSKPN
+                                      |||||||||||||||||||||||||||||||||||||||||||||||||||
+TEMPLATE -----------------------------GQIQLWQFLLELLSDSANASCITWEGTNGEFKMTDPDEVARRWGERKSKPN
+
+QUERY    MNYDKLSRALRYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPHPTESSMYKYPSDISYMPSYH
+         |||||||||||||||||||||||||||||||||||||||||||||
+TEMPLATE MNYDKLSRALRYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPHPT------------------

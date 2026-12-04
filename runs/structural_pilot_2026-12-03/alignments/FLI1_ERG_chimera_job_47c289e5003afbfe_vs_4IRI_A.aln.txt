@@ -1,0 +1,19 @@
+# FLI1_ERG_chimera_job_47c289e5003afbfe_vs_4IRI_A
+# system: FLI1::ERG
+# role: chimera
+# protein: FLI1::ERG
+# model_id: job_47c289e5003afbfe
+# source_pdb: .domain_structure_work/predictions/set_f6b2876d27c8/job_47c289e5003afbfe/model.pdb.gz
+# template_pdb: 4IRI
+# template_chain: A
+# dna_chains: B,C
+# junction_model_resseq: 98
+# aligned_columns: 94, identical: 92 (97.87%)
+
+QUERY    ISKNTEQRPQPDPYQILGPTSSRLANPGSGQIQLWQFLLELLSDSANASCITWEGTNGEFKMTDPDEVARRWGERKSKPN
+                                      ||||||||||||||||.|.||||||||||||||||||||||||||||||||
+TEMPLATE -----------------------------GQIQLWQFLLELLSDSSNSSCITWEGTNGEFKMTDPDEVARRWGERKSKPN
+
+QUERY    MNYDKLSRALRYYYDKNIYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPHPPESSLYKYPSDLPYMGSYH
+         |||||||||||       ||||||||||||||||||||||||||||||||
+TEMPLATE MNYDKLSRALR-------YYYDKNIMTKVHGKRYAYKFDFHGIAQALQPH--------------------

@@ -1,0 +1,8 @@
+duplex_id	class	core_motif	fwd_5to3	rev_5to3	length_bp	evidence
+pos_4IRI_12bp_GGAA	positive_high_affinity	ACCGGAAGT	GACCGGAAGTGG	CCACTTCCGGTC	12	Crystal template 4IRI (Regan et al., PNAS 2013); canonical Class I ETS high-affinity consensus (Kd ~1-5 nM).
+pos_5JVT_11bp_GGAA	positive_high_affinity	ACCGGAAGT	GACCGGAAGTG	CACTTCCGGTC	11	Crystal template 5JVT (human FLI1 ETS-DNA complex); canonical high-affinity GGAA duplex.
+weak_GGAT_12bp	weak_point_mutant	ACCGGATGT	GACCGGATGTGG	CCACATCCGGTC	12	A->T substitution at GGAA pos +4 (disrupts alpha3 Tyr354/341 contact); ~10-30x weaker binding in Wei et al. (Cell 2010) / Hollenhorst et al. PBMs.
+weak_GGTA_12bp	weak_point_mutant	ACCGGTAGT	GACCGGTAGTGG	CCACTACCGGTC	12	A->T substitution at GGAA pos +3; severe reduction in Class I ETS affinity.
+nonbind_GTAA_12bp	nonbinding_core_mutant	ACCGTAAGT	GACCGTAAGTGG	CCACTTACGGTC	12	G->T substitution at invariant GGAA pos +2; abolishes conserved alpha3 Arg350/337 bidentate H-bond to G6 O6/N7 (>100x loss).
+neg_scrambled_12bp	nonbinding_control	none	GACTCAGTCAGG	CCTGACTGAGTC	12	GC-matched (58.3% GC) scrambled 12-mer lacking any GGA/TCC core.
+neg_ATrich_12bp	nonbinding_control	none	GATATTAATATC	GATATTAATATC	12	AT-rich (16.7% GC) non-ETS control duplex to test non-specific electrostatic DNA docking.

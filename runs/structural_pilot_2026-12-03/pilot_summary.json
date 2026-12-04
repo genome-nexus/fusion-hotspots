@@ -1,0 +1,2519 @@
+{
+  "inventory": {
+    "n_local_coordinate_files": 71,
+    "n_manifest_models": 71,
+    "n_pr160_chimeras": 27,
+    "n_pr160_kinase_chimeras": 1,
+    "pr160_kinase_fusions": [
+      "PIM3::ULK1"
+    ],
+    "n_pr1_upstream_kinase_hits": 112,
+    "top_unmodeled_pr1_clean_kinase_hits": [
+      {
+        "fusion": "ERBB3::EGFR",
+        "pfam_family": "PF07714",
+        "n_samples": 104,
+        "tier": "likely_intact"
+      },
+      {
+        "fusion": "MAP4K4::MINK1",
+        "pfam_family": "PF00069",
+        "n_samples": 70,
+        "tier": "likely_intact"
+      },
+      {
+        "fusion": "PRKAA2::PRKAA1",
+        "pfam_family": "PF00069",
+        "n_samples": 48,
+        "tier": "likely_intact"
+      },
+      {
+        "fusion": "RPS6KA2::RPS6KA1",
+        "pfam_family": "PF00069",
+        "n_samples": 44,
+        "tier": "likely_intact"
+      },
+      {
+        "fusion": "EGFR::ERBB3",
+        "pfam_family": "PF07714",
+        "n_samples": 43,
+        "tier": "likely_intact"
+      },
+      {
+        "fusion": "PIM1::PIM3",
+        "pfam_family": "PF00069",
+        "n_samples": 38,
+        "tier": "likely_intact"
+      },
+      {
+        "fusion": "MAST1::MAST2",
+        "pfam_family": "PF00069",
+        "n_samples": 24,
+        "tier": "likely_intact"
+      },
+      {
+        "fusion": "MAPK12::MAPK11",
+        "pfam_family": "PF00069",
+        "n_samples": 22,
+        "tier": "likely_intact"
+      },
+      {
+        "fusion": "RPS6KA1::RPS6KA2",
+        "pfam_family": "PF00069",
+        "n_samples": 15,
+        "tier": "likely_intact"
+      },
+      {
+        "fusion": "YES1::FYN",
+        "pfam_family": "PF07714",
+        "n_samples": 14,
+        "tier": "likely_intact"
+      }
+    ]
+  },
+  "LPO::MPO": [
+    {
+      "system": "LPO::MPO",
+      "role": "chimera",
+      "protein": "LPO::MPO",
+      "model_id": "job_00c5c3adbcd93664",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_00c5c3adbcd93664/model.pdb.gz",
+      "model_length": 605,
+      "junction_model_resseq": 262,
+      "template_pdb": "5MFA",
+      "template_chain": "A",
+      "template_label": "human_proMPO_1.20A",
+      "ligand_or_dna_chains": "HEM:A:812, CA:A:813",
+      "n_aligned": 586,
+      "seq_identity_pct": 81.57,
+      "global_ca_rmsd_A": 2.235,
+      "pocket_n_res": 77,
+      "pocket_ca_rmsd_A": 0.471,
+      "pocket_heavy_atom_rmsd_A": 0.971,
+      "pocket_heavy_atoms_n": 622,
+      "ca_loop_mean_ca_shift_A": 0.638,
+      "ca_loop_mean_O_to_CA_A": 2.524,
+      "clashes_hem_all_lt2A": {
+        "n_clashing_atom_pairs": 9,
+        "n_clashing_residues": 4,
+        "clashing_resseqs": [
+          118,
+          359,
+          362,
+          450
+        ],
+        "min_heavy_atom_dist_A": 0.667,
+        "min_dist_pair": "R450:NH2->A:HEM812:CBA"
+      },
+      "clashes_hem_noncov_lt2A": {
+        "n_clashing_atom_pairs": 7,
+        "n_clashing_residues": 2,
+        "clashing_resseqs": [
+          359,
+          450
+        ],
+        "min_heavy_atom_dist_A": 0.667,
+        "min_dist_pair": "R450:NH2->A:HEM812:CBA"
+      },
+      "junction_ca_to_FE_A": 17.348,
+      "junction_min_to_HEM_A": 12.559,
+      "key_residues": {
+        "proximal_His": {
+          "model_res": "H362",
+          "template_res": "H502",
+          "origin": "MPO_3p",
+          "plddt": 94.69,
+          "ca_shift_A": 0.333,
+          "atom_to_FE_model_A": 1.594,
+          "atom_to_FE_template_A": 2.102,
+          "min_to_HEM_model_A": 1.594,
+          "min_to_HEM_template_A": 2.102
+        },
+        "distal_His": {
+          "model_res": "H119",
+          "template_res": "H261",
+          "origin": "LPO_5p",
+          "plddt": 95.44,
+          "ca_shift_A": 0.607,
+          "atom_to_FE_model_A": 5.662,
+          "atom_to_FE_template_A": 5.672,
+          "min_to_HEM_model_A": 5.353,
+          "min_to_HEM_template_A": 5.305
+        },
+        "distal_Gln": {
+          "model_res": "Q115",
+          "template_res": "Q257",
+          "origin": "LPO_5p",
+          "plddt": 97.0,
+          "ca_shift_A": 0.287,
+          "atom_to_FE_model_A": 5.358,
+          "atom_to_FE_template_A": 5.094,
+          "min_to_HEM_model_A": 3.005,
+          "min_to_HEM_template_A": 3.217
+        },
+        "distal_Arg": {
+          "model_res": "R265",
+          "template_res": "R405",
+          "origin": "MPO_3p",
+          "plddt": 90.06,
+          "ca_shift_A": 0.907,
+          "atom_to_FE_model_A": 7.798,
+          "atom_to_FE_template_A": 7.92,
+          "min_to_HEM_model_A": 4.081,
+          "min_to_HEM_template_A": 3.364
+        },
+        "ester_Asp": {
+          "model_res": "D118",
+          "template_res": "D260",
+          "origin": "LPO_5p",
+          "plddt": 96.31,
+          "ca_shift_A": 0.424,
+          "atom_to_FE_model_A": 6.576,
+          "atom_to_FE_template_A": 6.04,
+          "min_to_HEM_model_A": 1.484,
+          "min_to_HEM_template_A": 1.584
+        },
+        "ester_Glu": {
+          "model_res": "E268",
+          "template_res": "E408",
+          "origin": "MPO_3p",
+          "plddt": 93.19,
+          "ca_shift_A": 0.984,
+          "atom_to_FE_model_A": 6.88,
+          "atom_to_FE_template_A": 6.267,
+          "min_to_HEM_model_A": 2.947,
+          "min_to_HEM_template_A": 1.419
+        },
+        "sulfonium_Met_or_LPO_Gln": {
+          "model_res": "M269",
+          "template_res": "M409",
+          "origin": "MPO_3p",
+          "plddt": 94.75,
+          "ca_shift_A": 1.002,
+          "atom_to_FE_model_A": 8.616,
+          "atom_to_FE_template_A": 8.228,
+          "min_to_HEM_model_A": 2.135,
+          "min_to_HEM_template_A": 1.741
+        }
+      },
+      "alignment_file": "alignments/LPO_MPO_chimera_job_00c5c3adbcd93664_vs_5MFA_A.aln.txt",
+      "mapping_file": "mappings/LPO_MPO_chimera_job_00c5c3adbcd93664_vs_5MFA_A.mapping.tsv"
+    },
+    {
+      "system": "LPO::MPO",
+      "role": "parent5",
+      "protein": "LPO",
+      "model_id": "job_fe3b0ecb1dda3597",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_fe3b0ecb1dda3597/model.pdb.gz",
+      "model_length": 605,
+      "junction_model_resseq": null,
+      "template_pdb": "5MFA",
+      "template_chain": "A",
+      "template_label": "human_proMPO_1.20A",
+      "ligand_or_dna_chains": "HEM:A:812, CA:A:813",
+      "n_aligned": 584,
+      "seq_identity_pct": 57.19,
+      "global_ca_rmsd_A": 2.106,
+      "pocket_n_res": 77,
+      "pocket_ca_rmsd_A": 0.567,
+      "pocket_heavy_atom_rmsd_A": 1.02,
+      "pocket_heavy_atoms_n": 550,
+      "ca_loop_mean_ca_shift_A": 0.598,
+      "ca_loop_mean_O_to_CA_A": 2.552,
+      "clashes_hem_all_lt2A": {
+        "n_clashing_atom_pairs": 8,
+        "n_clashing_residues": 4,
+        "clashing_resseqs": [
+          118,
+          358,
+          361,
+          450
+        ],
+        "min_heavy_atom_dist_A": 1.048,
+        "min_dist_pair": "R358:NH1->A:HEM812:CHA"
+      },
+      "clashes_hem_noncov_lt2A": {
+        "n_clashing_atom_pairs": 6,
+        "n_clashing_residues": 2,
+        "clashing_resseqs": [
+          358,
+          450
+        ],
+        "min_heavy_atom_dist_A": 1.048,
+        "min_dist_pair": "R358:NH1->A:HEM812:CHA"
+      },
+      "junction_ca_to_FE_A": null,
+      "junction_min_to_HEM_A": null,
+      "key_residues": {
+        "proximal_His": {
+          "model_res": "H361",
+          "template_res": "H502",
+          "origin": null,
+          "plddt": 94.06,
+          "ca_shift_A": 0.376,
+          "atom_to_FE_model_A": 1.639,
+          "atom_to_FE_template_A": 2.102,
+          "min_to_HEM_model_A": 1.639,
+          "min_to_HEM_template_A": 2.102
+        },
+        "distal_His": {
+          "model_res": "H119",
+          "template_res": "H261",
+          "origin": null,
+          "plddt": 95.88,
+          "ca_shift_A": 0.485,
+          "atom_to_FE_model_A": 5.913,
+          "atom_to_FE_template_A": 5.672,
+          "min_to_HEM_model_A": 5.467,
+          "min_to_HEM_template_A": 5.305
+        },
+        "distal_Gln": {
+          "model_res": "Q115",
+          "template_res": "Q257",
+          "origin": null,
+          "plddt": 95.5,
+          "ca_shift_A": 0.484,
+          "atom_to_FE_model_A": 5.784,
+          "atom_to_FE_template_A": 5.094,
+          "min_to_HEM_model_A": 3.147,
+          "min_to_HEM_template_A": 3.217
+        },
+        "distal_Arg": {
+          "model_res": "R265",
+          "template_res": "R405",
+          "origin": null,
+          "plddt": 91.12,
+          "ca_shift_A": 0.627,
+          "atom_to_FE_model_A": 7.859,
+          "atom_to_FE_template_A": 7.92,
+          "min_to_HEM_model_A": 3.802,
+          "min_to_HEM_template_A": 3.364
+        },
+        "ester_Asp": {
+          "model_res": "D118",
+          "template_res": "D260",
+          "origin": null,
+          "plddt": 96.31,
+          "ca_shift_A": 0.199,
+          "atom_to_FE_model_A": 6.678,
+          "atom_to_FE_template_A": 6.04,
+          "min_to_HEM_model_A": 1.76,
+          "min_to_HEM_template_A": 1.584
+        },
+        "ester_Glu": {
+          "model_res": "E268",
+          "template_res": "E408",
+          "origin": null,
+          "plddt": 92.06,
+          "ca_shift_A": 0.994,
+          "atom_to_FE_model_A": 6.885,
+          "atom_to_FE_template_A": 6.267,
+          "min_to_HEM_model_A": 3.197,
+          "min_to_HEM_template_A": 1.419
+        },
+        "sulfonium_Met_or_LPO_Gln": {
+          "model_res": "H269",
+          "template_res": "M409",
+          "origin": null,
+          "plddt": 93.56,
+          "ca_shift_A": 1.058,
+          "atom_to_FE_model_A": 7.985,
+          "atom_to_FE_template_A": 8.228,
+          "min_to_HEM_model_A": 2.743,
+          "min_to_HEM_template_A": 1.741
+        }
+      },
+      "alignment_file": "alignments/LPO_MPO_parent5_job_fe3b0ecb1dda3597_vs_5MFA_A.aln.txt",
+      "mapping_file": "mappings/LPO_MPO_parent5_job_fe3b0ecb1dda3597_vs_5MFA_A.mapping.tsv"
+    },
+    {
+      "system": "LPO::MPO",
+      "role": "parent3",
+      "protein": "MPO",
+      "model_id": "job_0fc9e48fd4c19caf",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_0fc9e48fd4c19caf/model.pdb.gz",
+      "model_length": 603,
+      "junction_model_resseq": null,
+      "template_pdb": "5MFA",
+      "template_chain": "A",
+      "template_label": "human_proMPO_1.20A",
+      "ligand_or_dna_chains": "HEM:A:812, CA:A:813",
+      "n_aligned": 587,
+      "seq_identity_pct": 100.0,
+      "global_ca_rmsd_A": 1.41,
+      "pocket_n_res": 77,
+      "pocket_ca_rmsd_A": 0.392,
+      "pocket_heavy_atom_rmsd_A": 0.902,
+      "pocket_heavy_atoms_n": 655,
+      "ca_loop_mean_ca_shift_A": 0.578,
+      "ca_loop_mean_O_to_CA_A": 2.483,
+      "clashes_hem_all_lt2A": {
+        "n_clashing_atom_pairs": 8,
+        "n_clashing_residues": 4,
+        "clashing_resseqs": [
+          118,
+          357,
+          360,
+          448
+        ],
+        "min_heavy_atom_dist_A": 0.974,
+        "min_dist_pair": "R357:NH1->A:HEM812:CHA"
+      },
+      "clashes_hem_noncov_lt2A": {
+        "n_clashing_atom_pairs": 5,
+        "n_clashing_residues": 2,
+        "clashing_resseqs": [
+          357,
+          448
+        ],
+        "min_heavy_atom_dist_A": 0.974,
+        "min_dist_pair": "R357:NH1->A:HEM812:CHA"
+      },
+      "junction_ca_to_FE_A": null,
+      "junction_min_to_HEM_A": null,
+      "key_residues": {
+        "proximal_His": {
+          "model_res": "H360",
+          "template_res": "H502",
+          "origin": null,
+          "plddt": 96.06,
+          "ca_shift_A": 0.271,
+          "atom_to_FE_model_A": 1.585,
+          "atom_to_FE_template_A": 2.102,
+          "min_to_HEM_model_A": 1.585,
+          "min_to_HEM_template_A": 2.102
+        },
+        "distal_His": {
+          "model_res": "H119",
+          "template_res": "H261",
+          "origin": null,
+          "plddt": 96.06,
+          "ca_shift_A": 0.624,
+          "atom_to_FE_model_A": 5.612,
+          "atom_to_FE_template_A": 5.672,
+          "min_to_HEM_model_A": 5.338,
+          "min_to_HEM_template_A": 5.305
+        },
+        "distal_Gln": {
+          "model_res": "Q115",
+          "template_res": "Q257",
+          "origin": null,
+          "plddt": 97.06,
+          "ca_shift_A": 0.444,
+          "atom_to_FE_model_A": 5.575,
+          "atom_to_FE_template_A": 5.094,
+          "min_to_HEM_model_A": 2.67,
+          "min_to_HEM_template_A": 3.217
+        },
+        "distal_Arg": {
+          "model_res": "R263",
+          "template_res": "R405",
+          "origin": null,
+          "plddt": 94.06,
+          "ca_shift_A": 0.489,
+          "atom_to_FE_model_A": 7.776,
+          "atom_to_FE_template_A": 7.92,
+          "min_to_HEM_model_A": 3.7,
+          "min_to_HEM_template_A": 3.364
+        },
+        "ester_Asp": {
+          "model_res": "D118",
+          "template_res": "D260",
+          "origin": null,
+          "plddt": 96.19,
+          "ca_shift_A": 0.489,
+          "atom_to_FE_model_A": 6.561,
+          "atom_to_FE_template_A": 6.04,
+          "min_to_HEM_model_A": 1.446,
+          "min_to_HEM_template_A": 1.584
+        },
+        "ester_Glu": {
+          "model_res": "E266",
+          "template_res": "E408",
+          "origin": null,
+          "plddt": 95.38,
+          "ca_shift_A": 0.575,
+          "atom_to_FE_model_A": 6.439,
+          "atom_to_FE_template_A": 6.267,
+          "min_to_HEM_model_A": 2.407,
+          "min_to_HEM_template_A": 1.419
+        },
+        "sulfonium_Met_or_LPO_Gln": {
+          "model_res": "M267",
+          "template_res": "M409",
+          "origin": null,
+          "plddt": 95.62,
+          "ca_shift_A": 0.747,
+          "atom_to_FE_model_A": 8.638,
+          "atom_to_FE_template_A": 8.228,
+          "min_to_HEM_model_A": 2.009,
+          "min_to_HEM_template_A": 1.741
+        }
+      },
+      "alignment_file": "alignments/LPO_MPO_parent3_job_0fc9e48fd4c19caf_vs_5MFA_A.aln.txt",
+      "mapping_file": "mappings/LPO_MPO_parent3_job_0fc9e48fd4c19caf_vs_5MFA_A.mapping.tsv"
+    },
+    {
+      "system": "LPO::MPO",
+      "role": "chimera",
+      "protein": "LPO::MPO",
+      "model_id": "job_00c5c3adbcd93664",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_00c5c3adbcd93664/model.pdb.gz",
+      "model_length": 605,
+      "junction_model_resseq": 262,
+      "template_pdb": "2R5L",
+      "template_chain": "A",
+      "template_label": "bovine_LPO_2.40A",
+      "ligand_or_dna_chains": "HEM:A:618, CA:A:607",
+      "n_aligned": 593,
+      "seq_identity_pct": 68.8,
+      "global_ca_rmsd_A": 2.55,
+      "pocket_n_res": 78,
+      "pocket_ca_rmsd_A": 1.365,
+      "pocket_heavy_atom_rmsd_A": 1.583,
+      "pocket_heavy_atoms_n": 560,
+      "ca_loop_mean_ca_shift_A": 0.454,
+      "ca_loop_mean_O_to_CA_A": 2.496,
+      "clashes_hem_all_lt2A": {
+        "n_clashing_atom_pairs": 10,
+        "n_clashing_residues": 5,
+        "clashing_resseqs": [
+          118,
+          122,
+          359,
+          362,
+          450
+        ],
+        "min_heavy_atom_dist_A": 0.317,
+        "min_dist_pair": "R450:NE->A:HEM618:O2A"
+      },
+      "clashes_hem_noncov_lt2A": {
+        "n_clashing_atom_pairs": 8,
+        "n_clashing_residues": 3,
+        "clashing_resseqs": [
+          122,
+          359,
+          450
+        ],
+        "min_heavy_atom_dist_A": 0.317,
+        "min_dist_pair": "R450:NE->A:HEM618:O2A"
+      },
+      "junction_ca_to_FE_A": 17.106,
+      "junction_min_to_HEM_A": 12.955,
+      "key_residues": {
+        "proximal_His": {
+          "model_res": "H362",
+          "template_res": "H351",
+          "origin": "MPO_3p",
+          "plddt": 94.69,
+          "ca_shift_A": 0.139,
+          "atom_to_FE_model_A": 1.834,
+          "atom_to_FE_template_A": 2.144,
+          "min_to_HEM_model_A": 1.834,
+          "min_to_HEM_template_A": 2.144
+        },
+        "distal_His": {
+          "model_res": "H119",
+          "template_res": "H109",
+          "origin": "LPO_5p",
+          "plddt": 95.44,
+          "ca_shift_A": 0.221,
+          "atom_to_FE_model_A": 5.385,
+          "atom_to_FE_template_A": 5.265,
+          "min_to_HEM_model_A": 5.385,
+          "min_to_HEM_template_A": 5.201
+        },
+        "distal_Gln": {
+          "model_res": "Q115",
+          "template_res": "Q105",
+          "origin": "LPO_5p",
+          "plddt": 97.0,
+          "ca_shift_A": 0.244,
+          "atom_to_FE_model_A": 4.92,
+          "atom_to_FE_template_A": 4.314,
+          "min_to_HEM_model_A": 3.405,
+          "min_to_HEM_template_A": 3.083
+        },
+        "distal_Arg": {
+          "model_res": "R265",
+          "template_res": "R255",
+          "origin": "MPO_3p",
+          "plddt": 90.06,
+          "ca_shift_A": 1.056,
+          "atom_to_FE_model_A": 7.682,
+          "atom_to_FE_template_A": 8.03,
+          "min_to_HEM_model_A": 4.117,
+          "min_to_HEM_template_A": 3.447
+        },
+        "ester_Asp": {
+          "model_res": "D118",
+          "template_res": "D108",
+          "origin": "LPO_5p",
+          "plddt": 96.31,
+          "ca_shift_A": 0.443,
+          "atom_to_FE_model_A": 6.704,
+          "atom_to_FE_template_A": 6.06,
+          "min_to_HEM_model_A": 1.666,
+          "min_to_HEM_template_A": 1.573
+        },
+        "ester_Glu": {
+          "model_res": "E268",
+          "template_res": "E258",
+          "origin": "MPO_3p",
+          "plddt": 93.19,
+          "ca_shift_A": 1.374,
+          "atom_to_FE_model_A": 6.604,
+          "atom_to_FE_template_A": 5.947,
+          "min_to_HEM_model_A": 3.711,
+          "min_to_HEM_template_A": 1.545
+        },
+        "sulfonium_Met_or_LPO_Gln": {
+          "model_res": "M269",
+          "template_res": "Q259",
+          "origin": "MPO_3p",
+          "plddt": 94.75,
+          "ca_shift_A": 1.355,
+          "atom_to_FE_model_A": 8.191,
+          "atom_to_FE_template_A": 8.874,
+          "min_to_HEM_model_A": 3.615,
+          "min_to_HEM_template_A": 3.904
+        }
+      },
+      "alignment_file": "alignments/LPO_MPO_chimera_job_00c5c3adbcd93664_vs_2R5L_A.aln.txt",
+      "mapping_file": "mappings/LPO_MPO_chimera_job_00c5c3adbcd93664_vs_2R5L_A.mapping.tsv"
+    },
+    {
+      "system": "LPO::MPO",
+      "role": "parent5",
+      "protein": "LPO",
+      "model_id": "job_fe3b0ecb1dda3597",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_fe3b0ecb1dda3597/model.pdb.gz",
+      "model_length": 605,
+      "junction_model_resseq": null,
+      "template_pdb": "2R5L",
+      "template_chain": "A",
+      "template_label": "bovine_LPO_2.40A",
+      "ligand_or_dna_chains": "HEM:A:618, CA:A:607",
+      "n_aligned": 595,
+      "seq_identity_pct": 84.2,
+      "global_ca_rmsd_A": 2.551,
+      "pocket_n_res": 78,
+      "pocket_ca_rmsd_A": 1.328,
+      "pocket_heavy_atom_rmsd_A": 1.984,
+      "pocket_heavy_atoms_n": 631,
+      "ca_loop_mean_ca_shift_A": 0.369,
+      "ca_loop_mean_O_to_CA_A": 2.574,
+      "clashes_hem_all_lt2A": {
+        "n_clashing_atom_pairs": 7,
+        "n_clashing_residues": 4,
+        "clashing_resseqs": [
+          118,
+          358,
+          361,
+          450
+        ],
+        "min_heavy_atom_dist_A": 0.633,
+        "min_dist_pair": "R450:NH2->A:HEM618:CGA"
+      },
+      "clashes_hem_noncov_lt2A": {
+        "n_clashing_atom_pairs": 5,
+        "n_clashing_residues": 2,
+        "clashing_resseqs": [
+          358,
+          450
+        ],
+        "min_heavy_atom_dist_A": 0.633,
+        "min_dist_pair": "R450:NH2->A:HEM618:CGA"
+      },
+      "junction_ca_to_FE_A": null,
+      "junction_min_to_HEM_A": null,
+      "key_residues": {
+        "proximal_His": {
+          "model_res": "H361",
+          "template_res": "H351",
+          "origin": null,
+          "plddt": 94.06,
+          "ca_shift_A": 0.359,
+          "atom_to_FE_model_A": 1.854,
+          "atom_to_FE_template_A": 2.144,
+          "min_to_HEM_model_A": 1.854,
+          "min_to_HEM_template_A": 2.144
+        },
+        "distal_His": {
+          "model_res": "H119",
+          "template_res": "H109",
+          "origin": null,
+          "plddt": 95.88,
+          "ca_shift_A": 0.43,
+          "atom_to_FE_model_A": 5.617,
+          "atom_to_FE_template_A": 5.265,
+          "min_to_HEM_model_A": 5.617,
+          "min_to_HEM_template_A": 5.201
+        },
+        "distal_Gln": {
+          "model_res": "Q115",
+          "template_res": "Q105",
+          "origin": null,
+          "plddt": 95.5,
+          "ca_shift_A": 0.22,
+          "atom_to_FE_model_A": 5.334,
+          "atom_to_FE_template_A": 4.314,
+          "min_to_HEM_model_A": 3.411,
+          "min_to_HEM_template_A": 3.083
+        },
+        "distal_Arg": {
+          "model_res": "R265",
+          "template_res": "R255",
+          "origin": null,
+          "plddt": 91.12,
+          "ca_shift_A": 0.825,
+          "atom_to_FE_model_A": 7.769,
+          "atom_to_FE_template_A": 8.03,
+          "min_to_HEM_model_A": 3.85,
+          "min_to_HEM_template_A": 3.447
+        },
+        "ester_Asp": {
+          "model_res": "D118",
+          "template_res": "D108",
+          "origin": null,
+          "plddt": 96.31,
+          "ca_shift_A": 0.321,
+          "atom_to_FE_model_A": 6.792,
+          "atom_to_FE_template_A": 6.06,
+          "min_to_HEM_model_A": 1.949,
+          "min_to_HEM_template_A": 1.573
+        },
+        "ester_Glu": {
+          "model_res": "E268",
+          "template_res": "E258",
+          "origin": null,
+          "plddt": 92.06,
+          "ca_shift_A": 1.272,
+          "atom_to_FE_model_A": 6.667,
+          "atom_to_FE_template_A": 5.947,
+          "min_to_HEM_model_A": 3.445,
+          "min_to_HEM_template_A": 1.545
+        },
+        "sulfonium_Met_or_LPO_Gln": {
+          "model_res": "H269",
+          "template_res": "Q259",
+          "origin": null,
+          "plddt": 93.56,
+          "ca_shift_A": 1.121,
+          "atom_to_FE_model_A": 7.53,
+          "atom_to_FE_template_A": 8.874,
+          "min_to_HEM_model_A": 4.261,
+          "min_to_HEM_template_A": 3.904
+        }
+      },
+      "alignment_file": "alignments/LPO_MPO_parent5_job_fe3b0ecb1dda3597_vs_2R5L_A.aln.txt",
+      "mapping_file": "mappings/LPO_MPO_parent5_job_fe3b0ecb1dda3597_vs_2R5L_A.mapping.tsv"
+    },
+    {
+      "system": "LPO::MPO",
+      "role": "parent3",
+      "protein": "MPO",
+      "model_id": "job_0fc9e48fd4c19caf",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_0fc9e48fd4c19caf/model.pdb.gz",
+      "model_length": 603,
+      "junction_model_resseq": null,
+      "template_pdb": "2R5L",
+      "template_chain": "A",
+      "template_label": "bovine_LPO_2.40A",
+      "ligand_or_dna_chains": "HEM:A:618, CA:A:607",
+      "n_aligned": 590,
+      "seq_identity_pct": 56.78,
+      "global_ca_rmsd_A": 2.649,
+      "pocket_n_res": 78,
+      "pocket_ca_rmsd_A": 1.333,
+      "pocket_heavy_atom_rmsd_A": 1.556,
+      "pocket_heavy_atoms_n": 548,
+      "ca_loop_mean_ca_shift_A": 0.609,
+      "ca_loop_mean_O_to_CA_A": 2.471,
+      "clashes_hem_all_lt2A": {
+        "n_clashing_atom_pairs": 8,
+        "n_clashing_residues": 5,
+        "clashing_resseqs": [
+          118,
+          122,
+          357,
+          360,
+          448
+        ],
+        "min_heavy_atom_dist_A": 0.769,
+        "min_dist_pair": "R448:NH2->A:HEM618:O2A"
+      },
+      "clashes_hem_noncov_lt2A": {
+        "n_clashing_atom_pairs": 6,
+        "n_clashing_residues": 3,
+        "clashing_resseqs": [
+          122,
+          357,
+          448
+        ],
+        "min_heavy_atom_dist_A": 0.769,
+        "min_dist_pair": "R448:NH2->A:HEM618:O2A"
+      },
+      "junction_ca_to_FE_A": null,
+      "junction_min_to_HEM_A": null,
+      "key_residues": {
+        "proximal_His": {
+          "model_res": "H360",
+          "template_res": "H351",
+          "origin": null,
+          "plddt": 96.06,
+          "ca_shift_A": 0.212,
+          "atom_to_FE_model_A": 1.814,
+          "atom_to_FE_template_A": 2.144,
+          "min_to_HEM_model_A": 1.814,
+          "min_to_HEM_template_A": 2.144
+        },
+        "distal_His": {
+          "model_res": "H119",
+          "template_res": "H109",
+          "origin": null,
+          "plddt": 96.06,
+          "ca_shift_A": 0.254,
+          "atom_to_FE_model_A": 5.327,
+          "atom_to_FE_template_A": 5.265,
+          "min_to_HEM_model_A": 5.327,
+          "min_to_HEM_template_A": 5.201
+        },
+        "distal_Gln": {
+          "model_res": "Q115",
+          "template_res": "Q105",
+          "origin": null,
+          "plddt": 97.06,
+          "ca_shift_A": 0.448,
+          "atom_to_FE_model_A": 5.136,
+          "atom_to_FE_template_A": 4.314,
+          "min_to_HEM_model_A": 2.751,
+          "min_to_HEM_template_A": 3.083
+        },
+        "distal_Arg": {
+          "model_res": "R263",
+          "template_res": "R255",
+          "origin": null,
+          "plddt": 94.06,
+          "ca_shift_A": 0.663,
+          "atom_to_FE_model_A": 7.655,
+          "atom_to_FE_template_A": 8.03,
+          "min_to_HEM_model_A": 3.762,
+          "min_to_HEM_template_A": 3.447
+        },
+        "ester_Asp": {
+          "model_res": "D118",
+          "template_res": "D108",
+          "origin": null,
+          "plddt": 96.19,
+          "ca_shift_A": 0.567,
+          "atom_to_FE_model_A": 6.686,
+          "atom_to_FE_template_A": 6.06,
+          "min_to_HEM_model_A": 1.619,
+          "min_to_HEM_template_A": 1.573
+        },
+        "ester_Glu": {
+          "model_res": "E266",
+          "template_res": "E258",
+          "origin": null,
+          "plddt": 95.38,
+          "ca_shift_A": 0.963,
+          "atom_to_FE_model_A": 6.143,
+          "atom_to_FE_template_A": 5.947,
+          "min_to_HEM_model_A": 3.139,
+          "min_to_HEM_template_A": 1.545
+        },
+        "sulfonium_Met_or_LPO_Gln": {
+          "model_res": "M267",
+          "template_res": "Q259",
+          "origin": null,
+          "plddt": 95.62,
+          "ca_shift_A": 1.081,
+          "atom_to_FE_model_A": 8.221,
+          "atom_to_FE_template_A": 8.874,
+          "min_to_HEM_model_A": 3.319,
+          "min_to_HEM_template_A": 3.904
+        }
+      },
+      "alignment_file": "alignments/LPO_MPO_parent3_job_0fc9e48fd4c19caf_vs_2R5L_A.aln.txt",
+      "mapping_file": "mappings/LPO_MPO_parent3_job_0fc9e48fd4c19caf_vs_2R5L_A.mapping.tsv"
+    }
+  ],
+  "PIM3::ULK1": [
+    {
+      "system": "PIM3::ULK1",
+      "role": "chimera",
+      "protein": "PIM3::ULK1",
+      "model_id": "job_a67cb310a36ae844",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_a67cb310a36ae844/model.pdb.gz",
+      "model_length": 399,
+      "junction_model_resseq": 197,
+      "template_pdb": "1YXT",
+      "template_chain": "A",
+      "template_label": "human_PIM1_AMPPNP_2.00A",
+      "ligand_or_dna_chains": "ANP:A:322",
+      "n_aligned": 270,
+      "seq_identity_pct": 56.67,
+      "global_ca_rmsd_A": 15.71,
+      "nlobe_ca_rmsd_A": 1.44,
+      "clobe_ca_rmsd_A": 17.404,
+      "pocket_n_res": 57,
+      "pocket_ca_rmsd_A": 4.189,
+      "pocket_heavy_atom_rmsd_A": 3.436,
+      "pocket_heavy_atoms_n": 417,
+      "ploop_mean_ca_shift_A": 1.724,
+      "hinge_mean_ca_shift_A": 0.87,
+      "lys_glu_salt_bridge_model_A": 2.875,
+      "lys_glu_salt_bridge_template_A": 2.894,
+      "clashes_lig_lt2A": {
+        "n_clashing_atom_pairs": 0,
+        "n_clashing_residues": 0,
+        "clashing_resseqs": [],
+        "min_heavy_atom_dist_A": 2.18,
+        "min_dist_pair": "D180:OD2->A:ANP322:O2G"
+      },
+      "junction_min_to_lig_A": 12.459,
+      "motifs": {
+        "VAIK_Lys": {
+          "mapped": true,
+          "model_res": "K60",
+          "template_res": "K67",
+          "origin": "PIM3_5p",
+          "plddt": 95.94,
+          "ca_shift_pocket_A": 0.399,
+          "ca_shift_global_A": 1.902
+        },
+        "alphaC_Glu": {
+          "mapped": true,
+          "model_res": "E81",
+          "template_res": "E89",
+          "origin": "PIM3_5p",
+          "plddt": 94.75,
+          "ca_shift_pocket_A": 1.766,
+          "ca_shift_global_A": 8.312
+        },
+        "gatekeeper": {
+          "mapped": true,
+          "model_res": "L114",
+          "template_res": "L120",
+          "origin": "PIM3_5p",
+          "plddt": 96.31,
+          "ca_shift_pocket_A": 0.509,
+          "ca_shift_global_A": 5.561
+        },
+        "HRD_Asp": {
+          "mapped": true,
+          "model_res": "D161",
+          "template_res": "D167",
+          "origin": "PIM3_5p",
+          "plddt": 89.94,
+          "ca_shift_pocket_A": 2.833,
+          "ca_shift_global_A": 12.199
+        },
+        "DFG_Asp": {
+          "mapped": true,
+          "model_res": "D180",
+          "template_res": "D186",
+          "origin": "PIM3_5p",
+          "plddt": 92.06,
+          "ca_shift_pocket_A": 1.546,
+          "ca_shift_global_A": 6.676
+        }
+      },
+      "sequence_motif_occurrences": {
+        "HRD_positions": [
+          159,
+          227
+        ],
+        "DFG_positions": [
+          180,
+          256
+        ],
+        "VAIK_VAVK_positions": [
+          57
+        ]
+      },
+      "chimera_half_fit": {
+        "half": "PIM3_5p_half_1_196",
+        "n_aligned": 169,
+        "ca_rmsd_A": 1.267,
+        "clashes_lt2A_with_lig": {
+          "n_clashing_atom_pairs": 2,
+          "n_clashing_residues": 1,
+          "clashing_resseqs": [
+            180
+          ],
+          "min_heavy_atom_dist_A": 1.111,
+          "min_dist_pair": "D180:OD2->A:ANP322:O2G"
+        }
+      },
+      "alignment_file": "alignments/PIM3_ULK1_chimera_job_a67cb310a36ae844_vs_1YXT_A.aln.txt",
+      "mapping_file": "mappings/PIM3_ULK1_chimera_job_a67cb310a36ae844_vs_1YXT_A.mapping.tsv"
+    },
+    {
+      "system": "PIM3::ULK1",
+      "role": "parent5",
+      "protein": "PIM3",
+      "model_id": "job_763ed499d54530e8",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_763ed499d54530e8/model.pdb.gz",
+      "model_length": 314,
+      "junction_model_resseq": null,
+      "template_pdb": "1YXT",
+      "template_chain": "A",
+      "template_label": "human_PIM1_AMPPNP_2.00A",
+      "ligand_or_dna_chains": "ANP:A:322",
+      "n_aligned": 272,
+      "seq_identity_pct": 73.53,
+      "global_ca_rmsd_A": 1.788,
+      "nlobe_ca_rmsd_A": 1.354,
+      "clobe_ca_rmsd_A": 1.878,
+      "pocket_n_res": 57,
+      "pocket_ca_rmsd_A": 0.674,
+      "pocket_heavy_atom_rmsd_A": 1.18,
+      "pocket_heavy_atoms_n": 420,
+      "ploop_mean_ca_shift_A": 1.335,
+      "hinge_mean_ca_shift_A": 0.368,
+      "lys_glu_salt_bridge_model_A": 2.96,
+      "lys_glu_salt_bridge_template_A": 2.894,
+      "clashes_lig_lt2A": {
+        "n_clashing_atom_pairs": 2,
+        "n_clashing_residues": 2,
+        "clashing_resseqs": [
+          42,
+          180
+        ],
+        "min_heavy_atom_dist_A": 1.174,
+        "min_dist_pair": "D180:OD2->A:ANP322:O2G"
+      },
+      "junction_min_to_lig_A": null,
+      "motifs": {
+        "VAIK_Lys": {
+          "mapped": true,
+          "model_res": "K60",
+          "template_res": "K67",
+          "origin": null,
+          "plddt": 96.75,
+          "ca_shift_pocket_A": 0.073,
+          "ca_shift_global_A": 0.515
+        },
+        "alphaC_Glu": {
+          "mapped": true,
+          "model_res": "E81",
+          "template_res": "E89",
+          "origin": null,
+          "plddt": 96.0,
+          "ca_shift_pocket_A": 0.389,
+          "ca_shift_global_A": 0.588
+        },
+        "gatekeeper": {
+          "mapped": true,
+          "model_res": "L114",
+          "template_res": "L120",
+          "origin": null,
+          "plddt": 97.0,
+          "ca_shift_pocket_A": 0.263,
+          "ca_shift_global_A": 0.504
+        },
+        "HRD_Asp": {
+          "mapped": true,
+          "model_res": "D161",
+          "template_res": "D167",
+          "origin": null,
+          "plddt": 97.25,
+          "ca_shift_pocket_A": 0.347,
+          "ca_shift_global_A": 0.357
+        },
+        "DFG_Asp": {
+          "mapped": true,
+          "model_res": "D180",
+          "template_res": "D186",
+          "origin": null,
+          "plddt": 94.94,
+          "ca_shift_pocket_A": 0.428,
+          "ca_shift_global_A": 0.364
+        }
+      },
+      "sequence_motif_occurrences": {
+        "HRD_positions": [
+          159
+        ],
+        "DFG_positions": [
+          180
+        ],
+        "VAIK_VAVK_positions": [
+          57
+        ]
+      },
+      "chimera_half_fit": null,
+      "alignment_file": "alignments/PIM3_ULK1_parent5_job_763ed499d54530e8_vs_1YXT_A.aln.txt",
+      "mapping_file": "mappings/PIM3_ULK1_parent5_job_763ed499d54530e8_vs_1YXT_A.mapping.tsv"
+    },
+    {
+      "system": "PIM3::ULK1",
+      "role": "parent3",
+      "protein": "ULK1",
+      "model_id": "job_e02959dbabb139d4",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_e02959dbabb139d4/model.pdb.gz",
+      "model_length": 308,
+      "junction_model_resseq": null,
+      "template_pdb": "1YXT",
+      "template_chain": "A",
+      "template_label": "human_PIM1_AMPPNP_2.00A",
+      "ligand_or_dna_chains": "ANP:A:322",
+      "n_aligned": 263,
+      "seq_identity_pct": 28.14,
+      "global_ca_rmsd_A": 5.688,
+      "nlobe_ca_rmsd_A": 4.519,
+      "clobe_ca_rmsd_A": 5.937,
+      "pocket_n_res": 56,
+      "pocket_ca_rmsd_A": 1.358,
+      "pocket_heavy_atom_rmsd_A": 1.469,
+      "pocket_heavy_atoms_n": 320,
+      "ploop_mean_ca_shift_A": 1.879,
+      "hinge_mean_ca_shift_A": 1.89,
+      "lys_glu_salt_bridge_model_A": 3.53,
+      "lys_glu_salt_bridge_template_A": 2.894,
+      "clashes_lig_lt2A": {
+        "n_clashing_atom_pairs": 2,
+        "n_clashing_residues": 2,
+        "clashing_resseqs": [
+          93,
+          165
+        ],
+        "min_heavy_atom_dist_A": 1.377,
+        "min_dist_pair": "D165:OD2->A:ANP322:O2G"
+      },
+      "junction_min_to_lig_A": null,
+      "motifs": {
+        "VAIK_Lys": {
+          "mapped": true,
+          "model_res": "K46",
+          "template_res": "K67",
+          "origin": null,
+          "plddt": 94.12,
+          "ca_shift_pocket_A": 0.072,
+          "ca_shift_global_A": 1.301
+        },
+        "alphaC_Glu": {
+          "mapped": true,
+          "model_res": "E63",
+          "template_res": "E89",
+          "origin": null,
+          "plddt": 89.81,
+          "ca_shift_pocket_A": 1.352,
+          "ca_shift_global_A": 1.985
+        },
+        "gatekeeper": {
+          "mapped": true,
+          "model_res": "M92",
+          "template_res": "L120",
+          "origin": null,
+          "plddt": 97.06,
+          "ca_shift_pocket_A": 0.12,
+          "ca_shift_global_A": 1.489
+        },
+        "HRD_Asp": {
+          "mapped": true,
+          "model_res": "D138",
+          "template_res": "D167",
+          "origin": null,
+          "plddt": 93.56,
+          "ca_shift_pocket_A": 0.554,
+          "ca_shift_global_A": 0.17
+        },
+        "DFG_Asp": {
+          "mapped": true,
+          "model_res": "D165",
+          "template_res": "D186",
+          "origin": null,
+          "plddt": 91.5,
+          "ca_shift_pocket_A": 0.626,
+          "ca_shift_global_A": 0.869
+        }
+      },
+      "sequence_motif_occurrences": {
+        "HRD_positions": [
+          136
+        ],
+        "DFG_positions": [
+          165
+        ],
+        "VAIK_VAVK_positions": [
+          43
+        ]
+      },
+      "chimera_half_fit": null,
+      "alignment_file": "alignments/PIM3_ULK1_parent3_job_e02959dbabb139d4_vs_1YXT_A.aln.txt",
+      "mapping_file": "mappings/PIM3_ULK1_parent3_job_e02959dbabb139d4_vs_1YXT_A.mapping.tsv"
+    },
+    {
+      "system": "PIM3::ULK1",
+      "role": "chimera",
+      "protein": "PIM3::ULK1",
+      "model_id": "job_a67cb310a36ae844",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_a67cb310a36ae844/model.pdb.gz",
+      "model_length": 399,
+      "junction_model_resseq": 197,
+      "template_pdb": "4WNO",
+      "template_chain": "A",
+      "template_label": "human_ULK1_3RF_1.56A",
+      "ligand_or_dna_chains": "3RF:A:401",
+      "n_aligned": 271,
+      "seq_identity_pct": 75.28,
+      "global_ca_rmsd_A": 14.718,
+      "nlobe_ca_rmsd_A": 5.352,
+      "clobe_ca_rmsd_A": 5.641,
+      "pocket_n_res": 44,
+      "pocket_ca_rmsd_A": 13.976,
+      "pocket_heavy_atom_rmsd_A": 15.011,
+      "pocket_heavy_atoms_n": 272,
+      "ploop_mean_ca_shift_A": 7.035,
+      "hinge_mean_ca_shift_A": 11.42,
+      "lys_glu_salt_bridge_model_A": 2.875,
+      "lys_glu_salt_bridge_template_A": 2.77,
+      "clashes_lig_lt2A": {
+        "n_clashing_atom_pairs": 18,
+        "n_clashing_residues": 6,
+        "clashing_resseqs": [
+          40,
+          41,
+          42,
+          43,
+          161,
+          182
+        ],
+        "min_heavy_atom_dist_A": 0.196,
+        "min_dist_pair": "F42:CD2->A:3RF401:N27"
+      },
+      "junction_min_to_lig_A": 8.284,
+      "motifs": {
+        "VAIK_Lys": {
+          "mapped": true,
+          "model_res": "K60",
+          "template_res": "K46",
+          "origin": "PIM3_5p",
+          "plddt": 95.94,
+          "ca_shift_pocket_A": 3.345,
+          "ca_shift_global_A": 7.022
+        },
+        "alphaC_Glu": {
+          "mapped": true,
+          "model_res": "E81",
+          "template_res": "E63",
+          "origin": "PIM3_5p",
+          "plddt": 94.75,
+          "ca_shift_pocket_A": 15.826,
+          "ca_shift_global_A": 20.864
+        },
+        "gatekeeper": {
+          "mapped": true,
+          "model_res": "L114",
+          "template_res": "M92",
+          "origin": "PIM3_5p",
+          "plddt": 96.31,
+          "ca_shift_pocket_A": 9.752,
+          "ca_shift_global_A": 18.018
+        },
+        "HRD_Asp": {
+          "mapped": true,
+          "model_res": "D229",
+          "template_res": "D138",
+          "origin": "ULK1_3p",
+          "plddt": 90.06,
+          "ca_shift_pocket_A": 16.528,
+          "ca_shift_global_A": 11.209
+        },
+        "DFG_Asp": {
+          "mapped": true,
+          "model_res": "D256",
+          "template_res": "D165",
+          "origin": "ULK1_3p",
+          "plddt": 86.5,
+          "ca_shift_pocket_A": 20.303,
+          "ca_shift_global_A": 16.73
+        }
+      },
+      "sequence_motif_occurrences": {
+        "HRD_positions": [
+          159,
+          227
+        ],
+        "DFG_positions": [
+          180,
+          256
+        ],
+        "VAIK_VAVK_positions": [
+          57
+        ]
+      },
+      "chimera_half_fit": {
+        "half": "ULK1_3p_half_197_399",
+        "n_aligned": 175,
+        "ca_rmsd_A": 1.201,
+        "clashes_lt2A_with_lig": {
+          "n_clashing_atom_pairs": 0,
+          "n_clashing_residues": 0,
+          "clashing_resseqs": [],
+          "min_heavy_atom_dist_A": 3.345,
+          "min_dist_pair": "L236:CD1->A:3RF401:C24"
+        }
+      },
+      "alignment_file": "alignments/PIM3_ULK1_chimera_job_a67cb310a36ae844_vs_4WNO_A.aln.txt",
+      "mapping_file": "mappings/PIM3_ULK1_chimera_job_a67cb310a36ae844_vs_4WNO_A.mapping.tsv"
+    },
+    {
+      "system": "PIM3::ULK1",
+      "role": "parent5",
+      "protein": "PIM3",
+      "model_id": "job_763ed499d54530e8",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_763ed499d54530e8/model.pdb.gz",
+      "model_length": 314,
+      "junction_model_resseq": null,
+      "template_pdb": "4WNO",
+      "template_chain": "A",
+      "template_label": "human_ULK1_3RF_1.56A",
+      "ligand_or_dna_chains": "3RF:A:401",
+      "n_aligned": 253,
+      "seq_identity_pct": 30.43,
+      "global_ca_rmsd_A": 3.713,
+      "nlobe_ca_rmsd_A": 4.901,
+      "clobe_ca_rmsd_A": 2.67,
+      "pocket_n_res": 44,
+      "pocket_ca_rmsd_A": 2.54,
+      "pocket_heavy_atom_rmsd_A": 2.369,
+      "pocket_heavy_atoms_n": 251,
+      "ploop_mean_ca_shift_A": 1.33,
+      "hinge_mean_ca_shift_A": 1.479,
+      "lys_glu_salt_bridge_model_A": 2.96,
+      "lys_glu_salt_bridge_template_A": 2.77,
+      "clashes_lig_lt2A": {
+        "n_clashing_atom_pairs": 0,
+        "n_clashing_residues": 0,
+        "clashing_resseqs": [],
+        "min_heavy_atom_dist_A": 2.754,
+        "min_dist_pair": "V45:CG2->A:3RF401:C03"
+      },
+      "junction_min_to_lig_A": null,
+      "motifs": {
+        "VAIK_Lys": {
+          "mapped": true,
+          "model_res": "K60",
+          "template_res": "K46",
+          "origin": null,
+          "plddt": 96.75,
+          "ca_shift_pocket_A": 0.768,
+          "ca_shift_global_A": 1.298
+        },
+        "alphaC_Glu": {
+          "mapped": true,
+          "model_res": "E81",
+          "template_res": "E63",
+          "origin": null,
+          "plddt": 96.0,
+          "ca_shift_pocket_A": 1.488,
+          "ca_shift_global_A": 1.069
+        },
+        "gatekeeper": {
+          "mapped": true,
+          "model_res": "L114",
+          "template_res": "M92",
+          "origin": null,
+          "plddt": 97.0,
+          "ca_shift_pocket_A": 0.738,
+          "ca_shift_global_A": 0.941
+        },
+        "HRD_Asp": {
+          "mapped": true,
+          "model_res": "D161",
+          "template_res": "D138",
+          "origin": null,
+          "plddt": 97.25,
+          "ca_shift_pocket_A": 0.968,
+          "ca_shift_global_A": 0.667
+        },
+        "DFG_Asp": {
+          "mapped": true,
+          "model_res": "D180",
+          "template_res": "D165",
+          "origin": null,
+          "plddt": 94.94,
+          "ca_shift_pocket_A": 0.993,
+          "ca_shift_global_A": 1.067
+        }
+      },
+      "sequence_motif_occurrences": {
+        "HRD_positions": [
+          159
+        ],
+        "DFG_positions": [
+          180
+        ],
+        "VAIK_VAVK_positions": [
+          57
+        ]
+      },
+      "chimera_half_fit": null,
+      "alignment_file": "alignments/PIM3_ULK1_parent5_job_763ed499d54530e8_vs_4WNO_A.aln.txt",
+      "mapping_file": "mappings/PIM3_ULK1_parent5_job_763ed499d54530e8_vs_4WNO_A.mapping.tsv"
+    },
+    {
+      "system": "PIM3::ULK1",
+      "role": "parent3",
+      "protein": "ULK1",
+      "model_id": "job_e02959dbabb139d4",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_e02959dbabb139d4/model.pdb.gz",
+      "model_length": 308,
+      "junction_model_resseq": null,
+      "template_pdb": "4WNO",
+      "template_chain": "A",
+      "template_label": "human_ULK1_3RF_1.56A",
+      "ligand_or_dna_chains": "3RF:A:401",
+      "n_aligned": 273,
+      "seq_identity_pct": 99.27,
+      "global_ca_rmsd_A": 1.485,
+      "nlobe_ca_rmsd_A": 1.933,
+      "clobe_ca_rmsd_A": 1.063,
+      "pocket_n_res": 44,
+      "pocket_ca_rmsd_A": 0.682,
+      "pocket_heavy_atom_rmsd_A": 1.082,
+      "pocket_heavy_atoms_n": 335,
+      "ploop_mean_ca_shift_A": 0.833,
+      "hinge_mean_ca_shift_A": 0.452,
+      "lys_glu_salt_bridge_model_A": 3.53,
+      "lys_glu_salt_bridge_template_A": 2.77,
+      "clashes_lig_lt2A": {
+        "n_clashing_atom_pairs": 0,
+        "n_clashing_residues": 0,
+        "clashing_resseqs": [],
+        "min_heavy_atom_dist_A": 2.37,
+        "min_dist_pair": "E93:O->A:3RF401:N21"
+      },
+      "junction_min_to_lig_A": null,
+      "motifs": {
+        "VAIK_Lys": {
+          "mapped": true,
+          "model_res": "K46",
+          "template_res": "K46",
+          "origin": null,
+          "plddt": 94.12,
+          "ca_shift_pocket_A": 0.508,
+          "ca_shift_global_A": 0.395
+        },
+        "alphaC_Glu": {
+          "mapped": true,
+          "model_res": "E63",
+          "template_res": "E63",
+          "origin": null,
+          "plddt": 89.81,
+          "ca_shift_pocket_A": 1.376,
+          "ca_shift_global_A": 1.476
+        },
+        "gatekeeper": {
+          "mapped": true,
+          "model_res": "M92",
+          "template_res": "M92",
+          "origin": null,
+          "plddt": 97.06,
+          "ca_shift_pocket_A": 0.198,
+          "ca_shift_global_A": 0.241
+        },
+        "HRD_Asp": {
+          "mapped": true,
+          "model_res": "D138",
+          "template_res": "D138",
+          "origin": null,
+          "plddt": 93.56,
+          "ca_shift_pocket_A": 0.326,
+          "ca_shift_global_A": 0.188
+        },
+        "DFG_Asp": {
+          "mapped": true,
+          "model_res": "D165",
+          "template_res": "D165",
+          "origin": null,
+          "plddt": 91.5,
+          "ca_shift_pocket_A": 0.394,
+          "ca_shift_global_A": 0.382
+        }
+      },
+      "sequence_motif_occurrences": {
+        "HRD_positions": [
+          136
+        ],
+        "DFG_positions": [
+          165
+        ],
+        "VAIK_VAVK_positions": [
+          43
+        ]
+      },
+      "chimera_half_fit": null,
+      "alignment_file": "alignments/PIM3_ULK1_parent3_job_e02959dbabb139d4_vs_4WNO_A.aln.txt",
+      "mapping_file": "mappings/PIM3_ULK1_parent3_job_e02959dbabb139d4_vs_4WNO_A.mapping.tsv"
+    }
+  ],
+  "FLI1::ERG": [
+    {
+      "system": "FLI1::ERG",
+      "role": "chimera",
+      "protein": "FLI1::ERG",
+      "model_id": "job_47c289e5003afbfe",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_47c289e5003afbfe/model.pdb.gz",
+      "model_length": 150,
+      "junction_model_resseq": 98,
+      "template_pdb": "4IRI",
+      "template_chain": "A",
+      "template_label": "human_ERG_12bpDNA_2.77A",
+      "ligand_or_dna_chains": "DNA:B,C",
+      "n_aligned": 94,
+      "seq_identity_pct": 97.87,
+      "global_ca_rmsd_A": 2.675,
+      "interface_n_res": 34,
+      "interface_ca_rmsd_A": 3.916,
+      "alpha3_ca_rmsd_in_global_A": 5.978,
+      "alpha3_ca_rmsd_local_A": 5.619,
+      "clashes_core_dna_lt2A": {
+        "n_clashing_atom_pairs": 9,
+        "n_clashing_residues": 7,
+        "clashing_resseqs": [
+          31,
+          33,
+          88,
+          91,
+          92,
+          94,
+          95
+        ],
+        "min_heavy_atom_dist_A": 1.062,
+        "min_dist_pair": "R88:NH2->B:DG6:O6"
+      },
+      "clashes_core_dna_lt25A": {
+        "n_clashing_atom_pairs": 18,
+        "n_clashing_residues": 9,
+        "clashing_resseqs": [
+          31,
+          33,
+          88,
+          91,
+          92,
+          93,
+          94,
+          95,
+          108
+        ],
+        "min_heavy_atom_dist_A": 1.062,
+        "min_dist_pair": "R88:NH2->B:DG6:O6"
+      },
+      "junction_min_to_DNA_A": 6.637,
+      "duplication_segment_analysis": {
+        "duplicated_segment": "YYYDKNI",
+        "model_resseqs": [
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "mean_plddt": 60.93,
+        "clashes_lt2A": {
+          "n_clashing_atom_pairs": 0,
+          "n_clashing_residues": 0,
+          "clashing_resseqs": [],
+          "min_heavy_atom_dist_A": 5.271,
+          "min_dist_pair": "K103:NZ->C:DA15:OP1"
+        },
+        "clashes_lt25A": {
+          "n_clashing_atom_pairs": 0,
+          "n_clashing_residues": 0,
+          "clashing_resseqs": [],
+          "min_heavy_atom_dist_A": 5.271,
+          "min_dist_pair": "K103:NZ->C:DA15:OP1"
+        },
+        "core_excl_dup_ca_rmsd_A": 1.384,
+        "core_excl_dup_n_res": 87,
+        "copy1_vs_copy2_3d_register": {
+          "copy1_FLI1_92_98": [
+            {
+              "model_res": "Y92",
+              "template_res": "Y354",
+              "plddt": 85.19,
+              "ca_shift_core_superposed_A": 0.887,
+              "min_to_DNA_A": 1.476
+            },
+            {
+              "model_res": "Y93",
+              "template_res": "Y355",
+              "plddt": 82.44,
+              "ca_shift_core_superposed_A": 0.765,
+              "min_to_DNA_A": 2.024
+            },
+            {
+              "model_res": "Y94",
+              "template_res": "Y356",
+              "plddt": 78.19,
+              "ca_shift_core_superposed_A": 0.738,
+              "min_to_DNA_A": 2.097
+            },
+            {
+              "model_res": "D95",
+              "template_res": "D357",
+              "plddt": 71.69,
+              "ca_shift_core_superposed_A": 4.958,
+              "min_to_DNA_A": 2.178
+            },
+            {
+              "model_res": "K96",
+              "template_res": "K358",
+              "plddt": 60.97,
+              "ca_shift_core_superposed_A": 6.221,
+              "min_to_DNA_A": 5.688
+            },
+            {
+              "model_res": "N97",
+              "template_res": "N359",
+              "plddt": 50.59,
+              "ca_shift_core_superposed_A": 10.044,
+              "min_to_DNA_A": 5.433
+            },
+            {
+              "model_res": "I98",
+              "template_res": "I360",
+              "plddt": 56.66,
+              "ca_shift_core_superposed_A": 13.235,
+              "min_to_DNA_A": 7.591
+            }
+          ],
+          "copy2_ERG_99_105": [
+            {
+              "model_res": "Y99",
+              "template_res": "Y354",
+              "plddt": 56.03,
+              "ca_shift_core_superposed_A": 13.993,
+              "min_to_DNA_A": 9.749
+            },
+            {
+              "model_res": "Y100",
+              "template_res": "Y355",
+              "plddt": 50.81,
+              "ca_shift_core_superposed_A": 12.672,
+              "min_to_DNA_A": 10.517
+            },
+            {
+              "model_res": "Y101",
+              "template_res": "Y356",
+              "plddt": 51.97,
+              "ca_shift_core_superposed_A": 11.144,
+              "min_to_DNA_A": 11.926
+            },
+            {
+              "model_res": "D102",
+              "template_res": "D357",
+              "plddt": 56.12,
+              "ca_shift_core_superposed_A": 6.924,
+              "min_to_DNA_A": 8.387
+            },
+            {
+              "model_res": "K103",
+              "template_res": "K358",
+              "plddt": 59.25,
+              "ca_shift_core_superposed_A": 2.739,
+              "min_to_DNA_A": 5.745
+            },
+            {
+              "model_res": "N104",
+              "template_res": "N359",
+              "plddt": 69.56,
+              "ca_shift_core_superposed_A": 0.703,
+              "min_to_DNA_A": 9.402
+            },
+            {
+              "model_res": "I105",
+              "template_res": "I360",
+              "plddt": 82.75,
+              "ca_shift_core_superposed_A": 0.704,
+              "min_to_DNA_A": 6.78
+            }
+          ]
+        }
+      },
+      "key_residues": {
+        "alpha3_Arg1_GGAA": {
+          "model_res": "R88",
+          "template_res": "R350",
+          "plddt": 91.31,
+          "ca_shift_global_A": 1.976,
+          "contact_atom_to_DNA_model_A": 2.387,
+          "contact_atom_to_DNA_template_A": 2.685,
+          "min_to_DNA_model_A": 1.062,
+          "min_to_DNA_template_A": 2.685
+        },
+        "alpha3_Arg2_GGAA": {
+          "model_res": "R91",
+          "template_res": "R353",
+          "plddt": 88.69,
+          "ca_shift_global_A": 1.506,
+          "contact_atom_to_DNA_model_A": 1.436,
+          "contact_atom_to_DNA_template_A": 2.747,
+          "min_to_DNA_model_A": 1.436,
+          "min_to_DNA_template_A": 2.747
+        },
+        "alpha3_Tyr1_GGAA": {
+          "model_res": "Y99",
+          "template_res": "Y354",
+          "plddt": 56.03,
+          "ca_shift_global_A": 13.378,
+          "contact_atom_to_DNA_model_A": 22.228,
+          "contact_atom_to_DNA_template_A": 3.186,
+          "min_to_DNA_model_A": 8.65,
+          "min_to_DNA_template_A": 3.186
+        },
+        "alpha3_Tyr2_PO4": {
+          "model_res": "Y100",
+          "template_res": "Y355",
+          "plddt": 50.81,
+          "ca_shift_global_A": 12.165,
+          "contact_atom_to_DNA_model_A": 20.723,
+          "contact_atom_to_DNA_template_A": 2.656,
+          "min_to_DNA_model_A": 9.443,
+          "min_to_DNA_template_A": 2.656
+        },
+        "alpha3_Tyr3_PO4": {
+          "model_res": "Y101",
+          "template_res": "Y356",
+          "plddt": 51.97,
+          "ca_shift_global_A": 10.426,
+          "contact_atom_to_DNA_model_A": 21.978,
+          "contact_atom_to_DNA_template_A": 2.822,
+          "min_to_DNA_model_A": 11.643,
+          "min_to_DNA_template_A": 2.822
+        },
+        "alpha3_Lys_PO4": {
+          "model_res": "K103",
+          "template_res": "K358",
+          "plddt": 59.25,
+          "ca_shift_global_A": 2.022,
+          "contact_atom_to_DNA_model_A": 7.27,
+          "contact_atom_to_DNA_template_A": 3.0,
+          "min_to_DNA_model_A": 5.271,
+          "min_to_DNA_template_A": 3.0
+        },
+        "wing_Trp_PO4": {
+          "model_res": "W72",
+          "template_res": "W334",
+          "plddt": 96.88,
+          "ca_shift_global_A": 0.961,
+          "contact_atom_to_DNA_model_A": 3.27,
+          "contact_atom_to_DNA_template_A": 2.862,
+          "min_to_DNA_model_A": 2.96,
+          "min_to_DNA_template_A": 2.862
+        },
+        "wing_Tyr_PO4": {
+          "model_res": "Y114",
+          "template_res": "Y369",
+          "plddt": 96.19,
+          "ca_shift_global_A": 0.45,
+          "contact_atom_to_DNA_model_A": 2.819,
+          "contact_atom_to_DNA_template_A": 2.786,
+          "min_to_DNA_model_A": 2.819,
+          "min_to_DNA_template_A": 2.786
+        }
+      },
+      "alignment_file": "alignments/FLI1_ERG_chimera_job_47c289e5003afbfe_vs_4IRI_A.aln.txt",
+      "mapping_file": "mappings/FLI1_ERG_chimera_job_47c289e5003afbfe_vs_4IRI_A.mapping.tsv"
+    },
+    {
+      "system": "FLI1::ERG",
+      "role": "parent5",
+      "protein": "FLI1",
+      "model_id": "job_03a94fc9ca22fbb8",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_03a94fc9ca22fbb8/model.pdb.gz",
+      "model_length": 143,
+      "junction_model_resseq": null,
+      "template_pdb": "4IRI",
+      "template_chain": "A",
+      "template_label": "human_ERG_12bpDNA_2.77A",
+      "ligand_or_dna_chains": "DNA:B,C",
+      "n_aligned": 94,
+      "seq_identity_pct": 97.87,
+      "global_ca_rmsd_A": 0.642,
+      "interface_n_res": 34,
+      "interface_ca_rmsd_A": 0.462,
+      "alpha3_ca_rmsd_in_global_A": 0.274,
+      "alpha3_ca_rmsd_local_A": 0.215,
+      "clashes_core_dna_lt2A": {
+        "n_clashing_atom_pairs": 2,
+        "n_clashing_residues": 2,
+        "clashing_resseqs": [
+          91,
+          93
+        ],
+        "min_heavy_atom_dist_A": 1.384,
+        "min_dist_pair": "R91:NH1->B:DG5:N7"
+      },
+      "clashes_core_dna_lt25A": {
+        "n_clashing_atom_pairs": 9,
+        "n_clashing_residues": 6,
+        "clashing_resseqs": [
+          31,
+          88,
+          91,
+          92,
+          93,
+          96
+        ],
+        "min_heavy_atom_dist_A": 1.384,
+        "min_dist_pair": "R91:NH1->B:DG5:N7"
+      },
+      "junction_min_to_DNA_A": null,
+      "duplication_segment_analysis": null,
+      "key_residues": {
+        "alpha3_Arg1_GGAA": {
+          "model_res": "R88",
+          "template_res": "R350",
+          "plddt": 92.38,
+          "ca_shift_global_A": 0.487,
+          "contact_atom_to_DNA_model_A": 2.276,
+          "contact_atom_to_DNA_template_A": 2.685,
+          "min_to_DNA_model_A": 2.276,
+          "min_to_DNA_template_A": 2.685
+        },
+        "alpha3_Arg2_GGAA": {
+          "model_res": "R91",
+          "template_res": "R353",
+          "plddt": 93.81,
+          "ca_shift_global_A": 0.196,
+          "contact_atom_to_DNA_model_A": 2.651,
+          "contact_atom_to_DNA_template_A": 2.747,
+          "min_to_DNA_model_A": 1.384,
+          "min_to_DNA_template_A": 2.747
+        },
+        "alpha3_Tyr1_GGAA": {
+          "model_res": "Y92",
+          "template_res": "Y354",
+          "plddt": 91.12,
+          "ca_shift_global_A": 0.236,
+          "contact_atom_to_DNA_model_A": 2.139,
+          "contact_atom_to_DNA_template_A": 3.186,
+          "min_to_DNA_model_A": 2.139,
+          "min_to_DNA_template_A": 3.186
+        },
+        "alpha3_Tyr2_PO4": {
+          "model_res": "Y93",
+          "template_res": "Y355",
+          "plddt": 92.5,
+          "ca_shift_global_A": 0.156,
+          "contact_atom_to_DNA_model_A": 1.793,
+          "contact_atom_to_DNA_template_A": 2.656,
+          "min_to_DNA_model_A": 1.793,
+          "min_to_DNA_template_A": 2.656
+        },
+        "alpha3_Tyr3_PO4": {
+          "model_res": "Y94",
+          "template_res": "Y356",
+          "plddt": 92.25,
+          "ca_shift_global_A": 0.178,
+          "contact_atom_to_DNA_model_A": 3.065,
+          "contact_atom_to_DNA_template_A": 2.822,
+          "min_to_DNA_model_A": 3.065,
+          "min_to_DNA_template_A": 2.822
+        },
+        "alpha3_Lys_PO4": {
+          "model_res": "K96",
+          "template_res": "K358",
+          "plddt": 85.75,
+          "ca_shift_global_A": 0.141,
+          "contact_atom_to_DNA_model_A": 2.298,
+          "contact_atom_to_DNA_template_A": 3.0,
+          "min_to_DNA_model_A": 2.298,
+          "min_to_DNA_template_A": 3.0
+        },
+        "wing_Trp_PO4": {
+          "model_res": "W72",
+          "template_res": "W334",
+          "plddt": 96.44,
+          "ca_shift_global_A": 0.206,
+          "contact_atom_to_DNA_model_A": 2.772,
+          "contact_atom_to_DNA_template_A": 2.862,
+          "min_to_DNA_model_A": 2.772,
+          "min_to_DNA_template_A": 2.862
+        },
+        "wing_Tyr_PO4": {
+          "model_res": "Y107",
+          "template_res": "Y369",
+          "plddt": 97.75,
+          "ca_shift_global_A": 0.228,
+          "contact_atom_to_DNA_model_A": 2.624,
+          "contact_atom_to_DNA_template_A": 2.786,
+          "min_to_DNA_model_A": 2.624,
+          "min_to_DNA_template_A": 2.786
+        }
+      },
+      "alignment_file": "alignments/FLI1_ERG_parent5_job_03a94fc9ca22fbb8_vs_4IRI_A.aln.txt",
+      "mapping_file": "mappings/FLI1_ERG_parent5_job_03a94fc9ca22fbb8_vs_4IRI_A.mapping.tsv"
+    },
+    {
+      "system": "FLI1::ERG",
+      "role": "parent3",
+      "protein": "ERG",
+      "model_id": "job_0d8ca49e544398c8",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_0d8ca49e544398c8/model.pdb.gz",
+      "model_length": 143,
+      "junction_model_resseq": null,
+      "template_pdb": "4IRI",
+      "template_chain": "A",
+      "template_label": "human_ERG_12bpDNA_2.77A",
+      "ligand_or_dna_chains": "DNA:B,C",
+      "n_aligned": 94,
+      "seq_identity_pct": 100.0,
+      "global_ca_rmsd_A": 0.676,
+      "interface_n_res": 34,
+      "interface_ca_rmsd_A": 0.559,
+      "alpha3_ca_rmsd_in_global_A": 0.285,
+      "alpha3_ca_rmsd_local_A": 0.203,
+      "clashes_core_dna_lt2A": {
+        "n_clashing_atom_pairs": 3,
+        "n_clashing_residues": 3,
+        "clashing_resseqs": [
+          91,
+          93,
+          101
+        ],
+        "min_heavy_atom_dist_A": 1.621,
+        "min_dist_pair": "R91:NH1->B:DG5:N7"
+      },
+      "clashes_core_dna_lt25A": {
+        "n_clashing_atom_pairs": 10,
+        "n_clashing_residues": 7,
+        "clashing_resseqs": [
+          31,
+          88,
+          91,
+          92,
+          93,
+          96,
+          101
+        ],
+        "min_heavy_atom_dist_A": 1.621,
+        "min_dist_pair": "R91:NH1->B:DG5:N7"
+      },
+      "junction_min_to_DNA_A": null,
+      "duplication_segment_analysis": null,
+      "key_residues": {
+        "alpha3_Arg1_GGAA": {
+          "model_res": "R88",
+          "template_res": "R350",
+          "plddt": 96.56,
+          "ca_shift_global_A": 0.513,
+          "contact_atom_to_DNA_model_A": 2.296,
+          "contact_atom_to_DNA_template_A": 2.685,
+          "min_to_DNA_model_A": 2.296,
+          "min_to_DNA_template_A": 2.685
+        },
+        "alpha3_Arg2_GGAA": {
+          "model_res": "R91",
+          "template_res": "R353",
+          "plddt": 95.56,
+          "ca_shift_global_A": 0.178,
+          "contact_atom_to_DNA_model_A": 2.768,
+          "contact_atom_to_DNA_template_A": 2.747,
+          "min_to_DNA_model_A": 1.621,
+          "min_to_DNA_template_A": 2.747
+        },
+        "alpha3_Tyr1_GGAA": {
+          "model_res": "Y92",
+          "template_res": "Y354",
+          "plddt": 94.06,
+          "ca_shift_global_A": 0.284,
+          "contact_atom_to_DNA_model_A": 2.132,
+          "contact_atom_to_DNA_template_A": 3.186,
+          "min_to_DNA_model_A": 2.132,
+          "min_to_DNA_template_A": 3.186
+        },
+        "alpha3_Tyr2_PO4": {
+          "model_res": "Y93",
+          "template_res": "Y355",
+          "plddt": 93.5,
+          "ca_shift_global_A": 0.179,
+          "contact_atom_to_DNA_model_A": 1.822,
+          "contact_atom_to_DNA_template_A": 2.656,
+          "min_to_DNA_model_A": 1.822,
+          "min_to_DNA_template_A": 2.656
+        },
+        "alpha3_Tyr3_PO4": {
+          "model_res": "Y94",
+          "template_res": "Y356",
+          "plddt": 93.75,
+          "ca_shift_global_A": 0.16,
+          "contact_atom_to_DNA_model_A": 3.069,
+          "contact_atom_to_DNA_template_A": 2.822,
+          "min_to_DNA_model_A": 3.069,
+          "min_to_DNA_template_A": 2.822
+        },
+        "alpha3_Lys_PO4": {
+          "model_res": "K96",
+          "template_res": "K358",
+          "plddt": 86.56,
+          "ca_shift_global_A": 0.14,
+          "contact_atom_to_DNA_model_A": 2.3,
+          "contact_atom_to_DNA_template_A": 3.0,
+          "min_to_DNA_model_A": 2.3,
+          "min_to_DNA_template_A": 3.0
+        },
+        "wing_Trp_PO4": {
+          "model_res": "W72",
+          "template_res": "W334",
+          "plddt": 96.5,
+          "ca_shift_global_A": 0.252,
+          "contact_atom_to_DNA_model_A": 2.71,
+          "contact_atom_to_DNA_template_A": 2.862,
+          "min_to_DNA_model_A": 2.71,
+          "min_to_DNA_template_A": 2.862
+        },
+        "wing_Tyr_PO4": {
+          "model_res": "Y107",
+          "template_res": "Y369",
+          "plddt": 97.56,
+          "ca_shift_global_A": 0.22,
+          "contact_atom_to_DNA_model_A": 2.659,
+          "contact_atom_to_DNA_template_A": 2.786,
+          "min_to_DNA_model_A": 2.659,
+          "min_to_DNA_template_A": 2.786
+        }
+      },
+      "alignment_file": "alignments/FLI1_ERG_parent3_job_0d8ca49e544398c8_vs_4IRI_A.aln.txt",
+      "mapping_file": "mappings/FLI1_ERG_parent3_job_0d8ca49e544398c8_vs_4IRI_A.mapping.tsv"
+    },
+    {
+      "system": "FLI1::ERG",
+      "role": "chimera",
+      "protein": "FLI1::ERG",
+      "model_id": "job_47c289e5003afbfe",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_47c289e5003afbfe/model.pdb.gz",
+      "model_length": 150,
+      "junction_model_resseq": 98,
+      "template_pdb": "5JVT",
+      "template_chain": "A",
+      "template_label": "human_FLI1_11bpDNA_3.10A",
+      "ligand_or_dna_chains": "DNA:B,C",
+      "n_aligned": 96,
+      "seq_identity_pct": 98.96,
+      "global_ca_rmsd_A": 3.106,
+      "interface_n_res": 34,
+      "interface_ca_rmsd_A": 3.933,
+      "alpha3_ca_rmsd_in_global_A": 6.026,
+      "alpha3_ca_rmsd_local_A": 5.683,
+      "clashes_core_dna_lt2A": {
+        "n_clashing_atom_pairs": 5,
+        "n_clashing_residues": 3,
+        "clashing_resseqs": [
+          88,
+          91,
+          92
+        ],
+        "min_heavy_atom_dist_A": 1.278,
+        "min_dist_pair": "R91:NH1->B:DG5:O6"
+      },
+      "clashes_core_dna_lt25A": {
+        "n_clashing_atom_pairs": 19,
+        "n_clashing_residues": 9,
+        "clashing_resseqs": [
+          33,
+          88,
+          91,
+          92,
+          93,
+          94,
+          95,
+          113,
+          114
+        ],
+        "min_heavy_atom_dist_A": 1.278,
+        "min_dist_pair": "R91:NH1->B:DG5:O6"
+      },
+      "junction_min_to_DNA_A": 7.072,
+      "duplication_segment_analysis": {
+        "duplicated_segment": "YYYDKNI",
+        "model_resseqs": [
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "mean_plddt": 60.93,
+        "clashes_lt2A": {
+          "n_clashing_atom_pairs": 0,
+          "n_clashing_residues": 0,
+          "clashing_resseqs": [],
+          "min_heavy_atom_dist_A": 4.92,
+          "min_dist_pair": "K103:NZ->C:DA15:OP1"
+        },
+        "clashes_lt25A": {
+          "n_clashing_atom_pairs": 0,
+          "n_clashing_residues": 0,
+          "clashing_resseqs": [],
+          "min_heavy_atom_dist_A": 4.92,
+          "min_dist_pair": "K103:NZ->C:DA15:OP1"
+        },
+        "core_excl_dup_ca_rmsd_A": 2.16,
+        "core_excl_dup_n_res": 89,
+        "copy1_vs_copy2_3d_register": {
+          "copy1_FLI1_92_98": [
+            {
+              "model_res": "Y92",
+              "template_res": "Y341",
+              "plddt": 85.19,
+              "ca_shift_core_superposed_A": 1.121,
+              "min_to_DNA_A": 1.923
+            },
+            {
+              "model_res": "Y93",
+              "template_res": "Y342",
+              "plddt": 82.44,
+              "ca_shift_core_superposed_A": 1.082,
+              "min_to_DNA_A": 2.051
+            },
+            {
+              "model_res": "Y94",
+              "template_res": "Y343",
+              "plddt": 78.19,
+              "ca_shift_core_superposed_A": 1.057,
+              "min_to_DNA_A": 2.492
+            },
+            {
+              "model_res": "D95",
+              "template_res": "D344",
+              "plddt": 71.69,
+              "ca_shift_core_superposed_A": 4.54,
+              "min_to_DNA_A": 2.851
+            },
+            {
+              "model_res": "K96",
+              "template_res": "K345",
+              "plddt": 60.97,
+              "ca_shift_core_superposed_A": 5.576,
+              "min_to_DNA_A": 4.815
+            },
+            {
+              "model_res": "N97",
+              "template_res": "N346",
+              "plddt": 50.59,
+              "ca_shift_core_superposed_A": 9.665,
+              "min_to_DNA_A": 6.182
+            },
+            {
+              "model_res": "I98",
+              "template_res": "I347",
+              "plddt": 56.66,
+              "ca_shift_core_superposed_A": 12.718,
+              "min_to_DNA_A": 8.03
+            }
+          ],
+          "copy2_ERG_99_105": [
+            {
+              "model_res": "Y99",
+              "template_res": "Y341",
+              "plddt": 56.03,
+              "ca_shift_core_superposed_A": 13.727,
+              "min_to_DNA_A": 10.67
+            },
+            {
+              "model_res": "Y100",
+              "template_res": "Y342",
+              "plddt": 50.81,
+              "ca_shift_core_superposed_A": 12.428,
+              "min_to_DNA_A": 10.525
+            },
+            {
+              "model_res": "Y101",
+              "template_res": "Y343",
+              "plddt": 51.97,
+              "ca_shift_core_superposed_A": 11.367,
+              "min_to_DNA_A": 10.797
+            },
+            {
+              "model_res": "D102",
+              "template_res": "D344",
+              "plddt": 56.12,
+              "ca_shift_core_superposed_A": 7.636,
+              "min_to_DNA_A": 7.178
+            },
+            {
+              "model_res": "K103",
+              "template_res": "K345",
+              "plddt": 59.25,
+              "ca_shift_core_superposed_A": 3.266,
+              "min_to_DNA_A": 5.27
+            },
+            {
+              "model_res": "N104",
+              "template_res": "N346",
+              "plddt": 69.56,
+              "ca_shift_core_superposed_A": 1.321,
+              "min_to_DNA_A": 9.587
+            },
+            {
+              "model_res": "I105",
+              "template_res": "I347",
+              "plddt": 82.75,
+              "ca_shift_core_superposed_A": 1.217,
+              "min_to_DNA_A": 6.413
+            }
+          ]
+        }
+      },
+      "key_residues": {
+        "alpha3_Arg1_GGAA": {
+          "model_res": "R88",
+          "template_res": "R337",
+          "plddt": 91.31,
+          "ca_shift_global_A": 2.195,
+          "contact_atom_to_DNA_model_A": 2.403,
+          "contact_atom_to_DNA_template_A": 2.805,
+          "min_to_DNA_model_A": 1.52,
+          "min_to_DNA_template_A": 2.805
+        },
+        "alpha3_Arg2_GGAA": {
+          "model_res": "R91",
+          "template_res": "R340",
+          "plddt": 88.69,
+          "ca_shift_global_A": 1.502,
+          "contact_atom_to_DNA_model_A": 2.232,
+          "contact_atom_to_DNA_template_A": 2.781,
+          "min_to_DNA_model_A": 1.278,
+          "min_to_DNA_template_A": 2.781
+        },
+        "alpha3_Tyr1_GGAA": {
+          "model_res": "Y99",
+          "template_res": "Y341",
+          "plddt": 56.03,
+          "ca_shift_global_A": 13.114,
+          "contact_atom_to_DNA_model_A": 21.863,
+          "contact_atom_to_DNA_template_A": 3.12,
+          "min_to_DNA_model_A": 9.487,
+          "min_to_DNA_template_A": 3.12
+        },
+        "alpha3_Tyr2_PO4": {
+          "model_res": "Y100",
+          "template_res": "Y342",
+          "plddt": 50.81,
+          "ca_shift_global_A": 11.912,
+          "contact_atom_to_DNA_model_A": 20.108,
+          "contact_atom_to_DNA_template_A": 2.584,
+          "min_to_DNA_model_A": 10.63,
+          "min_to_DNA_template_A": 2.584
+        },
+        "alpha3_Tyr3_PO4": {
+          "model_res": "Y101",
+          "template_res": "Y343",
+          "plddt": 51.97,
+          "ca_shift_global_A": 10.592,
+          "contact_atom_to_DNA_model_A": 22.311,
+          "contact_atom_to_DNA_template_A": 2.711,
+          "min_to_DNA_model_A": 10.53,
+          "min_to_DNA_template_A": 2.711
+        },
+        "alpha3_Lys_PO4": {
+          "model_res": "K103",
+          "template_res": "K345",
+          "plddt": 59.25,
+          "ca_shift_global_A": 2.521,
+          "contact_atom_to_DNA_model_A": 6.023,
+          "contact_atom_to_DNA_template_A": 3.037,
+          "min_to_DNA_model_A": 4.92,
+          "min_to_DNA_template_A": 3.037
+        },
+        "wing_Trp_PO4": {
+          "model_res": "W72",
+          "template_res": "W321",
+          "plddt": 96.88,
+          "ca_shift_global_A": 1.559,
+          "contact_atom_to_DNA_model_A": 4.061,
+          "contact_atom_to_DNA_template_A": 3.113,
+          "min_to_DNA_model_A": 3.134,
+          "min_to_DNA_template_A": 3.113
+        },
+        "wing_Tyr_PO4": {
+          "model_res": "Y114",
+          "template_res": "Y356",
+          "plddt": 96.19,
+          "ca_shift_global_A": 0.353,
+          "contact_atom_to_DNA_model_A": 2.818,
+          "contact_atom_to_DNA_template_A": 3.465,
+          "min_to_DNA_model_A": 2.321,
+          "min_to_DNA_template_A": 2.666
+        }
+      },
+      "alignment_file": "alignments/FLI1_ERG_chimera_job_47c289e5003afbfe_vs_5JVT_A.aln.txt",
+      "mapping_file": "mappings/FLI1_ERG_chimera_job_47c289e5003afbfe_vs_5JVT_A.mapping.tsv"
+    },
+    {
+      "system": "FLI1::ERG",
+      "role": "parent5",
+      "protein": "FLI1",
+      "model_id": "job_03a94fc9ca22fbb8",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_03a94fc9ca22fbb8/model.pdb.gz",
+      "model_length": 143,
+      "junction_model_resseq": null,
+      "template_pdb": "5JVT",
+      "template_chain": "A",
+      "template_label": "human_FLI1_11bpDNA_3.10A",
+      "ligand_or_dna_chains": "DNA:B,C",
+      "n_aligned": 96,
+      "seq_identity_pct": 100.0,
+      "global_ca_rmsd_A": 1.183,
+      "interface_n_res": 34,
+      "interface_ca_rmsd_A": 0.327,
+      "alpha3_ca_rmsd_in_global_A": 0.625,
+      "alpha3_ca_rmsd_local_A": 0.29,
+      "clashes_core_dna_lt2A": {
+        "n_clashing_atom_pairs": 2,
+        "n_clashing_residues": 2,
+        "clashing_resseqs": [
+          91,
+          93
+        ],
+        "min_heavy_atom_dist_A": 0.917,
+        "min_dist_pair": "R91:NH1->B:DG5:N7"
+      },
+      "clashes_core_dna_lt25A": {
+        "n_clashing_atom_pairs": 9,
+        "n_clashing_residues": 7,
+        "clashing_resseqs": [
+          83,
+          88,
+          91,
+          92,
+          93,
+          96,
+          107
+        ],
+        "min_heavy_atom_dist_A": 0.917,
+        "min_dist_pair": "R91:NH1->B:DG5:N7"
+      },
+      "junction_min_to_DNA_A": null,
+      "duplication_segment_analysis": null,
+      "key_residues": {
+        "alpha3_Arg1_GGAA": {
+          "model_res": "R88",
+          "template_res": "R337",
+          "plddt": 92.38,
+          "ca_shift_global_A": 0.684,
+          "contact_atom_to_DNA_model_A": 2.447,
+          "contact_atom_to_DNA_template_A": 2.805,
+          "min_to_DNA_model_A": 2.447,
+          "min_to_DNA_template_A": 2.805
+        },
+        "alpha3_Arg2_GGAA": {
+          "model_res": "R91",
+          "template_res": "R340",
+          "plddt": 93.81,
+          "ca_shift_global_A": 0.61,
+          "contact_atom_to_DNA_model_A": 2.047,
+          "contact_atom_to_DNA_template_A": 2.781,
+          "min_to_DNA_model_A": 0.917,
+          "min_to_DNA_template_A": 2.781
+        },
+        "alpha3_Tyr1_GGAA": {
+          "model_res": "Y92",
+          "template_res": "Y341",
+          "plddt": 91.12,
+          "ca_shift_global_A": 0.689,
+          "contact_atom_to_DNA_model_A": 2.618,
+          "contact_atom_to_DNA_template_A": 3.12,
+          "min_to_DNA_model_A": 2.467,
+          "min_to_DNA_template_A": 3.12
+        },
+        "alpha3_Tyr2_PO4": {
+          "model_res": "Y93",
+          "template_res": "Y342",
+          "plddt": 92.5,
+          "ca_shift_global_A": 0.554,
+          "contact_atom_to_DNA_model_A": 1.783,
+          "contact_atom_to_DNA_template_A": 2.584,
+          "min_to_DNA_model_A": 1.783,
+          "min_to_DNA_template_A": 2.584
+        },
+        "alpha3_Tyr3_PO4": {
+          "model_res": "Y94",
+          "template_res": "Y343",
+          "plddt": 92.25,
+          "ca_shift_global_A": 0.629,
+          "contact_atom_to_DNA_model_A": 3.135,
+          "contact_atom_to_DNA_template_A": 2.711,
+          "min_to_DNA_model_A": 3.135,
+          "min_to_DNA_template_A": 2.711
+        },
+        "alpha3_Lys_PO4": {
+          "model_res": "K96",
+          "template_res": "K345",
+          "plddt": 85.75,
+          "ca_shift_global_A": 0.859,
+          "contact_atom_to_DNA_model_A": 2.462,
+          "contact_atom_to_DNA_template_A": 3.037,
+          "min_to_DNA_model_A": 2.462,
+          "min_to_DNA_template_A": 3.037
+        },
+        "wing_Trp_PO4": {
+          "model_res": "W72",
+          "template_res": "W321",
+          "plddt": 96.44,
+          "ca_shift_global_A": 0.598,
+          "contact_atom_to_DNA_model_A": 3.525,
+          "contact_atom_to_DNA_template_A": 3.113,
+          "min_to_DNA_model_A": 3.054,
+          "min_to_DNA_template_A": 3.113
+        },
+        "wing_Tyr_PO4": {
+          "model_res": "Y107",
+          "template_res": "Y356",
+          "plddt": 97.75,
+          "ca_shift_global_A": 0.538,
+          "contact_atom_to_DNA_model_A": 2.703,
+          "contact_atom_to_DNA_template_A": 3.465,
+          "min_to_DNA_model_A": 2.168,
+          "min_to_DNA_template_A": 2.666
+        }
+      },
+      "alignment_file": "alignments/FLI1_ERG_parent5_job_03a94fc9ca22fbb8_vs_5JVT_A.aln.txt",
+      "mapping_file": "mappings/FLI1_ERG_parent5_job_03a94fc9ca22fbb8_vs_5JVT_A.mapping.tsv"
+    },
+    {
+      "system": "FLI1::ERG",
+      "role": "parent3",
+      "protein": "ERG",
+      "model_id": "job_0d8ca49e544398c8",
+      "source_pdb": ".domain_structure_work/predictions/set_f6b2876d27c8/job_0d8ca49e544398c8/model.pdb.gz",
+      "model_length": 143,
+      "junction_model_resseq": null,
+      "template_pdb": "5JVT",
+      "template_chain": "A",
+      "template_label": "human_FLI1_11bpDNA_3.10A",
+      "ligand_or_dna_chains": "DNA:B,C",
+      "n_aligned": 96,
+      "seq_identity_pct": 96.88,
+      "global_ca_rmsd_A": 1.419,
+      "interface_n_res": 34,
+      "interface_ca_rmsd_A": 0.33,
+      "alpha3_ca_rmsd_in_global_A": 0.692,
+      "alpha3_ca_rmsd_local_A": 0.293,
+      "clashes_core_dna_lt2A": {
+        "n_clashing_atom_pairs": 3,
+        "n_clashing_residues": 3,
+        "clashing_resseqs": [
+          91,
+          93,
+          101
+        ],
+        "min_heavy_atom_dist_A": 1.054,
+        "min_dist_pair": "R91:NH1->B:DG5:N7"
+      },
+      "clashes_core_dna_lt25A": {
+        "n_clashing_atom_pairs": 13,
+        "n_clashing_residues": 8,
+        "clashing_resseqs": [
+          83,
+          88,
+          91,
+          92,
+          93,
+          96,
+          101,
+          107
+        ],
+        "min_heavy_atom_dist_A": 1.054,
+        "min_dist_pair": "R91:NH1->B:DG5:N7"
+      },
+      "junction_min_to_DNA_A": null,
+      "duplication_segment_analysis": null,
+      "key_residues": {
+        "alpha3_Arg1_GGAA": {
+          "model_res": "R88",
+          "template_res": "R337",
+          "plddt": 96.56,
+          "ca_shift_global_A": 0.73,
+          "contact_atom_to_DNA_model_A": 2.459,
+          "contact_atom_to_DNA_template_A": 2.805,
+          "min_to_DNA_model_A": 2.459,
+          "min_to_DNA_template_A": 2.805
+        },
+        "alpha3_Arg2_GGAA": {
+          "model_res": "R91",
+          "template_res": "R340",
+          "plddt": 95.56,
+          "ca_shift_global_A": 0.663,
+          "contact_atom_to_DNA_model_A": 2.029,
+          "contact_atom_to_DNA_template_A": 2.781,
+          "min_to_DNA_model_A": 1.054,
+          "min_to_DNA_template_A": 2.781
+        },
+        "alpha3_Tyr1_GGAA": {
+          "model_res": "Y92",
+          "template_res": "Y341",
+          "plddt": 94.06,
+          "ca_shift_global_A": 0.777,
+          "contact_atom_to_DNA_model_A": 2.615,
+          "contact_atom_to_DNA_template_A": 3.12,
+          "min_to_DNA_model_A": 2.33,
+          "min_to_DNA_template_A": 3.12
+        },
+        "alpha3_Tyr2_PO4": {
+          "model_res": "Y93",
+          "template_res": "Y342",
+          "plddt": 93.5,
+          "ca_shift_global_A": 0.63,
+          "contact_atom_to_DNA_model_A": 1.819,
+          "contact_atom_to_DNA_template_A": 2.584,
+          "min_to_DNA_model_A": 1.819,
+          "min_to_DNA_template_A": 2.584
+        },
+        "alpha3_Tyr3_PO4": {
+          "model_res": "Y94",
+          "template_res": "Y343",
+          "plddt": 93.75,
+          "ca_shift_global_A": 0.708,
+          "contact_atom_to_DNA_model_A": 3.164,
+          "contact_atom_to_DNA_template_A": 2.711,
+          "min_to_DNA_model_A": 3.164,
+          "min_to_DNA_template_A": 2.711
+        },
+        "alpha3_Lys_PO4": {
+          "model_res": "K96",
+          "template_res": "K345",
+          "plddt": 86.56,
+          "ca_shift_global_A": 0.934,
+          "contact_atom_to_DNA_model_A": 2.462,
+          "contact_atom_to_DNA_template_A": 3.037,
+          "min_to_DNA_model_A": 2.462,
+          "min_to_DNA_template_A": 3.037
+        },
+        "wing_Trp_PO4": {
+          "model_res": "W72",
+          "template_res": "W321",
+          "plddt": 96.5,
+          "ca_shift_global_A": 0.667,
+          "contact_atom_to_DNA_model_A": 3.49,
+          "contact_atom_to_DNA_template_A": 3.113,
+          "min_to_DNA_model_A": 3.079,
+          "min_to_DNA_template_A": 3.113
+        },
+        "wing_Tyr_PO4": {
+          "model_res": "Y107",
+          "template_res": "Y356",
+          "plddt": 97.56,
+          "ca_shift_global_A": 0.537,
+          "contact_atom_to_DNA_model_A": 2.698,
+          "contact_atom_to_DNA_template_A": 3.465,
+          "min_to_DNA_model_A": 2.267,
+          "min_to_DNA_template_A": 2.666
+        }
+      },
+      "alignment_file": "alignments/FLI1_ERG_parent3_job_0d8ca49e544398c8_vs_5JVT_A.aln.txt",
+      "mapping_file": "mappings/FLI1_ERG_parent3_job_0d8ca49e544398c8_vs_5JVT_A.mapping.tsv"
+    }
+  ]
+}

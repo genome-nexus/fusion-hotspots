@@ -1,0 +1,27 @@
+# PIM3_ULK1_parent3_job_e02959dbabb139d4_vs_1YXT_A
+# system: PIM3::ULK1
+# role: parent3
+# protein: ULK1
+# model_id: job_e02959dbabb139d4
+# source_pdb: .domain_structure_work/predictions/set_f6b2876d27c8/job_e02959dbabb139d4/model.pdb.gz
+# template_pdb: 1YXT
+# template_chain: A
+# ligand_ids: ('A', 'ANP', 322)
+# junction_model_resseq: None
+# aligned_columns: 263, identical: 74 (28.14%)
+
+QUERY    MEPGRGGTETVGKFEFSRKDLIGHGAFAVVFKGRHREKHDLEVAVKCINKKNLA-----KSQTLLGKEIKILKELK--HE
+                     . ..    |.| | |  |. |  |   .| ||.| . |  ..      . | .  |. .||..
+TEMPLATE ----------PLESQYQVGPLLGSGGFGSVYSG-IRVSDNLPVAIKHVEKDRISDWGELPNGTRVPMEVVLLKKVSSGFS
+
+QUERY    NIVALYDFQEMANSVYLVMEYCNG-GDLADYLHAMRTLSEDTIRLFLQQIAGAMRLLHSKGIIHRDLKPQNILLSNPAGR
+          .. | |. |  .|  |..|      || |..     | |.  | |  |.  |.|  |. |..|||.| .|||.    |
+TEMPLATE GVIRLLDWFERPDSFVLILERPEPVQDLFDFITERGALQEELARSFFWQVLEAVRHCHNCGVLHRDIKDENILIDLNRG-
+
+QUERY    RANPNSIRVKIADFGFARYLQSNMMAATLCGSPMYMAPEVIMSQHYDGK-ADLWSIGTIVYQCLTGKAPFQASSPQDLR-
+                 .|. |||    |.  .      |. .|  || |    | |. | .||.| ..|  . |  ||.    . .|
+TEMPLATE -------ELKLIDFGSGALLKDTVY-TDFDGTRVYSPPEWIRYHRYHGRSAAVWSLGILLYDMVCGDIPFE-HDEEIIRG
+
+QUERY    -LFYEKNKTLVPTIPRETSAPLRQLLLALLQRNHKDRMDFDEFFHHPFLDASPSVRKSPPVPVPSYPSSGSGSSSSSSS
+          .|.           .  |.  . |.   |     ||  |.|  .||..      ...  . . |
+TEMPLATE QVFFR----------QRVSSECQHLIRWCLALRPSDRPTFEEIQNHPWMQDVLLPQETAEIHLHS--------------

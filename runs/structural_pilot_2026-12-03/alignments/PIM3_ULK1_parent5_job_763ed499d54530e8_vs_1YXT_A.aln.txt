@@ -1,0 +1,27 @@
+# PIM3_ULK1_parent5_job_763ed499d54530e8_vs_1YXT_A
+# system: PIM3::ULK1
+# role: parent5
+# protein: PIM3
+# model_id: job_763ed499d54530e8
+# source_pdb: .domain_structure_work/predictions/set_f6b2876d27c8/job_763ed499d54530e8/model.pdb.gz
+# template_pdb: 1YXT
+# template_chain: A
+# ligand_ids: ('A', 'ANP', 322)
+# junction_model_resseq: None
+# aligned_columns: 272, identical: 200 (73.53%)
+
+QUERY    AHLCGPGGVDHLPVKILQPAKADKESFEKAYQVGAVLGSGGFGTVYAGSRIADGLPVAVKHVVKERVTEWGSL-GGATVP
+                                    |  |||| .|||||||.||.| |..| ||||.||| |.|...|| |  |  ||
+TEMPLATE -------------------------PLESQYQVGPLLGSGGFGSVYSGIRVSDNLPVAIKHVEKDRISDWGELPNGTRVP
+
+QUERY    LEVVLLRKVGAAGGARGVIRLLDWFERPDGFLLVLERPEPAQDLFDFITERGALDEPLARRFFAQVLAAVRHCHSCGVVH
+         .|||||.||  . |  ||||||||||||| |.|.|||||| ||||||||||||| | ||| || ||| ||||||.|||.|
+TEMPLATE MEVVLLKKV--SSGFSGVIRLLDWFERPDSFVLILERPEPVQDLFDFITERGALQEELARSFFWQVLEAVRHCHNCGVLH
+
+QUERY    RDIKDENLLVDLRSGELKLIDFGSGALLKDTVYTDFDGTRVYSPPEWIRYHRYHGRSATVWSLGVLLYDMVCGDIPFEQD
+         |||||||.|.||  |||||||||||||||||||||||||||||||||||||||||||| |||||.||||||||||||| |
+TEMPLATE RDIKDENILIDLNRGELKLIDFGSGALLKDTVYTDFDGTRVYSPPEWIRYHRYHGRSAAVWSLGILLYDMVCGDIPFEHD
+
+QUERY    EEILRGRLLFRRRVSPECQQLIRWCLSLRPSERPSLDQIAAHPWMLGADGGVP-ESCDLRLCTLDPDDVASTTSSS
+         |||.||.. ||.||| ||| ||||||.||||.||. ..|  ||||   |  .| |. .. | .
+TEMPLATE EEIIRGQVFFRQRVSSECQHLIRWCLALRPSDRPTFEEIQNHPWM--QDVLLPQETAEIHLHS-------------
