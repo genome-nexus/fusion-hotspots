@@ -110,9 +110,11 @@ def batch_process_gene_report(
     # Initialize Transcript Loader
     source = TranscriptModelSource(genome_build=build)
     generated_records: list[dict[str, Any]] = []
+    skipped_records: list[dict[str, str]] = []
     coordinate_convention = "both_breakpoint_bases_retained"
 
     for _, row in in_frame_df.iterrows():
+        event_id = str(row["event_id"])
         partner = str(row["partner_gene"])
         role = str(row["target_role"])
         target_break = int(row["breakpoint_genomic"])
@@ -131,32 +133,33 @@ def batch_process_gene_report(
             model_partner, problem_partner = source.model(res_partner)
 
             if problem_target or model_target is None:
-                print(
-                    f"⚠️ Skipping event {row['event_id']}: Missing target transcript "
-                    f"model for {target_gene}: {problem_target}"
+                msg = f"Missing target transcript model for {target_gene}: {problem_target}"
+                print(f"⚠️ Skipping event {event_id}: {msg}")
+                skipped_records.append(
+                    {"event_id": event_id, "partner_gene": partner, "reason": msg}
                 )
                 continue
             if problem_partner or model_partner is None:
-                print(
-                    f"⚠️ Skipping event {row['event_id']}: Missing partner transcript "
-                    f"model for {partner}: {problem_partner}"
+                msg = f"Missing partner transcript model for {partner}: {problem_partner}"
+                print(f"⚠️ Skipping event {event_id}: {msg}")
+                skipped_records.append(
+                    {"event_id": event_id, "partner_gene": partner, "reason": msg}
                 )
                 continue
 
             # Resolve partner breakpoint using the partner transcript's locus
             candidates = extract_breakpoints(source_text)
-            partner_break = _select_partner_breakpoint(
-                candidates, model_partner, target_break
-            )
+            partner_break = _select_partner_breakpoint(candidates, model_partner, target_break)
 
             # Fallback: For BRAF-SND1, we know the GRCh37 coordinate
             if partner_break is None and target_gene == "BRAF" and partner == "SND1":
                 partner_break = 127357391
 
             if partner_break is None:
-                print(
-                    f"⚠️ Skipping event {row['event_id']} ({target_gene}-{partner}): "
-                    f"Could not resolve partner breakpoint from annotation."
+                msg = "Could not resolve genomic partner breakpoint from annotation"
+                print(f"⚠️ Skipping event {event_id} ({target_gene}-{partner}): {msg}.")
+                skipped_records.append(
+                    {"event_id": event_id, "partner_gene": partner, "reason": msg}
                 )
                 continue
 
@@ -170,7 +173,7 @@ def batch_process_gene_report(
 
             print(
                 f"\nProcessing {gene_5p}:{gene_3p} at ({break_5p}, {break_3p}) "
-                f"[Event: {row['event_id']}]..."
+                f"[Event: {event_id}]..."
             )
 
             # Run Prediction
@@ -198,7 +201,7 @@ def batch_process_gene_report(
 
             generated_records.append(
                 {
-                    "event_id": str(row["event_id"]),
+                    "event_id": event_id,
                     "filename": filename,
                     "five_prime_gene": gene_5p,
                     "five_prime_transcript": model_5.transcript_id,
@@ -214,21 +217,28 @@ def batch_process_gene_report(
 
         except Exception as e:
             print(f"❌ Failed to process {target_gene}-{partner}: {e}")
+            skipped_records.append(
+                {
+                    "event_id": event_id,
+                    "partner_gene": partner,
+                    "reason": f"execution_error: {e}",
+                }
+            )
 
     # Write data provenance manifest alongside generated FASTAs
     provenance = {
         "generator": "cfh.mapping.batch_generate_fasta",
         "source_results_file": str(results_file),
-        "source_results_sha256": hashlib.sha256(
-            results_file.read_bytes()
-        ).hexdigest(),
+        "source_results_sha256": hashlib.sha256(results_file.read_bytes()).hexdigest(),
         "target_gene": target_gene,
         "genome_build": build,
         "coordinate_convention": coordinate_convention,
         "upstream_window": upstream,
         "downstream_window": downstream,
         "fasta_count": len(generated_records),
+        "skipped_count": len(skipped_records),
         "fastas": generated_records,
+        "skipped_events": skipped_records,
     }
     provenance_path = out_path / "provenance.json"
     with open(provenance_path, "w") as f:
@@ -237,25 +247,16 @@ def batch_process_gene_report(
 
     print(
         f"\n🎉 Batch run complete. Successfully exported "
-        f"{len(generated_records)} FASTAs and provenance to '{output_dir}'."
+        f"{len(generated_records)} FASTAs ({len(skipped_records)} skipped) "
+        f"and provenance to '{output_dir}'."
     )
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Batch generate fusion FASTAs from a gene report"
-    )
-    parser.add_argument(
-        "--results_file", required=True, help="Path to the results.tsv file"
-    )
-    parser.add_argument(
-        "--target_gene", required=True, help="Target gene (e.g. BRAF)"
-    )
-    parser.add_argument(
-        "--out_dir", default="runs/batch_fastas", help="Output directory"
-    )
+    parser = argparse.ArgumentParser(description="Batch generate fusion FASTAs from a gene report")
+    parser.add_argument("--results_file", required=True, help="Path to the results.tsv file")
+    parser.add_argument("--target_gene", required=True, help="Target gene (e.g. BRAF)")
+    parser.add_argument("--out_dir", default="runs/batch_fastas", help="Output directory")
     args = parser.parse_args()
 
-    batch_process_gene_report(
-        args.results_file, args.out_dir, target_gene=args.target_gene
-    )
+    batch_process_gene_report(args.results_file, args.out_dir, target_gene=args.target_gene)

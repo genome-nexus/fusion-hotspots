@@ -32,9 +32,7 @@ def prediction_to_cropped_fasta(
     # 2. Identify the exact junction split point (0-indexed)
     junction_idx = getattr(pred, "five_prime_last_residue", 0)
     if junction_idx == 0:
-        raise ValueError(
-            "Could not resolve valid junction split index from 5' last residue."
-        )
+        raise ValueError("Could not resolve valid junction split index from 5' last residue.")
 
     # 3. Calculate cropping windows around the junction
     start_idx = max(0, junction_idx - upstream_window)
@@ -66,22 +64,16 @@ def prediction_to_cropped_fasta(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Generate cropped FASTA for fusion"
-    )
+    parser = argparse.ArgumentParser(description="Generate cropped FASTA for fusion")
     parser.add_argument("--gene5", required=True, help="5' gene symbol")
-    parser.add_argument(
-        "--break5", required=True, type=int, help="5' breakpoint coordinate"
-    )
+    parser.add_argument("--break5", required=True, type=int, help="5' breakpoint coordinate")
     parser.add_argument(
         "--tx5",
         default=None,
         help="Optional 5' transcript accession (e.g. NM_004996)",
     )
     parser.add_argument("--gene3", required=True, help="3' gene symbol")
-    parser.add_argument(
-        "--break3", required=True, type=int, help="3' breakpoint coordinate"
-    )
+    parser.add_argument("--break3", required=True, type=int, help="3' breakpoint coordinate")
     parser.add_argument(
         "--tx3",
         default=None,
@@ -104,9 +96,7 @@ def main() -> None:
         default="GRCh37",
         help="Genome build (e.g. GRCh37, GRCh38)",
     )
-    parser.add_argument(
-        "-o", "--out", default=None, help="Output FASTA path (defaults to stdout)"
-    )
+    parser.add_argument("-o", "--out", default=None, help="Output FASTA path (defaults to stdout)")
 
     args = parser.parse_args()
 
@@ -135,10 +125,7 @@ def main() -> None:
         )
         sys.exit(1)
 
-    print(
-        f"Predicting junction for {args.gene5}:{args.gene3} at "
-        f"({args.break5}, {args.break3})..."
-    )
+    print(f"Predicting junction for {args.gene5}:{args.gene3} at ({args.break5}, {args.break3})...")
 
     try:
         pred = predict_junction(
