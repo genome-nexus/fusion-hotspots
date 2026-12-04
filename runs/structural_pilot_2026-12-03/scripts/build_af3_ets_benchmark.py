@@ -4,9 +4,9 @@ Build the ready-to-run AlphaFold 3 (AF3) Parental ETS-DNA Benchmark package
 for FLI1 (parent5), ERG (parent3), and gated FLI1::ERG (chimera).
 
 Outputs under af3_ets_dna_benchmark/:
-  - benchmark_spec.json               (full experimental panel, sequences, quantitative gating rules)
-  - af3_server_stage1_parents.json    (AlphaFold Server batch JSON: 2 parents x 7 duplexes = 14 jobs)
-  - af3_server_stage2_chimera_GATED.json (AlphaFold Server batch JSON: FLI1::ERG x 7 duplexes = 7 jobs)
+  - benchmark_spec.json (experimental panel, sequences, and quantitative gating rules)
+  - af3_server_stage1_parents.json (14 AlphaFold Server jobs for two parents and seven duplexes)
+  - af3_server_stage2_chimera_GATED.json (seven AlphaFold Server jobs for FLI1::ERG)
   - duplex_panel.tsv                  (tabular summary of the 7 DNA duplexes)
 """
 
@@ -24,10 +24,26 @@ PRED_DIR = BASE_RUNS / ".domain_structure_work/predictions/set_f6b2876d27c8"
 OUT_DIR = Path(__file__).resolve().parents[1] / "af3_ets_dna_benchmark"
 
 AA3TO1 = {
-    "ALA": "A", "CYS": "C", "ASP": "D", "GLU": "E", "PHE": "F",
-    "GLY": "G", "HIS": "H", "ILE": "I", "LYS": "K", "LEU": "L",
-    "MET": "M", "ASN": "N", "PRO": "P", "GLN": "Q", "ARG": "R",
-    "SER": "S", "THR": "T", "VAL": "V", "TRP": "W", "TYR": "Y",
+    "ALA": "A",
+    "CYS": "C",
+    "ASP": "D",
+    "GLU": "E",
+    "PHE": "F",
+    "GLY": "G",
+    "HIS": "H",
+    "ILE": "I",
+    "LYS": "K",
+    "LEU": "L",
+    "MET": "M",
+    "ASN": "N",
+    "PRO": "P",
+    "GLN": "Q",
+    "ARG": "R",
+    "SER": "S",
+    "THR": "T",
+    "VAL": "V",
+    "TRP": "W",
+    "TYR": "Y",
 }
 
 COMP = str.maketrans("ACGT", "TGCA")
@@ -47,7 +63,9 @@ def extract_pdb_seq(job_id: str) -> str:
     return "".join(seq)
 
 
-def make_af3_server_job(name: str, prot_seq: str, dna_fwd: str, dna_rev: str, seeds: list[int]) -> dict:
+def make_af3_server_job(
+    name: str, prot_seq: str, dna_fwd: str, dna_rev: str, seeds: list[int]
+) -> dict:
     return {
         "name": name,
         "modelSeeds": seeds,
@@ -84,11 +102,15 @@ def main() -> None:
             "full_modeled_seq": extract_pdb_seq("job_47c289e5003afbfe"),
         },
     }
-    # Also extract trimmed minimal ETS domain (matching 4IRI/5JVT span: res 29..126 in parents, 29..133 in chimera)
-    # so users can run either the exact PR #160 flanked construct or the minimal crystallized ETS domain.
-    proteins["FLI1_parent5"]["minimal_ets_seq"] = proteins["FLI1_parent5"]["full_modeled_seq"][28:126]
+    # Match the crystallized 4IRI/5JVT span (residues 29–126 in parents, 29–133 in the chimera).
+    # This lets users compare the minimal ETS domain with the exact PR #160 flanked construct.
+    proteins["FLI1_parent5"]["minimal_ets_seq"] = proteins["FLI1_parent5"]["full_modeled_seq"][
+        28:126
+    ]
     proteins["ERG_parent3"]["minimal_ets_seq"] = proteins["ERG_parent3"]["full_modeled_seq"][28:126]
-    proteins["FLI1_ERG_chimera"]["minimal_ets_seq"] = proteins["FLI1_ERG_chimera"]["full_modeled_seq"][28:133]
+    proteins["FLI1_ERG_chimera"]["minimal_ets_seq"] = proteins["FLI1_ERG_chimera"][
+        "full_modeled_seq"
+    ][28:133]
 
     duplexes = [
         {
@@ -98,7 +120,10 @@ def main() -> None:
             "fwd_5to3": "GACCGGAAGTGG",
             "rev_5to3": revcomp("GACCGGAAGTGG"),
             "length_bp": 12,
-            "evidence": "Crystal template 4IRI (Regan et al., PNAS 2013); canonical Class I ETS high-affinity consensus (Kd ~1-5 nM).",
+            "evidence": (
+                "Crystal template 4IRI (Regan et al., PNAS 2013); canonical Class I ETS "
+                "high-affinity consensus (Kd ~1-5 nM)."
+            ),
         },
         {
             "duplex_id": "pos_5JVT_11bp_GGAA",
@@ -107,7 +132,10 @@ def main() -> None:
             "fwd_5to3": "GACCGGAAGTG",
             "rev_5to3": revcomp("GACCGGAAGTG"),
             "length_bp": 11,
-            "evidence": "Crystal template 5JVT (human FLI1 ETS-DNA complex); canonical high-affinity GGAA duplex.",
+            "evidence": (
+                "Crystal template 5JVT (human FLI1 ETS-DNA complex); canonical high-affinity GGAA "
+                "duplex."
+            ),
         },
         {
             "duplex_id": "weak_GGAT_12bp",
@@ -116,7 +144,10 @@ def main() -> None:
             "fwd_5to3": "GACCGGATGTGG",
             "rev_5to3": revcomp("GACCGGATGTGG"),
             "length_bp": 12,
-            "evidence": "A->T substitution at GGAA pos +4 (disrupts alpha3 Tyr354/341 contact); ~10-30x weaker binding in Wei et al. (Cell 2010) / Hollenhorst et al. PBMs.",
+            "evidence": (
+                "A->T substitution at GGAA pos +4 (disrupts alpha3 Tyr354/341 contact); ~10-30x "
+                "weaker binding in Wei et al. (Cell 2010) / Hollenhorst et al. PBMs."
+            ),
         },
         {
             "duplex_id": "weak_GGTA_12bp",
@@ -125,7 +156,9 @@ def main() -> None:
             "fwd_5to3": "GACCGGTAGTGG",
             "rev_5to3": revcomp("GACCGGTAGTGG"),
             "length_bp": 12,
-            "evidence": "A->T substitution at GGAA pos +3; severe reduction in Class I ETS affinity.",
+            "evidence": (
+                "A->T substitution at GGAA pos +3; severe reduction in Class I ETS affinity."
+            ),
         },
         {
             "duplex_id": "nonbind_GTAA_12bp",
@@ -134,7 +167,10 @@ def main() -> None:
             "fwd_5to3": "GACCGTAAGTGG",
             "rev_5to3": revcomp("GACCGTAAGTGG"),
             "length_bp": 12,
-            "evidence": "G->T substitution at invariant GGAA pos +2; abolishes conserved alpha3 Arg350/337 bidentate H-bond to G6 O6/N7 (>100x loss).",
+            "evidence": (
+                "G->T substitution at invariant GGAA pos +2; abolishes conserved alpha3 Arg350/337 "
+                "bidentate H-bond to G6 O6/N7 (>100x loss)."
+            ),
         },
         {
             "duplex_id": "neg_scrambled_12bp",
@@ -152,7 +188,10 @@ def main() -> None:
             "fwd_5to3": "GATATTAATATC",
             "rev_5to3": revcomp("GATATTAATATC"),
             "length_bp": 12,
-            "evidence": "AT-rich (16.7% GC) non-ETS control duplex to test non-specific electrostatic DNA docking.",
+            "evidence": (
+                "AT-rich (16.7% GC) non-ETS control duplex to test non-specific electrostatic DNA "
+                "docking."
+            ),
         },
     ]
 
@@ -188,15 +227,21 @@ def main() -> None:
         "benchmark_name": "AF3_Parental_ETS_DNA_Calibration_Before_FLI1_ERG",
         "rationale": (
             "Before interpreting AlphaFold 3 predictions of the FLI1::ERG chimera bound to DNA, "
-            "parental FLI1 ETS and parental ERG ETS must be calibrated against measured high-affinity "
+            "parental FLI1 ETS and parental ERG ETS must be calibrated against measured "
+            "high-affinity "
             "GGAA duplexes, point-mutant weak/nonbinding duplexes, and nonbinding controls. "
-            "AF3 can occasionally assign high ipTM to non-specific electrostatic protein-DNA poses; "
-            "Stage 1 gating verifies both geometric fidelity and sequence-specificity discrimination."
+            "AF3 can occasionally assign high ipTM to non-specific electrostatic protein-DNA "
+            "poses; "
+            "Stage 1 gating verifies both geometric fidelity and sequence-specificity "
+            "discrimination."
         ),
         "construct_choice": (
-            "Minimal ETS domain (98 aa for parents FLI1/ERG, 105 aa for FLI1::ERG including the 7-aa YYYDKNI duplication) "
-            "matching the crystallized 4IRI/5JVT boundaries to avoid disordered N/C flanking tails confounding ipTM. "
-            "Full PR #160 flanked sequences (143/150 aa) are also retained in `proteins` for optional sensitivity checks."
+            "Minimal ETS domain (98 aa for parents FLI1/ERG, 105 aa for FLI1::ERG including the "
+            "7-aa YYYDKNI duplication) "
+            "matching the crystallized 4IRI/5JVT boundaries to avoid disordered N/C flanking tails "
+            "confounding ipTM. "
+            "Full PR #160 flanked sequences (143/150 aa) are also retained in `proteins` for "
+            "optional sensitivity checks."
         ),
         "model_seeds": seeds,
         "proteins": proteins,
@@ -215,32 +260,45 @@ def main() -> None:
                 "alpha3_Arg2_to_G5_O6_or_N7_max_A": 3.5,
                 "alpha3_Tyr1_to_A7_N6_max_A": 4.0,
                 "max_interface_backbone_rmsd_A": 2.0,
-                "requirement": "Top-ranked seed (and >=4/5 seeds) must recover canonical major-groove GGAA readout.",
+                "requirement": (
+                    "Top-ranked seed (and >=4/5 seeds) must recover canonical major-groove GGAA "
+                    "readout."
+                ),
             },
             "gate_3_positive_vs_nonbinding_separation": {
                 "min_delta_ipTM_pos_minus_neg": 0.15,
                 "max_delta_interface_PAE_pos_minus_neg_A": -3.0,
                 "min_auroc_pos_vs_nonbind": 0.85,
                 "failure_mode_guard": (
-                    "If neg_scrambled_12bp or neg_ATrich_12bp achieves mean ipTM >= 0.70 with <0.15 separation from "
-                    "pos_4IRI_12bp_GGAA, AF3 lacks sequence-specificity discrimination here and Stage 2 FLI1::ERG "
+                    "If neg_scrambled_12bp or neg_ATrich_12bp achieves mean ipTM >= 0.70 with "
+                    "<0.15 separation from "
+                    "pos_4IRI_12bp_GGAA, AF3 lacks sequence-specificity discrimination here and "
+                    "Stage 2 FLI1::ERG "
                     "binding claims must be withheld."
                 ),
             },
             "gate_4_core_mutant_sensitivity": {
-                "comparison": "pos_4IRI_12bp_GGAA vs nonbind_GTAA_12bp (and weak_GGAT_12bp / weak_GGTA_12bp)",
+                "comparison": (
+                    "pos_4IRI_12bp_GGAA vs nonbind_GTAA_12bp (and weak_GGAT_12bp / weak_GGTA_12bp)"
+                ),
                 "requirement": (
-                    "Mean ipTM(pos_4IRI) > mean ipTM(nonbind_GTAA) and/or preserved Arg1/Arg2 bidentate H-bond "
-                    "exclusively on GGAA; weak_GGAT and weak_GGTA should rank intermediate or below pos_4IRI."
+                    "Mean ipTM(pos_4IRI) > mean ipTM(nonbind_GTAA) and/or preserved Arg1/Arg2 "
+                    "bidentate H-bond "
+                    "exclusively on GGAA; weak_GGAT and weak_GGTA should rank intermediate or "
+                    "below pos_4IRI."
                 ),
             },
         },
         "stage2_chimera_interpretation_protocol": {
             "status": "GATED_ON_STAGE1_PASS",
             "questions_to_test_if_stage1_passes": [
-                "Does FLI1::ERG retain ipTM and alpha3 Arg1/Arg2/Tyr1 GGAA readout comparable to FLI1 and ERG parents on pos_4IRI_12bp_GGAA?",
-                "How does the 7-aa YYYDKNI tandem duplication (D95-K96-N97-I98-Y99-Y100-Y101) pack in the DNA-bound state—does it remain solvent-extruded or refold to restore the K96/K103 phosphate salt bridge?",
-                "Does FLI1::ERG show altered specificity on weak_GGAT_12bp or weak_GGTA_12bp relative to parents?",
+                "Does FLI1::ERG retain ipTM and alpha3 Arg1/Arg2/Tyr1 GGAA readout comparable to "
+                "FLI1 and ERG parents on pos_4IRI_12bp_GGAA?",
+                "How does the 7-aa YYYDKNI tandem duplication (D95-K96-N97-I98-Y99-Y100-Y101) pack "
+                "in the DNA-bound state—does it remain solvent-extruded or refold to restore the "
+                "K96/K103 phosphate salt bridge?",
+                "Does FLI1::ERG show altered specificity on weak_GGAT_12bp or weak_GGTA_12bp "
+                "relative to parents?",
             ],
         },
         "files": {
@@ -258,7 +316,10 @@ def main() -> None:
         json.dump(stage2_jobs, f, indent=2)
     pd.DataFrame(duplexes).to_csv(OUT_DIR / "duplex_panel.tsv", sep="\t", index=False)
 
-    print(f"Built AF3 ETS-DNA benchmark: {len(stage1_jobs)} Stage 1 parent jobs, {len(stage2_jobs)} gated Stage 2 chimera jobs.")
+    print(
+        f"Built AF3 ETS-DNA benchmark: {len(stage1_jobs)} Stage 1 parent jobs, "
+        f"{len(stage2_jobs)} gated Stage 2 chimera jobs."
+    )
 
 
 if __name__ == "__main__":
