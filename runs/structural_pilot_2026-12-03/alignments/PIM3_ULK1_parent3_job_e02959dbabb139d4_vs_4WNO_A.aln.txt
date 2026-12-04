@@ -1,0 +1,27 @@
+# PIM3_ULK1_parent3_job_e02959dbabb139d4_vs_4WNO_A
+# system: PIM3::ULK1
+# role: parent3
+# protein: ULK1
+# model_id: job_e02959dbabb139d4
+# source_pdb: .domain_structure_work/predictions/set_f6b2876d27c8/job_e02959dbabb139d4/model.pdb.gz
+# template_pdb: 4WNO
+# template_chain: A
+# ligand_ids: ('A', '3RF', 401)
+# junction_model_resseq: None
+# aligned_columns: 273, identical: 271 (99.27%)
+
+QUERY    MEPGRGGTETVGKFEFSRKDLIGHGAFAVVFKGRHREKHDLEVAVKCINKKNLAKSQTLLGKEIKILKELKHENIVALYD
+                |||||||||||||||||||||||||||||  ||||||||||||||||||||||||||||||||||||||||||
+TEMPLATE -------TETVGKFEFSRKDLIGHGAFAVVFKGRHRAAHDLEVAVKCINKKNLAKSQTLLGKEIKILKELKHENIVALYD
+
+QUERY    FQEMANSVYLVMEYCNGGDLADYLHAMRTLSEDTIRLFLQQIAGAMRLLHSKGIIHRDLKPQNILLSNPAGRRANPNSIR
+         ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+TEMPLATE FQEMANSVYLVMEYCNGGDLADYLHAMRTLSEDTIRLFLQQIAGAMRLLHSKGIIHRDLKPQNILLSNPAGRRANPNSIR
+
+QUERY    VKIADFGFARYLQSNMMAATLCGSPMYMAPEVIMSQHYDGKADLWSIGTIVYQCLTGKAPFQASSPQDLRLFYEKNKTLV
+         ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+TEMPLATE VKIADFGFARYLQSNMMAATLCGSPMYMAPEVIMSQHYDGKADLWSIGTIVYQCLTGKAPFQASSPQDLRLFYEKNKTLV
+
+QUERY    PTIPRETSAPLRQLLLALLQRNHKDRMDFDEFFHHPFLDASPSVRKSPPVPVPSYPSSGSGSSSSSSS
+         ||||||||||||||||||||||||||||||||||||||||
+TEMPLATE PTIPRETSAPLRQLLLALLQRNHKDRMDFDEFFHHPFLDA----------------------------

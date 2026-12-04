@@ -1,0 +1,226 @@
+[
+  {
+    "name": "stage2_GATED_FLI1_ERG__pos_4IRI_12bp_GGAA",
+    "modelSeeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "SGQIQLWQFLLELLSDSANASCITWEGTNGEFKMTDPDEVARRWGERKSKPNMNYDKLSRALRYYYDKNIYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPHPPE",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "GACCGGAAGTGG",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "CCACTTCCGGTC",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  },
+  {
+    "name": "stage2_GATED_FLI1_ERG__pos_5JVT_11bp_GGAA",
+    "modelSeeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "SGQIQLWQFLLELLSDSANASCITWEGTNGEFKMTDPDEVARRWGERKSKPNMNYDKLSRALRYYYDKNIYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPHPPE",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "GACCGGAAGTG",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "CACTTCCGGTC",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  },
+  {
+    "name": "stage2_GATED_FLI1_ERG__weak_GGAT_12bp",
+    "modelSeeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "SGQIQLWQFLLELLSDSANASCITWEGTNGEFKMTDPDEVARRWGERKSKPNMNYDKLSRALRYYYDKNIYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPHPPE",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "GACCGGATGTGG",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "CCACATCCGGTC",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  },
+  {
+    "name": "stage2_GATED_FLI1_ERG__weak_GGTA_12bp",
+    "modelSeeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "SGQIQLWQFLLELLSDSANASCITWEGTNGEFKMTDPDEVARRWGERKSKPNMNYDKLSRALRYYYDKNIYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPHPPE",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "GACCGGTAGTGG",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "CCACTACCGGTC",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  },
+  {
+    "name": "stage2_GATED_FLI1_ERG__nonbind_GTAA_12bp",
+    "modelSeeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "SGQIQLWQFLLELLSDSANASCITWEGTNGEFKMTDPDEVARRWGERKSKPNMNYDKLSRALRYYYDKNIYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPHPPE",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "GACCGTAAGTGG",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "CCACTTACGGTC",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  },
+  {
+    "name": "stage2_GATED_FLI1_ERG__neg_scrambled_12bp",
+    "modelSeeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "SGQIQLWQFLLELLSDSANASCITWEGTNGEFKMTDPDEVARRWGERKSKPNMNYDKLSRALRYYYDKNIYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPHPPE",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "GACTCAGTCAGG",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "CCTGACTGAGTC",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  },
+  {
+    "name": "stage2_GATED_FLI1_ERG__neg_ATrich_12bp",
+    "modelSeeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "SGQIQLWQFLLELLSDSANASCITWEGTNGEFKMTDPDEVARRWGERKSKPNMNYDKLSRALRYYYDKNIYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPHPPE",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "GATATTAATATC",
+          "count": 1
+        }
+      },
+      {
+        "dnaSequence": {
+          "sequence": "GATATTAATATC",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  }
+]

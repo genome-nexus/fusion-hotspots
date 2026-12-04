@@ -1,0 +1,19 @@
+# FLI1_ERG_parent3_job_0d8ca49e544398c8_vs_4IRI_A
+# system: FLI1::ERG
+# role: parent3
+# protein: ERG
+# model_id: job_0d8ca49e544398c8
+# source_pdb: .domain_structure_work/predictions/set_f6b2876d27c8/job_0d8ca49e544398c8/model.pdb.gz
+# template_pdb: 4IRI
+# template_chain: A
+# dna_chains: B,C
+# junction_model_resseq: None
+# aligned_columns: 94, identical: 94 (100.00%)
+
+QUERY    VPKTEDQRPQLDPYQILGPTSSRLANPGSGQIQLWQFLLELLSDSSNSSCITWEGTNGEFKMTDPDEVARRWGERKSKPN
+                                      |||||||||||||||||||||||||||||||||||||||||||||||||||
+TEMPLATE -----------------------------GQIQLWQFLLELLSDSSNSSCITWEGTNGEFKMTDPDEVARRWGERKSKPN
+
+QUERY    MNYDKLSRALRYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPHPPESSLYKYPSDLPYMGSYH
+         |||||||||||||||||||||||||||||||||||||||||||
+TEMPLATE MNYDKLSRALRYYYDKNIMTKVHGKRYAYKFDFHGIAQALQPH--------------------
