@@ -205,3 +205,35 @@ CFH_STRUCTURE_RUNS=/path/to/source/runs python scripts/build_af3_ets_benchmark.p
 
 Pocket and interface values describe static template overlays. Binding,
 cofactor incorporation, and activity remain unassessed.
+
+## Foldseek structural neighbors
+
+Run the nine pilot models against a local Foldseek database. For a
+reference-panel check, use the `templates` directory from the static pilot.
+Use Python 3.10 or later and a Foldseek executable on PATH.
+
+```sh
+python scripts/run_foldseek_pilot.py templates new_reference_panel_run \
+  --database-label "Seven pilot RCSB reference structures"
+```
+
+The runner saves raw alignments, a per-model summary, and
+`record_evidence.tsv`. The evidence table joins to #160 by `record_id`
+after validating the fusion and its exact chimera and parent model IDs.
+The default E-value cutoff is 0.001. A junction-spanning hit must pair
+five query residues immediately before the reported junction index and
+five starting at that index. Query residues opposite target gaps do
+not count.
+
+The checked-in reference-panel run used the same seven structures as
+the template-overlay pilot. LPO::MPO's top hit was human proMPO
+(`5MFA_A`, 94.7% query paired; 5/5 residues paired on each side).
+PIM3::ULK1's top hit was ULK1 (`4WNO`, 66.7% query paired; 0/5 and 5/5).
+FLI1::ERG's top hit was FLI1 (`5JVT_A`, 63.3% query paired; 5/5 and 0/5).
+The accepted PIM3::ULK1 and FLI1::ERG hits all missed the strict junction
+criterion. Foldseek can skip insertions even when the aligned core
+remains similar. Interpret these results alongside the template overlays.
+
+A search against a release-labeled experimental PDB database is still
+needed to compare the expected families with alternatives. The reference
+panel was selected to represent the expected families.
