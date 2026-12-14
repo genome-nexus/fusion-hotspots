@@ -1,0 +1,276 @@
+{
+  "breakpoint_resolution": {
+    "end_reasons": {
+      "determined_precise_call: the caller reports a precise breakpoint": 9342,
+      "no_interval_available: imprecise call; the source gives no breakpoint range": 964,
+      "no_interval_available: the source gives no precision": 16,
+      "no_interval_available: unrecognised precision value '35333463-N_BC28'": 2,
+      "not_assessed: the end has no located transcript": 76
+    },
+    "ends": {
+      "determined_precise_call": 9342,
+      "no_interval_available": 982,
+      "not_assessed": 76
+    },
+    "rejected_events_not_counted": 0,
+    "retained_product_events": {
+      "determined": 30,
+      "not_assessed": 7
+    },
+    "spliced_product_events": {
+      "determined": 26,
+      "not_assessed": 12
+    }
+  },
+  "cohort": "msk_impact_50k_2026",
+  "domain_survival": {
+    "all_retained_products_as_before": {
+      "any_domain_survives": 25,
+      "whole_domain_kept": 23
+    },
+    "also_requiring_a_determined_breakpoint": {
+      "any_domain_survives": 1,
+      "whole_domain_kept": 1
+    },
+    "excluding_nmd_predicted_and_nmd_not_assessed": {
+      "any_domain_survives": 1,
+      "whole_domain_kept": 1
+    },
+    "retained_assessed": 37,
+    "retained_products_escaping_nmd": 4,
+    "retained_products_escaping_nmd_with_determined_breakpoint": 4
+  },
+  "ends": 10400,
+  "events": 5200,
+  "events_rejected_transcript": 0,
+  "events_sharing_a_key_with_another_screen_event": 1,
+  "genome_build": "GRCh37",
+  "identity_check": {
+    "identical": true,
+    "pre_existing_columns": 65,
+    "rows": 90
+  },
+  "locations": {
+    "by_region": {
+      "coding_exon": 1835,
+      "five_prime_utr": 24,
+      "intergenic": 263,
+      "intron": 8201,
+      "no_transcript_model": 74,
+      "not_assessed": 2,
+      "three_prime_utr": 1
+    },
+    "ends_the_screen_located": 96,
+    "intronic_by_context": {
+      "coding": 8069,
+      "five_prime_utr": 130,
+      "three_prime_utr": 2
+    },
+    "intronic_ends": 8201,
+    "intronic_more_than_100_nt_from_both": 6807,
+    "intronic_nearest_boundary_bins": {
+      "1-6": 115,
+      "101-500": 1677,
+      "21-100": 1040,
+      "7-20": 239,
+      ">500": 5130
+    },
+    "located_by_breakpoint_source": {
+      "msk_raw_sv_site": 77,
+      "screen": 10247
+    },
+    "located_by_region_and_side": {
+      "five_prime": {
+        "coding_exon": 924,
+        "five_prime_utr": 6,
+        "intergenic": 106,
+        "intron": 4120
+      },
+      "three_prime": {
+        "coding_exon": 911,
+        "five_prime_utr": 18,
+        "intergenic": 157,
+        "intron": 4081,
+        "three_prime_utr": 1
+      }
+    },
+    "located_ends": 10324,
+    "located_ends_on_events_with_a_rejected_or_missing_partner": 0,
+    "screen_located_ends_region_agreement": {
+      "false": 1,
+      "true": 95
+    },
+    "unlocated_by_reason": {
+      "canonical_transcript_not_protein_coding": 55,
+      "no_breakpoint_coordinate": 2,
+      "no_transcript_model_other": 19
+    },
+    "unlocated_by_region": {
+      "no_transcript_model": 74,
+      "not_assessed": 2
+    },
+    "unlocated_ends": 76
+  },
+  "nmd": {
+    "retained": {
+      "nmd_predicted_at_50_nt": {
+        "no": 4,
+        "yes": 33
+      },
+      "nmd_predicted_at_55_nt": {
+        "no": 4,
+        "yes": 33
+      },
+      "not_assessed_reasons": {},
+      "products": 37,
+      "status": {
+        "assessed": 37
+      }
+    },
+    "rule": "stop codon more than 50 nt upstream of the last exon-exon junction (50-55 nt rule: Nagy & Maquat 1998, Trends Biochem Sci 23:198; Lewis, Green & Brenner 2003, PNAS 100:189)",
+    "sensitivity_nt": 55,
+    "spliced": {
+      "nmd_predicted_at_50_nt": {
+        "no": 25,
+        "yes": 9
+      },
+      "nmd_predicted_at_55_nt": {
+        "no": 25,
+        "yes": 9
+      },
+      "not_assessed_reasons": {
+        "no stop codon within the fused coding sequence; the 3' UTR sequence it would read into is not modelled": 2,
+        "the spliced 3' side does not start at an exon boundary": 2
+      },
+      "products": 38,
+      "status": {
+        "assessed": 34,
+        "not_assessed": 4
+      }
+    },
+    "threshold_nt": 50
+  },
+  "products": {
+    "alternative_retained_status": {
+      "assessed": 37,
+      "not_applicable": 11,
+      "not_assessed": 5
+    },
+    "cryptic_acceptor_rescue": {
+      "no_rescuing_acceptor": 35,
+      "not_assessed": 10,
+      "rescuing_acceptor_found": 8
+    },
+    "events_in_product_scope": 53,
+    "family_rows": 90,
+    "family_rows_spliced_basis": {
+      "direct DNA join of two coding exons (no splicing assumed)": 17,
+      "no product predicted by the screen": 17,
+      "no spliced product: a break is inside the splice site it relies on": 1,
+      "predicted, assumes canonical splicing": 55
+    },
+    "retained_any_domain_survives": {
+      "False": 12,
+      "True": 25
+    },
+    "retained_first_stop_region": {
+      "five_prime_cds": 1,
+      "five_prime_intron": 27,
+      "three_prime_intron": 9
+    },
+    "retained_not_applicable_reasons": {
+      "3' break in CEACAM7 is not in a coding exon or intron": 1,
+      "3' break in VTCN1 is not in a coding exon or intron": 1,
+      "5' break in ABL1 is not in a coding exon or intron": 1,
+      "neither break is intronic": 8
+    },
+    "retained_not_assessed_reasons": {
+      "a partner has no located transcript": 1,
+      "missing or invalid chromosome or breakpoint": 4
+    },
+    "retained_status": {
+      "assessed": 37,
+      "not_applicable": 11,
+      "not_assessed": 5
+    },
+    "splice_evidence_status": {
+      "assessed": 48,
+      "not_assessed": 5
+    }
+  },
+  "qc": {
+    "orientation_class": {
+      "None": 218,
+      "five_to_five": 2,
+      "sense_sense": 4979,
+      "three_to_three": 1
+    },
+    "orientation_flag": {
+      "flagged": 3,
+      "not_assessed": 218,
+      "pass": 4979
+    },
+    "partner_sv_flag": {
+      "flagged": 6,
+      "not_assessed": 26,
+      "pass": 5168
+    },
+    "partner_sv_kind": {
+      "reciprocal": 6
+    },
+    "readthrough_flag": {
+      "flagged": 181,
+      "not_assessed": 142,
+      "pass": 4877
+    },
+    "rejected_events_not_counted": 0
+  },
+  "qc_inputs": {
+    "event_to_raw_sv_match": {
+      "multiple": 1,
+      "unique": 5174,
+      "unmatched": 25
+    },
+    "events_with_contested_identity_all_ends_voided": 0,
+    "raw_breakpoint_type_values": {
+      "": 2,
+      "35332045-N_bc40": 1,
+      "35333463-N_bc28": 1,
+      "35399162-N_bc20": 1,
+      "IMPPRECISE": 1392,
+      "IMPRECISE": 162,
+      "PRECISE": 14228
+    },
+    "raw_sv_columns": [
+      "Sample_Id",
+      "SV_Status",
+      "Site1_Hugo_Symbol",
+      "Site2_Hugo_Symbol",
+      "Site1_Chromosome",
+      "Site2_Chromosome",
+      "Site1_Position",
+      "Site2_Position",
+      "Site1_Description",
+      "Site2_Description",
+      "NCBI_Build",
+      "Class",
+      "Annotation",
+      "Breakpoint_Type",
+      "Comments",
+      "Confidence_Class",
+      "Connection_Type",
+      "Event_Info",
+      "SV_Length",
+      "Mapq",
+      "Normal_Variant_Count",
+      "Paired_End_Read_Support",
+      "Split_Read_Support",
+      "Tumor_Variant_Count"
+    ],
+    "raw_sv_rows": 15787
+  },
+  "screen_rows": 5238,
+  "window_failure_examples": [],
+  "window_failures": 0,
+  "window_requests": 0
+}

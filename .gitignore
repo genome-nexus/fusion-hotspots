@@ -32,3 +32,6 @@ runs/.pcawg_tcga_sv_work/
 
 # screen coverage fixes: before/after re-run work dir (inputs, caches, logs)
 runs/.coverage_fixes_work/
+
+# intron/splice model run: inputs, caches, logs (not committed)
+runs/.intron_splice_work/
